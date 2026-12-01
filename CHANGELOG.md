@@ -5,7 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.4.0] - 2026-12-01
+
+### Added
+- **Fine-tuning example**: `examples/configs/finetune_mace_foundation.yaml` and "Example: Fine-tuning a MACE Foundation Model" in `docs/examples.md` (naive and multihead fine-tuning, the defaults, and how to check a fine-tune).
 
 ### Changed
 - **Isolated atoms, dimers and trimers are labelled spin-polarised by default** (`high_accuracy_evaluation.spin_polarisation`: `essential` default, `all`, `none`; every evaluator). A free atom is open-shell, so a spin-restricted isolated atom sat about 1 eV too high, and through the E0s that offset reached every structure's energy per atom: one MACE fine-tune started 1.1 eV/atom off. Remote reinstall needed.
@@ -25,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **EZGA databases copied back from a remote job could be corrupt or incomplete** (#99). ExPyRe's mid-run sync copied SQLite's `-wal` file, and the final sync (no `--delete`) left it next to the finished database after the job had merged and removed its own. SQLite replayed it: "database disk image is malformed", or silently fewer structures (one run read 406 of 484 offspring).
   - `run_ezga` now finishes each database as one self-contained file (WAL merged, rollback journal mode). Remote reinstall needed.
   - Reading a finished database deletes a leftover `-wal`/`-shm` (warning `stale_sqlite_sidecars_removed`). A database from a remote without the fix that has a stale `-wal` stops with `StaleWalError`, explaining that the database file without it may be intact, instead of being read.
+- **A resumed run could poll and submit in the wrong remote directory.** Live jobs already submitted under the short remote layout no longer force a resume back onto ExPyRe's long layout. Only live jobs whose job script shows the long layout pin it; a job whose script is missing counts as long.
 
 ## [1.3.0] - 2026-11-10
 

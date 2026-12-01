@@ -583,6 +583,94 @@ Notes on the other settings:
 - **HPC profiles**: `raven_cpu` and `raccoon_gpu` are named profiles from `~/.alomancy/hpc_config.yaml`; replace them with your own. Set `max_num_of_concurrent_jobs` in each profile so DFT jobs run in parallel.
 - **Production**: `num_of_al_loops: 1` is for a first test; raise it for a production run.
 
+## Example: Fine-tuning a MACE Foundation Model
+
+Instead of training each committee member from scratch, you can fine-tune a pretrained MACE foundation model on the run's DFT data. A fine-tuned model is usable after the first loop and needs far less data. Set `training.mace_kwargs.foundation_model` to `"small"`, `"medium"`, `"large"` (MACE-MP, downloaded and cached by MACE) or a path to a `.model` file.
+
+**Naive fine-tuning (the default).** With a foundation model and no replay data, ALomancy switches to the settings recommended for a naive fine-tune (Tompa et al., arXiv:2606.12704, 2026). They replace the from-scratch defaults:
+
+| setting | fine-tune | from scratch |
+|---|---|---|
+| `lr` | 1e-3 | 1e-2 |
+| `ema` / `ema_decay` | true / 0.999 | off |
+| `clip_grad` | 1.0 | 10.0 |
+| `weight_decay` | 0 | 5e-7 |
+| `energy_weight` / `forces_weight` | 10 / 10 | 1 / 10 |
+| stage two (SWA) | same weights and `lr` as stage one | 1000 / 100 |
+
+Any of these can be overridden in `mace_kwargs`, and the start-up config summary shows the resolved values. A force-then-energy schedule in stage two can destabilise a fine-tune, so stage two keeps the stage-one weights and learning rate unless you set `swa_energy_weight`, `swa_forces_weight` or `swa_lr` yourself.
+
+**Isolated-atom reference energies.** The fine-tune uses the DFT energies of the isolated atoms as its reference energies, as a from-scratch fit does. Isolated atoms, dimers and trimers are labelled spin-polarised by default (`high_accuracy_evaluation.spin_polarisation: "essential"`); a spin-restricted free atom sits about 1 eV too high, and that offset reaches every structure's energy per atom.
+
+**Multihead (replay) fine-tuning** is opt-in: `multiheads_finetuning: true` (MACE-MP models) or a `pt_train_file` (`"mp"`, `"omat"`, `"matpes_pbe"`, `"matpes_r2scan"` or a replay `.xyz`, required for any other foundation model). MACE then trains a second head on replay data so the model stays close to the foundation's coverage. Its elements come from `general.elements`, and dynamic epochs count the replay structures (breakdown in `resolved_mace_epochs.json`). MACE uses its own multihead learning rate (1e-4) and EMA decay (0.99999). A non-MACE-MP foundation without `pt_train_file` logs `multihead_finetuning_disabled` and fine-tunes a single head.
+
+The configuration below fine-tunes MACE-MP medium for Cu-O with QE labels and a 3-model committee (also `examples/configs/finetune_mace_foundation.yaml`):
+
+```yaml
+general:
+  al_workflow: "committee_uncertainty"
+  elements: ["Cu", "O"]
+  num_of_al_loops: 5
+  num_of_structures_per_loop: 50
+  verbose: 1
+  dataset_kwargs:
+    target_config_types: ["init_MP", "init_rattle"]
+    test_ratio: 0.1
+  committee_uncertainty_kwargs:
+    num_of_models_in_committee: 3
+
+initialization:
+  max_time: "2H"
+  hpc: "my_cpu_hpc"
+  mp_kwargs:
+    max_num_of_atoms: 20
+  rattle_target_structures:
+    enabled: true
+    num_of_rattled_per_target: 5
+
+training:
+  trainer: "mace"
+  max_time: "3H"
+  hpc: "my_gpu_hpc"
+  mace_kwargs:
+    foundation_model: "medium"       # small / medium / large, or a .model path
+    max_num_epochs: "dynamic"
+    batch_size: 8
+    # Naive fine-tuning defaults, shown for clarity; delete or change any.
+    lr: 1.0e-3
+    ema: true
+    ema_decay: 0.999
+    energy_weight: 10
+    forces_weight: 10
+    # Multihead replay instead (keeps the foundation's own head anchored):
+    # multiheads_finetuning: true
+    # pt_train_file: "mp"            # needed for a foundation other than small/medium/large
+
+structure_generation:
+  generator: "md"
+  num_of_structures_to_generate: 500
+  max_time: "10H"
+  hpc: "my_gpu_hpc"
+  md_kwargs:
+    steps: 20000
+    temperature: 800
+    structure_selection_kwargs:
+      num_of_md_starts: 10
+
+high_accuracy_evaluation:
+  evaluator: "qe"
+  spin_polarisation: "essential"     # the default: isolated atoms, dimers, trimers
+  max_time: "30m"
+  max_go_time: "4H"
+  force_ceiling: 100.0
+  hpc: "my_cpu_hpc"
+```
+
+Notes:
+- **Committee diversity**: every member starts from the same foundation weights and differs only by its seed (`general.seed` + fit index) and the data order. If the committee disagrees too little to rank candidates, raise `num_of_models_in_committee` or `lr`.
+- **Level of theory**: MACE-MP was trained on PBE/PBE+U. Fine-tuning to another functional works, but needs more data before the energy scale settles.
+- **Checking a fine-tune**: the MACE log in each `fit_<i>/` prints `Using foundation model ... as initial checkpoint`, the learning rate and the loss weights. The loss in the first epoch shows how far the foundation starts from your labels.
+
 ## Using VASP as the DFT Backend
 
 To switch from Quantum Espresso to VASP, set `evaluator: "vasp"` in the `high_accuracy_evaluation` block and replace the QE-specific HPC keys:
