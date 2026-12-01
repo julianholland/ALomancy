@@ -67,6 +67,7 @@
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#example-a-single-bulk-metal-from-a-cold-start">Example: a Single Bulk Metal from a Cold Start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#example-fine-tuning-a-mace-foundation-model">Example: Fine-tuning a MACE Foundation Model</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#using-vasp-as-the-dft-backend">Using VASP as the DFT Backend</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#using-orca-as-the-evaluator">Using ORCA as the Evaluator</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#using-fhi-aims-as-the-evaluator">Using FHI-aims as the Evaluator</a></li>
@@ -698,6 +699,114 @@ because it is per-element and changes between projects.</p>
 <li><p><strong>VASP</strong>: <code class="docutils literal notranslate"><span class="pre">kspacing</span></code> and <code class="docutils literal notranslate"><span class="pre">kgamma</span></code> set the k-point density and centring that ALomancy uses to write each structure’s KPOINTS. Non-periodic axes (isolated atoms, dimers, trimers) get one k-point. <code class="docutils literal notranslate"><span class="pre">lreal:</span> <span class="pre">false</span></code> suits the 1–3-atom structures in vacuum, and <code class="docutils literal notranslate"><span class="pre">algo:</span> <span class="pre">&quot;Normal&quot;</span></code> with <code class="docutils literal notranslate"><span class="pre">nelm:</span> <span class="pre">200</span></code> avoids most SCF failures on them.</p></li>
 <li><p><strong>HPC profiles</strong>: <code class="docutils literal notranslate"><span class="pre">raven_cpu</span></code> and <code class="docutils literal notranslate"><span class="pre">raccoon_gpu</span></code> are named profiles from <code class="docutils literal notranslate"><span class="pre">~/.alomancy/hpc_config.yaml</span></code>; replace them with your own. Set <code class="docutils literal notranslate"><span class="pre">max_num_of_concurrent_jobs</span></code> in each profile so DFT jobs run in parallel.</p></li>
 <li><p><strong>Production</strong>: <code class="docutils literal notranslate"><span class="pre">num_of_al_loops:</span> <span class="pre">1</span></code> is for a first test; raise it for a production run.</p></li>
+</ul>
+</section>
+<section id="example-fine-tuning-a-mace-foundation-model">
+<h2>Example: Fine-tuning a MACE Foundation Model<a class="headerlink" href="#example-fine-tuning-a-mace-foundation-model" title="Link to this heading"></a></h2>
+<p>Instead of training each committee member from scratch, you can fine-tune a pretrained MACE foundation model on the run’s DFT data. A fine-tuned model is usable after the first loop and needs far less data. Set <code class="docutils literal notranslate"><span class="pre">training.mace_kwargs.foundation_model</span></code> to <code class="docutils literal notranslate"><span class="pre">&quot;small&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;medium&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;large&quot;</span></code> (MACE-MP, downloaded and cached by MACE) or a path to a <code class="docutils literal notranslate"><span class="pre">.model</span></code> file.</p>
+<p><strong>Naive fine-tuning (the default).</strong> With a foundation model and no replay data, ALomancy switches to the settings recommended for a naive fine-tune (Tompa et al., arXiv:2606.12704, 2026). They replace the from-scratch defaults:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>setting</p></th>
+<th class="head"><p>fine-tune</p></th>
+<th class="head"><p>from scratch</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">lr</span></code></p></td>
+<td><p>1e-3</p></td>
+<td><p>1e-2</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ema</span></code> / <code class="docutils literal notranslate"><span class="pre">ema_decay</span></code></p></td>
+<td><p>true / 0.999</p></td>
+<td><p>off</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">clip_grad</span></code></p></td>
+<td><p>1.0</p></td>
+<td><p>10.0</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">weight_decay</span></code></p></td>
+<td><p>0</p></td>
+<td><p>5e-7</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">energy_weight</span></code> / <code class="docutils literal notranslate"><span class="pre">forces_weight</span></code></p></td>
+<td><p>10 / 10</p></td>
+<td><p>1 / 10</p></td>
+</tr>
+<tr class="row-odd"><td><p>stage two (SWA)</p></td>
+<td><p>same weights and <code class="docutils literal notranslate"><span class="pre">lr</span></code> as stage one</p></td>
+<td><p>1000 / 100</p></td>
+</tr>
+</tbody>
+</table>
+<p>Any of these can be overridden in <code class="docutils literal notranslate"><span class="pre">mace_kwargs</span></code>, and the start-up config summary shows the resolved values. A force-then-energy schedule in stage two can destabilise a fine-tune, so stage two keeps the stage-one weights and learning rate unless you set <code class="docutils literal notranslate"><span class="pre">swa_energy_weight</span></code>, <code class="docutils literal notranslate"><span class="pre">swa_forces_weight</span></code> or <code class="docutils literal notranslate"><span class="pre">swa_lr</span></code> yourself.</p>
+<p><strong>Isolated-atom reference energies.</strong> The fine-tune uses the DFT energies of the isolated atoms as its reference energies, as a from-scratch fit does. Isolated atoms, dimers and trimers are labelled spin-polarised by default (<code class="docutils literal notranslate"><span class="pre">high_accuracy_evaluation.spin_polarisation:</span> <span class="pre">&quot;essential&quot;</span></code>); a spin-restricted free atom sits about 1 eV too high, and that offset reaches every structure’s energy per atom.</p>
+<p><strong>Multihead (replay) fine-tuning</strong> is opt-in: <code class="docutils literal notranslate"><span class="pre">multiheads_finetuning:</span> <span class="pre">true</span></code> (MACE-MP models) or a <code class="docutils literal notranslate"><span class="pre">pt_train_file</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;mp&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;omat&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;matpes_pbe&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;matpes_r2scan&quot;</span></code> or a replay <code class="docutils literal notranslate"><span class="pre">.xyz</span></code>, required for any other foundation model). MACE then trains a second head on replay data so the model stays close to the foundation’s coverage. Its elements come from <code class="docutils literal notranslate"><span class="pre">general.elements</span></code>, and dynamic epochs count the replay structures (breakdown in <code class="docutils literal notranslate"><span class="pre">resolved_mace_epochs.json</span></code>). MACE uses its own multihead learning rate (1e-4) and EMA decay (0.99999). A non-MACE-MP foundation without <code class="docutils literal notranslate"><span class="pre">pt_train_file</span></code> logs <code class="docutils literal notranslate"><span class="pre">multihead_finetuning_disabled</span></code> and fine-tunes a single head.</p>
+<p>The configuration below fine-tunes MACE-MP medium for Cu-O with QE labels and a 3-model committee (also <code class="docutils literal notranslate"><span class="pre">examples/configs/finetune_mace_foundation.yaml</span></code>):</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">general</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">al_workflow</span><span class="p">:</span><span class="w"> </span><span class="s">"committee_uncertainty"</span>
+<span class="w">  </span><span class="nt">elements</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Cu"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"O"</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">num_of_al_loops</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span>
+<span class="w">  </span><span class="nt">num_of_structures_per_loop</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50</span>
+<span class="w">  </span><span class="nt">verbose</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">  </span><span class="nt">dataset_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">target_config_types</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"init_MP"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"init_rattle"</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">test_ratio</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.1</span>
+<span class="w">  </span><span class="nt">committee_uncertainty_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">num_of_models_in_committee</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+
+<span class="nt">initialization</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">max_time</span><span class="p">:</span><span class="w"> </span><span class="s">"2H"</span>
+<span class="w">  </span><span class="nt">hpc</span><span class="p">:</span><span class="w"> </span><span class="s">"my_cpu_hpc"</span>
+<span class="w">  </span><span class="nt">mp_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">max_num_of_atoms</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20</span>
+<span class="w">  </span><span class="nt">rattle_target_structures</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">num_of_rattled_per_target</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span>
+
+<span class="nt">training</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">trainer</span><span class="p">:</span><span class="w"> </span><span class="s">"mace"</span>
+<span class="w">  </span><span class="nt">max_time</span><span class="p">:</span><span class="w"> </span><span class="s">"3H"</span>
+<span class="w">  </span><span class="nt">hpc</span><span class="p">:</span><span class="w"> </span><span class="s">"my_gpu_hpc"</span>
+<span class="w">  </span><span class="nt">mace_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">foundation_model</span><span class="p">:</span><span class="w"> </span><span class="s">"medium"</span><span class="w">       </span><span class="c1"># small / medium / large, or a .model path</span>
+<span class="w">    </span><span class="nt">max_num_epochs</span><span class="p">:</span><span class="w"> </span><span class="s">"dynamic"</span>
+<span class="w">    </span><span class="nt">batch_size</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8</span>
+<span class="w">    </span><span class="c1"># Naive fine-tuning defaults, shown for clarity; delete or change any.</span>
+<span class="w">    </span><span class="nt">lr</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0e-3</span>
+<span class="w">    </span><span class="nt">ema</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">ema_decay</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.999</span>
+<span class="w">    </span><span class="nt">energy_weight</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span>
+<span class="w">    </span><span class="nt">forces_weight</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span>
+<span class="w">    </span><span class="c1"># Multihead replay instead (keeps the foundation's own head anchored):</span>
+<span class="w">    </span><span class="c1"># multiheads_finetuning: true</span>
+<span class="w">    </span><span class="c1"># pt_train_file: "mp"            # needed for a foundation other than small/medium/large</span>
+
+<span class="nt">structure_generation</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">generator</span><span class="p">:</span><span class="w"> </span><span class="s">"md"</span>
+<span class="w">  </span><span class="nt">num_of_structures_to_generate</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">500</span>
+<span class="w">  </span><span class="nt">max_time</span><span class="p">:</span><span class="w"> </span><span class="s">"10H"</span>
+<span class="w">  </span><span class="nt">hpc</span><span class="p">:</span><span class="w"> </span><span class="s">"my_gpu_hpc"</span>
+<span class="w">  </span><span class="nt">md_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">steps</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20000</span>
+<span class="w">    </span><span class="nt">temperature</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">800</span>
+<span class="w">    </span><span class="nt">structure_selection_kwargs</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">num_of_md_starts</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span>
+
+<span class="nt">high_accuracy_evaluation</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">evaluator</span><span class="p">:</span><span class="w"> </span><span class="s">"qe"</span>
+<span class="w">  </span><span class="nt">spin_polarisation</span><span class="p">:</span><span class="w"> </span><span class="s">"essential"</span><span class="w">     </span><span class="c1"># the default: isolated atoms, dimers, trimers</span>
+<span class="w">  </span><span class="nt">max_time</span><span class="p">:</span><span class="w"> </span><span class="s">"30m"</span>
+<span class="w">  </span><span class="nt">max_go_time</span><span class="p">:</span><span class="w"> </span><span class="s">"4H"</span>
+<span class="w">  </span><span class="nt">force_ceiling</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">100.0</span>
+<span class="w">  </span><span class="nt">hpc</span><span class="p">:</span><span class="w"> </span><span class="s">"my_cpu_hpc"</span>
+</pre></div>
+</div>
+<p>Notes:</p>
+<ul class="simple">
+<li><p><strong>Committee diversity</strong>: every member starts from the same foundation weights and differs only by its seed (<code class="docutils literal notranslate"><span class="pre">general.seed</span></code> + fit index) and the data order. If the committee disagrees too little to rank candidates, raise <code class="docutils literal notranslate"><span class="pre">num_of_models_in_committee</span></code> or <code class="docutils literal notranslate"><span class="pre">lr</span></code>.</p></li>
+<li><p><strong>Level of theory</strong>: MACE-MP was trained on PBE/PBE+U. Fine-tuning to another functional works, but needs more data before the energy scale settles.</p></li>
+<li><p><strong>Checking a fine-tune</strong>: the MACE log in each <code class="docutils literal notranslate"><span class="pre">fit_&lt;i&gt;/</span></code> prints <code class="docutils literal notranslate"><span class="pre">Using</span> <span class="pre">foundation</span> <span class="pre">model</span> <span class="pre">...</span> <span class="pre">as</span> <span class="pre">initial</span> <span class="pre">checkpoint</span></code>, the learning rate and the loss weights. The loss in the first epoch shows how far the foundation starts from your labels.</p></li>
 </ul>
 </section>
 <section id="using-vasp-as-the-dft-backend">
