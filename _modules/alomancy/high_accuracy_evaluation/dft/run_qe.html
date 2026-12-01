@@ -92,6 +92,14 @@
     <span class="n">functional_rung</span><span class="p">,</span>
     <span class="n">is_hartree_fock</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.high_accuracy_evaluation.spin</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">hund_moment</span><span class="p">,</span>
+    <span class="n">is_isolated_atom</span><span class="p">,</span>
+    <span class="n">reject_owned_keys</span><span class="p">,</span>
+    <span class="n">resolve_spin_polarisation</span><span class="p">,</span>
+    <span class="n">spin_polarised</span><span class="p">,</span>
+    <span class="n">spin_treatment_label</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.dft_utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">_build_srun_command</span><span class="p">,</span>
     <span class="n">_run_go</span><span class="p">,</span>
@@ -282,8 +290,60 @@
 <div class="viewcode-block" id="validate_kwargs">
 <a class="viewcode-back" href="../../../../api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.dft.run_qe.validate_kwargs">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">validate_kwargs</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">hpc</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># noqa: ARG001</span>
-<span class="w">    </span><span class="sd">"""Construction-time check: qe_kwargs.k_spacing valid when set."""</span>
-    <span class="n">split_k_spacing</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"qe_kwargs"</span><span class="p">))</span></div>
+<span class="w">    </span><span class="sd">"""Construction-time check: qe_kwargs.k_spacing valid when set, and no</span>
+<span class="sd">    spin keyword that high_accuracy_evaluation.spin_polarisation decides."""</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">namelists</span> <span class="o">=</span> <span class="n">split_k_spacing</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"qe_kwargs"</span><span class="p">))</span>
+    <span class="n">resolve_spin_polarisation</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+    <span class="n">system</span> <span class="o">=</span> <span class="n">namelists</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"system"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="n">reject_owned_keys</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="n">_QE_SPIN_KEYS</span><span class="p">,</span> <span class="s2">"qe_kwargs.system"</span><span class="p">)</span></div>
+
+
+
+<span class="c1"># pw.x spin keywords spin_polarisation sets per structure.</span>
+<span class="n">_QE_SPIN_KEYS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"nspin"</span><span class="p">,</span> <span class="s2">"starting_magnetization"</span><span class="p">,</span> <span class="s2">"tot_magnetization"</span><span class="p">)</span>
+<span class="c1"># QE's starting_magnetization is a fraction of the valence charge in</span>
+<span class="c1"># [-1, 1]; an open-shell atom with no moments of its own starts at this.</span>
+<span class="n">_QE_STARTING_MAGNETIZATION</span> <span class="o">=</span> <span class="mf">0.5</span>
+
+
+<div class="viewcode-block" id="apply_spin_polarisation">
+<a class="viewcode-back" href="../../../../api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.dft.run_qe.apply_spin_polarisation">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">apply_spin_polarisation</span><span class="p">(</span><span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">input_data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">mode</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Set *atoms*' initial moments and *input_data*'s system namelist for</span>
+<span class="sd">    spin_polarisation *mode*, in place (high_accuracy_evaluation/spin.py).</span>
+
+<span class="sd">    ASE's QE writer turns on nspin=2 for any structure with non-zero</span>
+<span class="sd">    initial moments, and then writes every species' starting_magnetization</span>
+<span class="sd">    from those moments, overwriting any value in input_data. So spin is set</span>
+<span class="sd">    through the moments: an open-shell atom without moments of its own</span>
+<span class="sd">    starts at _QE_STARTING_MAGNETIZATION (QE reads it as a fraction, not</span>
+<span class="sd">    Bohr magnetons). An isolated atom also gets tot_magnetization, fixing</span>
+<span class="sd">    its Hund's-rule moment (a carbon triplet)."""</span>
+    <span class="n">system</span> <span class="o">=</span> <span class="n">input_data</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"system"</span><span class="p">,</span> <span class="p">{})</span>
+    <span class="n">polarised</span> <span class="o">=</span> <span class="n">spin_polarised</span><span class="p">(</span><span class="n">atoms</span><span class="p">,</span> <span class="n">mode</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">polarised</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">polarised</span><span class="p">:</span>
+        <span class="n">atoms</span><span class="o">.</span><span class="n">set_initial_magnetic_moments</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+        <span class="n">system</span><span class="p">[</span><span class="s2">"nspin"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
+        <span class="k">return</span>
+    <span class="n">system</span><span class="p">[</span><span class="s2">"nspin"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">2</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">get_initial_magnetic_moments</span><span class="p">()):</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">ase.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ground_state_magnetic_moments</span>
+
+        <span class="n">atoms</span><span class="o">.</span><span class="n">set_initial_magnetic_moments</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="n">_QE_STARTING_MAGNETIZATION</span>
+                <span class="k">if</span> <span class="n">ground_state_magnetic_moments</span><span class="p">[</span><span class="n">z</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span>
+                <span class="k">else</span> <span class="mf">0.0</span>
+                <span class="k">for</span> <span class="n">z</span> <span class="ow">in</span> <span class="n">atoms</span><span class="o">.</span><span class="n">numbers</span>
+            <span class="p">]</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">is_isolated_atom</span><span class="p">(</span><span class="n">atoms</span><span class="p">):</span>
+        <span class="n">moment</span> <span class="o">=</span> <span class="n">hund_moment</span><span class="p">(</span><span class="n">atoms</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">moment</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">system</span><span class="p">[</span><span class="s2">"tot_magnetization"</span><span class="p">]</span> <span class="o">=</span> <span class="n">moment</span></div>
 
 
 
@@ -306,6 +366,10 @@
         <span class="p">],</span>
         <span class="n">min_ranks_per_pool</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="n">input_data</span> <span class="o">=</span> <span class="n">get_qe_input_data</span><span class="p">(</span><span class="s2">"scf"</span><span class="p">,</span> <span class="n">namelists</span><span class="p">)</span>
+    <span class="n">apply_spin_polarisation</span><span class="p">(</span>
+        <span class="n">atoms</span><span class="p">,</span> <span class="n">input_data</span><span class="p">,</span> <span class="n">resolve_spin_polarisation</span><span class="p">(</span><span class="n">high_accuracy_eval_job_dict</span><span class="p">)</span>
+    <span class="p">)</span>
     <span class="k">return</span> <span class="n">Espresso</span><span class="p">(</span>
         <span class="n">profile</span><span class="o">=</span><span class="n">create_espresso_profile</span><span class="p">(</span>
             <span class="n">para_info_dict</span><span class="o">=</span><span class="n">high_accuracy_eval_job_dict</span><span class="p">[</span><span class="s2">"hpc"</span><span class="p">][</span><span class="s2">"node_info"</span><span class="p">],</span>
@@ -313,7 +377,7 @@
             <span class="n">pwx_path</span><span class="o">=</span><span class="n">high_accuracy_eval_job_dict</span><span class="p">[</span><span class="s2">"hpc"</span><span class="p">][</span><span class="s2">"pwx_path"</span><span class="p">],</span>
             <span class="n">pp_path</span><span class="o">=</span><span class="n">high_accuracy_eval_job_dict</span><span class="p">[</span><span class="s2">"hpc"</span><span class="p">][</span><span class="s2">"pp_path"</span><span class="p">],</span>
         <span class="p">),</span>
-        <span class="n">input_data</span><span class="o">=</span><span class="n">get_qe_input_data</span><span class="p">(</span><span class="s2">"scf"</span><span class="p">,</span> <span class="n">namelists</span><span class="p">),</span>
+        <span class="n">input_data</span><span class="o">=</span><span class="n">input_data</span><span class="p">,</span>
         <span class="n">kpts</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">kpt_arr</span><span class="p">),</span>
         <span class="n">pseudopotentials</span><span class="o">=</span><span class="n">high_accuracy_eval_job_dict</span><span class="p">[</span><span class="s2">"hpc"</span><span class="p">][</span><span class="s2">"pseudo_dict"</span><span class="p">],</span>
         <span class="n">directory</span><span class="o">=</span><span class="n">out_dir</span><span class="p">,</span>
@@ -422,7 +486,7 @@
     <span class="k">if</span> <span class="n">system</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"noncolin"</span><span class="p">):</span>
         <span class="n">spin</span> <span class="o">=</span> <span class="s2">"noncollinear"</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="n">spin</span> <span class="o">=</span> <span class="s2">"collinear"</span> <span class="k">if</span> <span class="nb">int</span><span class="p">(</span><span class="n">system</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"nspin"</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span> <span class="o">==</span> <span class="mi">2</span> <span class="k">else</span> <span class="s2">"restricted"</span>
+        <span class="n">spin</span> <span class="o">=</span> <span class="n">spin_treatment_label</span><span class="p">(</span><span class="n">resolve_spin_polarisation</span><span class="p">(</span><span class="n">config</span><span class="p">))</span>
     <span class="n">smearing</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">system</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"occupations"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"smearing"</span><span class="p">:</span>
         <span class="n">smearing</span> <span class="o">=</span> <span class="p">{</span>

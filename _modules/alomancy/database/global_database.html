@@ -187,16 +187,174 @@
 
 
 
+<span class="n">_SQLITE_SIDECARS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"-wal"</span><span class="p">,</span> <span class="s2">"-shm"</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="StaleWalError">
+<a class="viewcode-back" href="../../../api/database.html#alomancy.database.global_database.StaleWalError">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">StaleWalError</span><span class="p">(</span><span class="ne">RuntimeError</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A sage_lib storage copied back from a remote job has a -wal file</span>
+<span class="sd">    that does not belong to its db_index.sqlite (see read_storage)."""</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_sqlite_journal_byte</span><span class="p">(</span><span class="n">sqlite_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Byte 18 of the SQLite header (file format write version): 1 for a</span>
+<span class="sd">    rollback-journal database, 2 for one in WAL mode."""</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">sqlite_path</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">header</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">header</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">100</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">header</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="sa">b</span><span class="s2">"SQLite format 3</span><span class="se">\x00</span><span class="s2">"</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">sqlite_path</span><span class="si">}</span><span class="s2"> is not an SQLite database."</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">header</span><span class="p">[</span><span class="mi">18</span><span class="p">]</span>
+
+
+<div class="viewcode-block" id="finalize_sqlite">
+<a class="viewcode-back" href="../../../api/database.html#alomancy.database.global_database.finalize_sqlite">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">finalize_sqlite</span><span class="p">(</span><span class="n">db_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">30.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Make the sage_lib storage in *db_dir* one self-contained file: merge</span>
+<span class="sd">    its WAL into db_index.sqlite and switch it out of WAL mode, which makes</span>
+<span class="sd">    SQLite delete the -wal and -shm files. Run by a remote job on its own</span>
+<span class="sd">    output once nothing else has the database open.</span>
+
+<span class="sd">    ExPyRe's polling rsyncs a running job's files back without --delete,</span>
+<span class="sd">    so a -wal copied mid-run stays in the local copy after the job removed</span>
+<span class="sd">    its own; SQLite replays any -wal it finds, and an old one replayed over</span>
+<span class="sd">    the finished database corrupts it or silently drops rows. A database</span>
+<span class="sd">    finalized here has a rollback-mode header, which tells read_storage</span>
+<span class="sd">    that any -wal next to it is such a leftover.</span>
+
+<span class="sd">    Raises RuntimeError if the database can't leave WAL mode (another</span>
+<span class="sd">    connection still holds it)."""</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">sqlite3</span>
+
+    <span class="n">sqlite_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">db_dir</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"db_index.sqlite"</span>
+    <span class="n">con</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">sqlite_path</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">con</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"PRAGMA wal_checkpoint(TRUNCATE);"</span><span class="p">)</span>
+        <span class="n">mode</span> <span class="o">=</span> <span class="n">con</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"PRAGMA journal_mode=DELETE;"</span><span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">except</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">OperationalError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Could not take </span><span class="si">{</span><span class="n">sqlite_path</span><span class="si">}</span><span class="s2"> out of WAL mode (</span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">): another "</span>
+            <span class="s2">"connection still has it open."</span>
+        <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">con</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+    <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">mode</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">!=</span> <span class="s2">"delete"</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Could not take </span><span class="si">{</span><span class="n">sqlite_path</span><span class="si">}</span><span class="s2"> out of WAL mode (journal_mode is "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">mode</span><span class="si">!r}</span><span class="s2">): another connection still has it open."</span>
+        <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="drop_stale_sqlite_sidecars">
+<a class="viewcode-back" href="../../../api/database.html#alomancy.database.global_database.drop_stale_sqlite_sidecars">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">drop_stale_sqlite_sidecars</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Delete the -wal/-shm files next to the db_index.sqlite in *path* if</span>
+<span class="sd">    the database is in rollback mode (finalize_sqlite): SQLite would</span>
+<span class="sd">    otherwise replay a -wal that cannot belong to it. A database still in</span>
+<span class="sd">    WAL mode is left alone. Returns the files removed."""</span>
+    <span class="n">sqlite_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"db_index.sqlite"</span>
+    <span class="k">if</span> <span class="n">_sqlite_journal_byte</span><span class="p">(</span><span class="n">sqlite_path</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="n">removed</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">suffix</span> <span class="ow">in</span> <span class="n">_SQLITE_SIDECARS</span><span class="p">:</span>
+        <span class="n">sidecar</span> <span class="o">=</span> <span class="n">sqlite_path</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="n">sqlite_path</span><span class="o">.</span><span class="n">name</span> <span class="o">+</span> <span class="n">suffix</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">sidecar</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="n">sidecar</span><span class="o">.</span><span class="n">unlink</span><span class="p">()</span>
+            <span class="n">removed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">sidecar</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">removed</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_wal_last_commit_pages</span><span class="p">(</span><span class="n">wal_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The database size, in pages, recorded by the last commit frame of</span>
+<span class="sd">    *wal_path* that belongs to its current header (salt match); None if it</span>
+<span class="sd">    has none."""</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">struct</span>
+
+    <span class="n">data</span> <span class="o">=</span> <span class="n">wal_path</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">32</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">page_size</span> <span class="o">=</span> <span class="n">struct</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="s2">"&gt;I"</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="mi">8</span><span class="p">:</span><span class="mi">12</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">salts</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="mi">16</span><span class="p">:</span><span class="mi">24</span><span class="p">]</span>
+    <span class="n">frame_size</span> <span class="o">=</span> <span class="mi">24</span> <span class="o">+</span> <span class="n">page_size</span>
+    <span class="n">last</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">for</span> <span class="n">offset</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">-</span> <span class="n">frame_size</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">frame_size</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">data</span><span class="p">[</span><span class="n">offset</span> <span class="o">+</span> <span class="mi">8</span> <span class="p">:</span> <span class="n">offset</span> <span class="o">+</span> <span class="mi">16</span><span class="p">]</span> <span class="o">!=</span> <span class="n">salts</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="n">db_pages</span> <span class="o">=</span> <span class="n">struct</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="s2">"&gt;I"</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="n">offset</span> <span class="o">+</span> <span class="mi">4</span> <span class="p">:</span> <span class="n">offset</span> <span class="o">+</span> <span class="mi">8</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">db_pages</span><span class="p">:</span>
+            <span class="n">last</span> <span class="o">=</span> <span class="n">db_pages</span>
+    <span class="k">return</span> <span class="n">last</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_wal</span><span class="p">(</span><span class="n">sqlite_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Refuse a WAL-mode database whose -wal is provably not its own: one</span>
+<span class="sd">    whose last commit describes a smaller database than the file on disk</span>
+<span class="sd">    (an earlier snapshot of the same database), or one that makes the</span>
+<span class="sd">    database fail SQLite's integrity check. A clean result doesn't prove a</span>
+<span class="sd">    -wal current; it only rules out these two signs."""</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">sqlite3</span>
+
+    <span class="n">wal_path</span> <span class="o">=</span> <span class="n">sqlite_path</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="n">sqlite_path</span><span class="o">.</span><span class="n">name</span> <span class="o">+</span> <span class="s2">"-wal"</span><span class="p">)</span>
+    <span class="n">hint</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">wal_path</span><span class="si">}</span><span class="s2"> looks like a leftover from a mid-run copy of a remote "</span>
+        <span class="sa">f</span><span class="s2">"job (ExPyRe syncs without --delete). </span><span class="si">{</span><span class="n">sqlite_path</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> without it "</span>
+        <span class="s2">"may be intact: move the -wal and -shm aside to read it."</span>
+    <span class="p">)</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">sqlite_path</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">header</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span>
+    <span class="n">page_size</span> <span class="o">=</span> <span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">header</span><span class="p">[</span><span class="mi">16</span><span class="p">:</span><span class="mi">18</span><span class="p">],</span> <span class="s2">"big"</span><span class="p">)</span>
+    <span class="n">page_size</span> <span class="o">=</span> <span class="mi">65536</span> <span class="k">if</span> <span class="n">page_size</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">page_size</span>
+    <span class="n">file_pages</span> <span class="o">=</span> <span class="n">sqlite_path</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span> <span class="o">//</span> <span class="n">page_size</span>
+    <span class="n">wal_pages</span> <span class="o">=</span> <span class="n">_wal_last_commit_pages</span><span class="p">(</span><span class="n">wal_path</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">wal_pages</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">wal_pages</span> <span class="o">&lt;</span> <span class="n">file_pages</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">StaleWalError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Its last commit has </span><span class="si">{</span><span class="n">wal_pages</span><span class="si">}</span><span class="s2"> pages, the database file "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">file_pages</span><span class="si">}</span><span class="s2">. </span><span class="si">{</span><span class="n">hint</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="n">con</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="sa">f</span><span class="s2">"file:</span><span class="si">{</span><span class="n">sqlite_path</span><span class="si">}</span><span class="s2">?mode=ro"</span><span class="p">,</span> <span class="n">uri</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">con</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"PRAGMA integrity_check;"</span><span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">except</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">DatabaseError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">StaleWalError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">. </span><span class="si">{</span><span class="n">hint</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">con</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">result</span> <span class="o">!=</span> <span class="s2">"ok"</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">StaleWalError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Integrity check: </span><span class="si">{</span><span class="n">result</span><span class="si">}</span><span class="s2">. </span><span class="si">{</span><span class="n">hint</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+
 <div class="viewcode-block" id="read_storage">
 <a class="viewcode-back" href="../../../api/database.html#alomancy.database.global_database.read_storage">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">read_storage</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Every container of the sage_lib hybrid storage directly in *path*</span>
 <span class="sd">    (db_index.sqlite + db_objects.h5, the layout EZGA writes), opened</span>
-<span class="sd">    read-only: nothing is created or modified. GlobalDatabase keeps its own</span>
-<span class="sd">    storage one level down (hybrid_local/) and opens it read-write."""</span>
+<span class="sd">    read-only. GlobalDatabase keeps its own storage one level down</span>
+<span class="sd">    (hybrid_local/) and opens it read-write.</span>
+
+<span class="sd">    The one change it makes on disk: a database a remote job finalized</span>
+<span class="sd">    (finalize_sqlite) can't have a -wal of its own, so any -wal/-shm next</span>
+<span class="sd">    to it is a leftover from a mid-run copy and is deleted first. A</span>
+<span class="sd">    database still in WAL mode with a -wal is checked (_check_wal) and a</span>
+<span class="sd">    stale one raises StaleWalError instead of being read."""</span>
     <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">path</span> <span class="o">/</span> <span class="s2">"db_index.sqlite"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+    <span class="n">sqlite_path</span> <span class="o">=</span> <span class="n">path</span> <span class="o">/</span> <span class="s2">"db_index.sqlite"</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">sqlite_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
         <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"No sage_lib storage at </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+    <span class="n">removed</span> <span class="o">=</span> <span class="n">drop_stale_sqlite_sidecars</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">removed</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"Removed </span><span class="si">%s</span><span class="s2">: left over from a mid-run copy of a remote job, and "</span>
+            <span class="s2">"SQLite would have replayed it over the finished database."</span><span class="p">,</span>
+            <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">removed</span><span class="p">),</span>
+            <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"stale_sqlite_sidecars_removed"</span><span class="p">,</span>
+                <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"path"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="s2">"files"</span><span class="p">:</span> <span class="p">[</span><span class="n">p</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">removed</span><span class="p">]},</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+    <span class="k">elif</span> <span class="n">sqlite_path</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="n">sqlite_path</span><span class="o">.</span><span class="n">name</span> <span class="o">+</span> <span class="s2">"-wal"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">_check_wal</span><span class="p">(</span><span class="n">sqlite_path</span><span class="p">)</span>
     <span class="n">partition</span> <span class="o">=</span> <span class="n">Partition</span><span class="p">(</span><span class="n">storage</span><span class="o">=</span><span class="s2">"hybrid"</span><span class="p">,</span> <span class="n">local_root</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">access</span><span class="o">=</span><span class="s2">"ro"</span><span class="p">)</span>
     <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">partition</span><span class="o">.</span><span class="n">list_containers</span><span class="p">())</span></div>
 

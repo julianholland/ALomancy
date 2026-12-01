@@ -902,6 +902,13 @@ database. <code class="docutils literal notranslate"><span class="pre">general.t
 </ul>
 <p>Excluded structures are flagged (<code class="docutils literal notranslate"><span class="pre">is_quality_filtered</span></code>, with the reason in <code class="docutils literal notranslate"><span class="pre">quality_filter_reasons</span></code>) and left out of <code class="docutils literal notranslate"><span class="pre">train_set.xyz</span></code>/<code class="docutils literal notranslate"><span class="pre">test_set.xyz</span></code>, training and test metrics. The flags are recomputed every loop, so loosening or removing a filter brings them back.</p>
 <p>Separately, <code class="docutils literal notranslate"><span class="pre">high_accuracy_evaluation.force_ceiling</span></code> (default <code class="docutils literal notranslate"><span class="pre">100.0</span></code> eV/Å) controls how far AL-generated structures are relaxed before their DFT labels are kept: each is relaxed until its largest force is at most the ceiling. <code class="docutils literal notranslate"><span class="pre">null</span></code> means a single-point calculation with no relaxation. Initialization structures are not affected.</p>
+<p><code class="docutils literal notranslate"><span class="pre">high_accuracy_evaluation.spin_polarisation</span></code> decides which structures are computed spin-polarised, for every evaluator:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">essential</span></code> (default): isolated atoms, dimers and trimers. Their energies set the isolated-atom reference (E0) that every structure’s energy is measured from, and a free atom is usually open-shell (carbon is a triplet), so a spin-restricted atom is about 1 eV too high.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">all</span></code>: every structure.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">none</span></code>: no structure.</p></li>
+</ul>
+<p>The isolated atom’s moment is fixed to its ground state; dimers and trimers start magnetic and relax. Don’t set the codes’ own spin keywords (QE <code class="docutils literal notranslate"><span class="pre">nspin</span></code>, VASP <code class="docutils literal notranslate"><span class="pre">ISPIN</span></code>, FHI-aims <code class="docutils literal notranslate"><span class="pre">spin</span></code>, …): this setting owns them.</p>
 </section>
 <section id="model-predictions-in-the-globaldatabase">
 <h2>Model Predictions in the GlobalDatabase<a class="headerlink" href="#model-predictions-in-the-globaldatabase" title="Link to this heading"></a></h2>

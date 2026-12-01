@@ -86,7 +86,10 @@
 <li class="toctree-l4"><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.update_splits_post_hoc"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.update_splits_post_hoc()</span></code></a></li>
 </ul>
 </li>
+<li class="toctree-l3"><a class="reference internal" href="#alomancy.database.global_database.StaleWalError"><code class="docutils literal notranslate"><span class="pre">StaleWalError</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#alomancy.database.global_database.atoms_from_container"><code class="docutils literal notranslate"><span class="pre">atoms_from_container()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#alomancy.database.global_database.drop_stale_sqlite_sidecars"><code class="docutils literal notranslate"><span class="pre">drop_stale_sqlite_sidecars()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#alomancy.database.global_database.finalize_sqlite"><code class="docutils literal notranslate"><span class="pre">finalize_sqlite()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#alomancy.database.global_database.is_in_training_set"><code class="docutils literal notranslate"><span class="pre">is_in_training_set()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#alomancy.database.global_database.read_storage"><code class="docutils literal notranslate"><span class="pre">read_storage()</span></code></a></li>
 </ul>
@@ -463,6 +466,14 @@ is unique for initialization structures by design.</p>
 
 </dd></dl>
 
+<dl class="py exception">
+<dt class="sig sig-object py" id="alomancy.database.global_database.StaleWalError">
+<em class="property"><span class="pre">exception</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">alomancy.database.global_database.</span></span><span class="sig-name descname"><span class="pre">StaleWalError</span></span><a class="reference internal" href="../_modules/alomancy/database/global_database.html#StaleWalError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.StaleWalError" title="Link to this definition"></a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">RuntimeError</span></code></a></p>
+<p>A sage_lib storage copied back from a remote job has a -wal file
+that does not belong to its db_index.sqlite (see read_storage).</p>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="alomancy.database.global_database.atoms_from_container">
 <span class="sig-prename descclassname"><span class="pre">alomancy.database.global_database.</span></span><span class="sig-name descname"><span class="pre">atoms_from_container</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">container</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Atoms</span></span></span><a class="reference internal" href="../_modules/alomancy/database/global_database.html#atoms_from_container"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.atoms_from_container" title="Link to this definition"></a></dt>
@@ -472,6 +483,32 @@ the DFT labels (REF_*) and the metadata becomes atoms.info. Without
 (another program’s storage, e.g. EZGA’s, whose energies come from a
 model), only the geometry is rebuilt: no REF_* keys, no calculator, no
 metadata; the caller copies what it needs from container metadata.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.database.global_database.drop_stale_sqlite_sidecars">
+<span class="sig-prename descclassname"><span class="pre">alomancy.database.global_database.</span></span><span class="sig-name descname"><span class="pre">drop_stale_sqlite_sidecars</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../_modules/alomancy/database/global_database.html#drop_stale_sqlite_sidecars"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.drop_stale_sqlite_sidecars" title="Link to this definition"></a></dt>
+<dd><p>Delete the -wal/-shm files next to the db_index.sqlite in <em>path</em> if
+the database is in rollback mode (finalize_sqlite): SQLite would
+otherwise replay a -wal that cannot belong to it. A database still in
+WAL mode is left alone. Returns the files removed.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.database.global_database.finalize_sqlite">
+<span class="sig-prename descclassname"><span class="pre">alomancy.database.global_database.</span></span><span class="sig-name descname"><span class="pre">finalize_sqlite</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">db_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">30.0</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../_modules/alomancy/database/global_database.html#finalize_sqlite"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.finalize_sqlite" title="Link to this definition"></a></dt>
+<dd><p>Make the sage_lib storage in <em>db_dir</em> one self-contained file: merge
+its WAL into db_index.sqlite and switch it out of WAL mode, which makes
+SQLite delete the -wal and -shm files. Run by a remote job on its own
+output once nothing else has the database open.</p>
+<p>ExPyRe’s polling rsyncs a running job’s files back without –delete,
+so a -wal copied mid-run stays in the local copy after the job removed
+its own; SQLite replays any -wal it finds, and an old one replayed over
+the finished database corrupts it or silently drops rows. A database
+finalized here has a rollback-mode header, which tells read_storage
+that any -wal next to it is such a leftover.</p>
+<p>Raises RuntimeError if the database can’t leave WAL mode (another
+connection still holds it).</p>
 </dd></dl>
 
 <dl class="py function">
@@ -488,8 +525,13 @@ redundancy removal share this rule.</p>
 <span class="sig-prename descclassname"><span class="pre">alomancy.database.global_database.</span></span><span class="sig-name descname"><span class="pre">read_storage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a></span></span><a class="reference internal" href="../_modules/alomancy/database/global_database.html#read_storage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.read_storage" title="Link to this definition"></a></dt>
 <dd><p>Every container of the sage_lib hybrid storage directly in <em>path</em>
 (db_index.sqlite + db_objects.h5, the layout EZGA writes), opened
-read-only: nothing is created or modified. GlobalDatabase keeps its own
-storage one level down (hybrid_local/) and opens it read-write.</p>
+read-only. GlobalDatabase keeps its own storage one level down
+(hybrid_local/) and opens it read-write.</p>
+<p>The one change it makes on disk: a database a remote job finalized
+(finalize_sqlite) can’t have a -wal of its own, so any -wal/-shm next
+to it is a leftover from a mid-run copy and is deleted first. A
+database still in WAL mode with a -wal is checked (_check_wal) and a
+stale one raises StaleWalError instead of being read.</p>
 </dd></dl>
 
 </section>
