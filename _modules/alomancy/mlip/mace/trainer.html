@@ -489,6 +489,37 @@
         <span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="MaceTrainer.get_torchsim_model">
+<a class="viewcode-back" href="../../../../api/mlip.html#alomancy.mlip.mace.trainer.MaceTrainer.get_torchsim_model">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_torchsim_model</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">model_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">device</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">dtype</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">compute_stress</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""MACE's own torch-sim wrapper (mace.calculators.mace_torchsim) on</span>
+<span class="sd">        the uncompiled stage-two model, as get_calculator. Building a MACE</span>
+<span class="sd">        model can change torch's global default dtype; it is restored."""</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">mace.calculators.mace_torchsim</span><span class="w"> </span><span class="kn">import</span> <span class="n">MaceTorchSimModel</span>
+
+        <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.mlip.torchsim_engine</span><span class="w"> </span><span class="kn">import</span> <span class="n">torch_device</span><span class="p">,</span> <span class="n">torch_dtype</span>
+
+        <span class="n">default_dtype</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">get_default_dtype</span><span class="p">()</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">MaceTorchSimModel</span><span class="p">(</span>
+                <span class="nb">str</span><span class="p">(</span><span class="n">model_path</span><span class="p">),</span>
+                <span class="n">device</span><span class="o">=</span><span class="n">torch_device</span><span class="p">(</span><span class="n">device</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"device"</span><span class="p">)),</span>
+                <span class="n">dtype</span><span class="o">=</span><span class="n">torch_dtype</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"default_dtype"</span><span class="p">,</span> <span class="s2">"float64"</span><span class="p">)),</span>
+                <span class="n">compute_forces</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                <span class="n">compute_stress</span><span class="o">=</span><span class="n">compute_stress</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">torch</span><span class="o">.</span><span class="n">set_default_dtype</span><span class="p">(</span><span class="n">default_dtype</span><span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="MaceTrainer.report_section">
 <a class="viewcode-back" href="../../../../api/mlip.html#alomancy.mlip.mace.trainer.MaceTrainer.report_section">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">report_section</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">stats</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>

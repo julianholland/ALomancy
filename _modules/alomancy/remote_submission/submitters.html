@@ -203,6 +203,9 @@
     <span class="n">function_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">max_output_dir_len</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">bundles</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">bundle_function</span><span class="p">:</span> <span class="n">Callable</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">bundle_resources</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Submit one job per structure in input_atoms_list to a shared</span>
 <span class="sd">    RemoteJobExecutor pool (bounded by remote_info.max_num_of_concurrent_jobs).</span>
@@ -216,6 +219,14 @@
 <span class="sd">    remote run directory is checked against max_output_dir_len (the</span>
 <span class="sd">    evaluator's registry entry point; None checks nothing) before anything</span>
 <span class="sd">    is submitted.</span>
+
+<span class="sd">    bundles (high_accuracy_evaluation/bundles.py): groups of indices into</span>
+<span class="sd">    input_atoms_list run one after another in one job each, by</span>
+<span class="sd">    *bundle_function* (run_sp_bundle) with that structure's own</span>
+<span class="sd">    per_structure_function / function as its single-point worker, and</span>
+<span class="sd">    with *bundle_resources* (expyre Resources) as the job's resources. Every</span>
+<span class="sd">    structure, bundled or not, keeps the output directory</span>
+<span class="sd">    ``ase_output_&lt;its index&gt;``, registered as its job's output.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">per_structure_function</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">per_structure_function</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span>
         <span class="n">input_atoms_list</span>
@@ -224,16 +235,43 @@
             <span class="s2">"per_structure_function must be the same length as input_atoms_list "</span>
             <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">per_structure_function</span><span class="p">)</span><span class="si">}</span><span class="s2"> != </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">input_atoms_list</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span>
         <span class="p">)</span>
+    <span class="n">bundles</span> <span class="o">=</span> <span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="n">b</span><span class="p">)</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">bundles</span> <span class="ow">or</span> <span class="p">[]</span> <span class="k">if</span> <span class="n">b</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">bundles</span> <span class="ow">and</span> <span class="p">(</span><span class="n">bundle_function</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">bundle_resources</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"bundles need bundle_function and bundle_resources."</span><span class="p">)</span>
+    <span class="n">bundled</span> <span class="o">=</span> <span class="p">{</span><span class="n">i</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">bundles</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">b</span><span class="p">}</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">bundled</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">b</span><span class="p">)</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">bundles</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">bundled</span> <span class="o">&lt;=</span> <span class="nb">set</span><span class="p">(</span>
+        <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">input_atoms_list</span><span class="p">))</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"bundles must be disjoint structure indices: </span><span class="si">{</span><span class="n">bundles</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
     <span class="n">ase_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"results"</span><span class="p">,</span> <span class="n">base_name</span><span class="p">,</span> <span class="s2">"high_accuracy_evaluation"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"batch_</span><span class="si">{</span><span class="n">batch</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="n">remote_rundir</span> <span class="o">=</span> <span class="n">expyre_remote_rundir</span><span class="p">(</span><span class="n">remote_info</span><span class="o">.</span><span class="n">sys_name</span><span class="p">)</span>
 
-    <span class="n">job_configs</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">atoms</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">input_atoms_list</span><span class="p">):</span>
-        <span class="n">job_function</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">out_dir_of</span><span class="p">(</span><span class="n">i</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ase_dir</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">ASE_OUTPUT_PREFIX</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">function_of</span><span class="p">(</span><span class="n">i</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">(</span>
             <span class="n">per_structure_function</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">if</span> <span class="n">per_structure_function</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
         <span class="p">)</span> <span class="ow">or</span> <span class="n">function</span>
-        <span class="n">out_dir</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ase_dir</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">ASE_OUTPUT_PREFIX</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">check_path</span><span class="p">(</span><span class="n">job_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Checked for every job before any is submitted, so a run whose</span>
+        <span class="c1"># paths are too long fails here rather than in the queue.</span>
+        <span class="k">if</span> <span class="n">remote_rundir</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">check_remote_path_length</span><span class="p">(</span>
+                <span class="n">projected_remote_output_dir</span><span class="p">(</span><span class="n">remote_rundir</span><span class="p">,</span> <span class="n">job_name</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">),</span>
+                <span class="n">limit</span><span class="o">=</span><span class="n">max_output_dir_len</span><span class="p">,</span>
+                <span class="n">remote_rundir</span><span class="o">=</span><span class="n">remote_rundir</span><span class="p">,</span>
+                <span class="n">context</span><span class="o">=</span><span class="sa">f</span><span class="s2">"DFT job </span><span class="si">{</span><span class="n">job_name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="p">)</span>
+
+    <span class="n">job_configs</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">atoms</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">input_atoms_list</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">bundled</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">job_function</span> <span class="o">=</span> <span class="n">function_of</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+        <span class="n">out_dir</span> <span class="o">=</span> <span class="n">out_dir_of</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
         <span class="n">job_config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
             <span class="s2">"function_kwargs"</span><span class="p">:</span> <span class="p">{</span>
                 <span class="s2">"input_structure"</span><span class="p">:</span> <span class="n">atoms</span><span class="p">,</span>
@@ -248,18 +286,56 @@
             <span class="n">job_config</span><span class="p">[</span><span class="s2">"function"</span><span class="p">]</span> <span class="o">=</span> <span class="n">job_function</span>
         <span class="k">if</span> <span class="n">job_function</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">job_config</span><span class="p">[</span><span class="s2">"job_name"</span><span class="p">]</span> <span class="o">=</span> <span class="n">dft_job_name</span><span class="p">(</span><span class="n">job_function</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span>
-            <span class="c1"># Checked for every job before any is submitted, so a run whose</span>
-            <span class="c1"># paths are too long fails here rather than in the queue.</span>
-            <span class="k">if</span> <span class="n">remote_rundir</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">check_remote_path_length</span><span class="p">(</span>
-                    <span class="n">projected_remote_output_dir</span><span class="p">(</span>
-                        <span class="n">remote_rundir</span><span class="p">,</span> <span class="n">job_config</span><span class="p">[</span><span class="s2">"job_name"</span><span class="p">],</span> <span class="n">out_dir</span>
-                    <span class="p">),</span>
-                    <span class="n">limit</span><span class="o">=</span><span class="n">max_output_dir_len</span><span class="p">,</span>
-                    <span class="n">remote_rundir</span><span class="o">=</span><span class="n">remote_rundir</span><span class="p">,</span>
-                    <span class="n">context</span><span class="o">=</span><span class="sa">f</span><span class="s2">"DFT job </span><span class="si">{</span><span class="n">job_config</span><span class="p">[</span><span class="s1">'job_name'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="p">)</span>
+            <span class="n">check_path</span><span class="p">(</span><span class="n">job_config</span><span class="p">[</span><span class="s2">"job_name"</span><span class="p">],</span> <span class="n">out_dir</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">bundles</span><span class="p">:</span>
+            <span class="c1"># Job positions no longer match structure indices, so each job</span>
+            <span class="c1"># names its own output instead of common_output_pattern.</span>
+            <span class="n">job_config</span><span class="p">[</span><span class="s2">"output_files"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">out_dir</span><span class="p">]</span>
         <span class="n">job_configs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">job_config</span><span class="p">)</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.high_accuracy_evaluation.bundles</span><span class="w"> </span><span class="kn">import</span> <span class="n">bundle_job_name</span>
+
+    <span class="k">for</span> <span class="n">bundle</span> <span class="ow">in</span> <span class="n">bundles</span><span class="p">:</span>
+        <span class="n">sp_function</span> <span class="o">=</span> <span class="n">function_of</span><span class="p">(</span><span class="n">bundle</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">sp_function</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span>
+            <span class="n">function_of</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">sp_function</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">bundle</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Every structure in a bundle must use one single-point function; "</span>
+                <span class="sa">f</span><span class="s2">"bundle </span><span class="si">{</span><span class="n">bundle</span><span class="si">}</span><span class="s2"> doesn't."</span>
+            <span class="p">)</span>
+        <span class="n">job_name</span> <span class="o">=</span> <span class="n">bundle_job_name</span><span class="p">(</span><span class="n">sp_function</span><span class="p">,</span> <span class="n">bundle</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="nb">len</span><span class="p">(</span><span class="n">bundle</span><span class="p">))</span>
+        <span class="n">out_dirs</span> <span class="o">=</span> <span class="p">[</span><span class="n">out_dir_of</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">bundle</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">out_dir</span> <span class="ow">in</span> <span class="n">out_dirs</span><span class="p">:</span>
+            <span class="n">check_path</span><span class="p">(</span><span class="n">job_name</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">)</span>
+        <span class="n">job_configs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="s2">"function"</span><span class="p">:</span> <span class="n">bundle_function</span><span class="p">,</span>
+                <span class="s2">"function_kwargs"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">"input_structures"</span><span class="p">:</span> <span class="p">[</span><span class="n">input_atoms_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">bundle</span><span class="p">],</span>
+                    <span class="s2">"out_dirs"</span><span class="p">:</span> <span class="n">out_dirs</span><span class="p">,</span>
+                    <span class="s2">"sp_function"</span><span class="p">:</span> <span class="n">sp_function</span><span class="p">,</span>
+                    <span class="o">**</span><span class="p">(</span><span class="n">function_kwargs</span> <span class="ow">or</span> <span class="p">{}),</span>
+                <span class="p">},</span>
+                <span class="s2">"item"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"structure_bundle_</span><span class="si">{</span><span class="n">batch</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">bundle</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                <span class="c1"># Each structure's own item, as its single job would name it.</span>
+                <span class="s2">"items"</span><span class="p">:</span> <span class="p">[</span>
+                    <span class="sa">f</span><span class="s2">"structure_</span><span class="si">{</span><span class="n">input_atoms_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'job_id'</span><span class="p">,</span><span class="w"> </span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">batch</span><span class="si">}</span><span class="s1">_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+                    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">bundle</span>
+                <span class="p">],</span>
+                <span class="s2">"job_name"</span><span class="p">:</span> <span class="n">job_name</span><span class="p">,</span>
+                <span class="s2">"output_files"</span><span class="p">:</span> <span class="n">out_dirs</span><span class="p">,</span>
+                <span class="s2">"resources"</span><span class="p">:</span> <span class="n">bundle_resources</span><span class="p">,</span>
+            <span class="p">}</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">bundles</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="s2">"Batch </span><span class="si">%d</span><span class="s2">: </span><span class="si">%d</span><span class="s2"> structure(s) in </span><span class="si">%d</span><span class="s2"> bundle job(s), </span><span class="si">%d</span><span class="s2"> single job(s)."</span><span class="p">,</span>
+            <span class="n">batch</span><span class="p">,</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">bundled</span><span class="p">),</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">bundles</span><span class="p">),</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">input_atoms_list</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">bundled</span><span class="p">),</span>
+        <span class="p">)</span>
 
     <span class="n">ase_dir</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">executor</span> <span class="o">=</span> <span class="n">RemoteJobExecutor</span><span class="p">(</span><span class="n">remote_info</span><span class="p">)</span>
@@ -267,7 +343,9 @@
     <span class="n">executor</span><span class="o">.</span><span class="n">run_and_wait</span><span class="p">(</span>
         <span class="n">function</span><span class="o">=</span><span class="p">(</span><span class="n">function</span> <span class="ow">or</span> <span class="n">_noop</span><span class="p">),</span>
         <span class="n">job_configs</span><span class="o">=</span><span class="n">job_configs</span><span class="p">,</span>
-        <span class="n">common_output_pattern</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">ase_dir</span><span class="p">,</span> <span class="n">ASE_OUTPUT_PREFIX</span> <span class="o">+</span> <span class="s2">"_</span><span class="si">{job_id}</span><span class="s2">"</span><span class="p">)),</span>
+        <span class="n">common_output_pattern</span><span class="o">=</span><span class="p">(</span>
+            <span class="kc">None</span> <span class="k">if</span> <span class="n">bundles</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">ase_dir</span><span class="p">,</span> <span class="n">ASE_OUTPUT_PREFIX</span> <span class="o">+</span> <span class="s2">"_</span><span class="si">{job_id}</span><span class="s2">"</span><span class="p">))</span>
+        <span class="p">),</span>
     <span class="p">)</span></div>
 
 </pre></div>

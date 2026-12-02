@@ -264,6 +264,31 @@
 
     <span class="c1"># -- Overridable, with generic defaults ----------------------------------</span>
 
+    <span class="c1">#: training.torchsim_kwargs.dtype values this trainer's torch-sim model</span>
+    <span class="c1">#: supports (checked at construction by torchsim_engine.validate_engine).</span>
+    <span class="n">TORCHSIM_DTYPES</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"float32"</span><span class="p">,</span> <span class="s2">"float64"</span><span class="p">)</span>
+
+<div class="viewcode-block" id="ALomancyTrainer.get_torchsim_model">
+<a class="viewcode-back" href="../../../api/mlip.html#alomancy.mlip.base.ALomancyTrainer.get_torchsim_model">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_torchsim_model</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">model_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">device</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">dtype</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">compute_stress</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""A torch-sim ``ModelInterface`` for a trained model</span>
+<span class="sd">        (``training.engine: torchsim``, ``mlip/torchsim_engine.py``), on</span>
+<span class="sd">        *device* (None: the backend's choice) in *dtype* ("float32" /</span>
+<span class="sd">        "float64"; None: the backend's). Backends without one keep this</span>
+<span class="sd">        default, and choosing the engine for them raises at construction."""</span>
+        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"The </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">NAME</span><span class="si">!r}</span><span class="s2"> trainer has no torch-sim model; "</span>
+            <span class="s2">"use training.engine: ase."</span>
+        <span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="ALomancyTrainer.deployable_model_path">
 <a class="viewcode-back" href="../../../api/mlip.html#alomancy.mlip.base.ALomancyTrainer.deployable_model_path">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">deployable_model_path</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fit_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
@@ -434,8 +459,21 @@
 <span class="sd">        Per-structure failures are counted, not fatal; the first one is</span>
 <span class="sd">        logged with its traceback. Returns {split: metrics}.</span>
 <span class="sd">        """</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.mlip.torchsim_engine</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+            <span class="n">resolve_engine</span><span class="p">,</span>
+            <span class="n">resolve_torchsim_kwargs</span><span class="p">,</span>
+            <span class="n">static_predict</span><span class="p">,</span>
+        <span class="p">)</span>
+
+        <span class="n">torchsim</span> <span class="o">=</span> <span class="n">resolve_engine</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"torchsim"</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">calc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_calculator</span><span class="p">(</span><span class="n">model_path</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">torchsim</span><span class="p">:</span>
+                <span class="n">ts_kwargs</span> <span class="o">=</span> <span class="n">resolve_torchsim_kwargs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">)</span>
+                <span class="n">model</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_torchsim_model</span><span class="p">(</span>
+                    <span class="n">model_path</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">ts_kwargs</span><span class="p">[</span><span class="s2">"dtype"</span><span class="p">],</span> <span class="n">compute_stress</span><span class="o">=</span><span class="kc">True</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">calc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_calculator</span><span class="p">(</span><span class="n">model_path</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
             <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Could not load </span><span class="si">%s</span><span class="s2"> for evaluation: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">model_path</span><span class="p">,</span> <span class="n">exc</span><span class="p">)</span>
             <span class="k">return</span> <span class="p">{}</span>
@@ -447,8 +485,7 @@
             <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
                 <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Could not read </span><span class="si">%s</span><span class="s2"> for evaluation: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">xyz_path</span><span class="p">,</span> <span class="n">exc</span><span class="p">)</span>
                 <span class="k">continue</span>
-            <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
-            <span class="n">n_ok</span> <span class="o">=</span> <span class="n">n_failed</span> <span class="o">=</span> <span class="n">n_no_stress</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="n">prepared</span> <span class="o">=</span> <span class="p">[]</span>
             <span class="k">for</span> <span class="n">atoms</span> <span class="ow">in</span> <span class="n">atoms_list</span><span class="p">:</span>
                 <span class="c1"># Inputs written by older versions can carry an empty info</span>
                 <span class="c1"># value that would swallow model_energy in the pred file.</span>
@@ -456,18 +493,47 @@
                 <span class="n">a</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"model_energy"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
                 <span class="n">a</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"model_stress"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
                 <span class="n">a</span><span class="o">.</span><span class="n">arrays</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"model_forces"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-                <span class="n">a</span><span class="o">.</span><span class="n">calc</span> <span class="o">=</span> <span class="n">calc</span>
+                <span class="n">prepared</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+            <span class="c1"># torch-sim: the whole split in batches, one result (or the</span>
+            <span class="c1"># exception that structure raised) per structure.</span>
+            <span class="n">batched</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">static_predict</span><span class="p">(</span>
+                    <span class="n">model</span><span class="p">,</span>
+                    <span class="n">prepared</span><span class="p">,</span>
+                    <span class="n">ts_kwargs</span><span class="p">[</span><span class="s2">"max_atoms_per_batch"</span><span class="p">],</span>
+                    <span class="n">with_stress</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">torchsim</span>
+                <span class="k">else</span> <span class="kc">None</span>
+            <span class="p">)</span>
+            <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="n">n_ok</span> <span class="o">=</span> <span class="n">n_failed</span> <span class="o">=</span> <span class="n">n_no_stress</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="p">(</span><span class="n">atoms</span><span class="p">,</span> <span class="n">a</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">atoms_list</span><span class="p">,</span> <span class="n">prepared</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)):</span>
                 <span class="k">try</span><span class="p">:</span>
-                    <span class="n">a</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"model_energy"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">get_potential_energy</span><span class="p">())</span>
-                    <span class="n">a</span><span class="o">.</span><span class="n">arrays</span><span class="p">[</span><span class="s2">"model_forces"</span><span class="p">]</span> <span class="o">=</span> <span class="n">a</span><span class="o">.</span><span class="n">get_forces</span><span class="p">()</span>
-                    <span class="n">n_ok</span> <span class="o">+=</span> <span class="mi">1</span>
-                    <span class="c1"># Only where DFT stress exists, and never fatal (e.g.</span>
-                    <span class="c1"># non-periodic cells have none).</span>
-                    <span class="k">if</span> <span class="s2">"REF_stresses"</span> <span class="ow">in</span> <span class="n">a</span><span class="o">.</span><span class="n">info</span><span class="p">:</span>
-                        <span class="k">try</span><span class="p">:</span>
-                            <span class="n">a</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"model_stress"</span><span class="p">]</span> <span class="o">=</span> <span class="n">a</span><span class="o">.</span><span class="n">get_stress</span><span class="p">()</span>
-                        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-                            <span class="n">n_no_stress</span> <span class="o">+=</span> <span class="mi">1</span>
+                    <span class="k">if</span> <span class="n">batched</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">result</span> <span class="o">=</span> <span class="n">batched</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+                        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="ne">Exception</span><span class="p">):</span>
+                            <span class="k">raise</span> <span class="n">result</span>
+                        <span class="n">a</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"model_energy"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"energy"</span><span class="p">])</span>
+                        <span class="n">a</span><span class="o">.</span><span class="n">arrays</span><span class="p">[</span><span class="s2">"model_forces"</span><span class="p">]</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"forces"</span><span class="p">]</span>
+                        <span class="n">n_ok</span> <span class="o">+=</span> <span class="mi">1</span>
+                        <span class="k">if</span> <span class="s2">"REF_stresses"</span> <span class="ow">in</span> <span class="n">a</span><span class="o">.</span><span class="n">info</span><span class="p">:</span>
+                            <span class="k">if</span> <span class="s2">"stress"</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
+                                <span class="n">a</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"model_stress"</span><span class="p">]</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"stress"</span><span class="p">]</span>
+                            <span class="k">else</span><span class="p">:</span>
+                                <span class="n">n_no_stress</span> <span class="o">+=</span> <span class="mi">1</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="n">a</span><span class="o">.</span><span class="n">calc</span> <span class="o">=</span> <span class="n">calc</span>
+                        <span class="n">a</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"model_energy"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">get_potential_energy</span><span class="p">())</span>
+                        <span class="n">a</span><span class="o">.</span><span class="n">arrays</span><span class="p">[</span><span class="s2">"model_forces"</span><span class="p">]</span> <span class="o">=</span> <span class="n">a</span><span class="o">.</span><span class="n">get_forces</span><span class="p">()</span>
+                        <span class="n">n_ok</span> <span class="o">+=</span> <span class="mi">1</span>
+                        <span class="c1"># Only where DFT stress exists, and never fatal (e.g.</span>
+                        <span class="c1"># non-periodic cells have none).</span>
+                        <span class="k">if</span> <span class="s2">"REF_stresses"</span> <span class="ow">in</span> <span class="n">a</span><span class="o">.</span><span class="n">info</span><span class="p">:</span>
+                            <span class="k">try</span><span class="p">:</span>
+                                <span class="n">a</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"model_stress"</span><span class="p">]</span> <span class="o">=</span> <span class="n">a</span><span class="o">.</span><span class="n">get_stress</span><span class="p">()</span>
+                            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+                                <span class="n">n_no_stress</span> <span class="o">+=</span> <span class="mi">1</span>
                 <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
                     <span class="n">n_failed</span> <span class="o">+=</span> <span class="mi">1</span>
                     <span class="k">if</span> <span class="n">n_failed</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
@@ -596,6 +662,28 @@
         <span class="k">if</span> <span class="n">device</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">trainer</span><span class="o">.</span><span class="n">get_calculator</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">model_path</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">trainer</span><span class="o">.</span><span class="n">get_calculator</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">model_path</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span></div>
+
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">engine</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""training.engine of the trainer config ("ase" or "torchsim")."""</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.mlip.torchsim_engine</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_engine</span>
+
+        <span class="k">return</span> <span class="n">resolve_engine</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">trainer_config</span><span class="p">)</span>
+
+<div class="viewcode-block" id="CalculatorSpec.build_torchsim">
+<a class="viewcode-back" href="../../../api/mlip.html#alomancy.mlip.base.CalculatorSpec.build_torchsim">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">build_torchsim</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">compute_stress</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The model's torch-sim ModelInterface, on the node, with</span>
+<span class="sd">        training.torchsim_kwargs.dtype (None: the trainer's own)."""</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.mlip.torchsim_engine</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_torchsim_kwargs</span>
+
+        <span class="n">trainer</span> <span class="o">=</span> <span class="n">get_trainer</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">trainer</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">trainer_config</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">trainer</span><span class="o">.</span><span class="n">get_torchsim_model</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">model_path</span><span class="p">,</span>
+            <span class="n">dtype</span><span class="o">=</span><span class="n">resolve_torchsim_kwargs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">trainer_config</span><span class="p">)[</span><span class="s2">"dtype"</span><span class="p">],</span>
+            <span class="n">compute_stress</span><span class="o">=</span><span class="n">compute_stress</span><span class="p">,</span>
+        <span class="p">)</span></div>
 </div>
 
 

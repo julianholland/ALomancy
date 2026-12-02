@@ -137,6 +137,72 @@
 <span class="p">}</span>
 
 
+<div class="viewcode-block" id="md_snapshot_interval">
+<a class="viewcode-back" href="../../../../api/structure_generation.html#alomancy.structure_generation.md.md_wfl.md_snapshot_interval">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">md_snapshot_interval</span><span class="p">(</span>
+    <span class="n">structure_generation_job_dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">total_md_runs</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">steps</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">ensemble</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">traj_interval</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">snapshot_oversample</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">equilibration_steps</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">equilibration_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check run_md's settings (shared with the torch-sim engine,</span>
+<span class="sd">    torchsim_md.run_md_batched) and return the snapshot interval:</span>
+<span class="sd">    snapshot_oversample x num_of_structures_to_generate snapshots in total,</span>
+<span class="sd">    across all runs; generate() picks the candidates from them."""</span>
+    <span class="k">if</span> <span class="n">ensemble</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"nvt"</span><span class="p">,</span> <span class="s2">"npt"</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown ensemble </span><span class="si">{</span><span class="n">ensemble</span><span class="si">!r}</span><span class="s2">; must be 'nvt' or 'npt'."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">traj_interval</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span>
+        <span class="nb">isinstance</span><span class="p">(</span><span class="n">traj_interval</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span>
+        <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">traj_interval</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span>
+        <span class="ow">or</span> <span class="n">traj_interval</span> <span class="o">&lt;=</span> <span class="mi">0</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"md_kwargs.traj_interval must be a positive integer or null, got "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">traj_interval</span><span class="si">!r}</span><span class="s2">."</span>
+        <span class="p">)</span>
+
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="nb">isinstance</span><span class="p">(</span><span class="n">snapshot_oversample</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span>
+        <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">snapshot_oversample</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span>
+        <span class="ow">or</span> <span class="n">snapshot_oversample</span> <span class="o">&lt;</span> <span class="mi">1</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"md_kwargs.snapshot_oversample must be a positive integer, got "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">snapshot_oversample</span><span class="si">!r}</span><span class="s2">."</span>
+        <span class="p">)</span>
+
+    <span class="n">num_of_structures_to_generate</span> <span class="o">=</span> <span class="n">structure_generation_job_dict</span><span class="p">[</span>
+        <span class="s2">"num_of_structures_to_generate"</span>
+    <span class="p">]</span>
+    <span class="k">if</span> <span class="n">num_of_structures_to_generate</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"structure_generation.num_of_structures_to_generate must be greater "</span>
+            <span class="sa">f</span><span class="s2">"than 0, got </span><span class="si">{</span><span class="n">num_of_structures_to_generate</span><span class="si">!r}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="c1"># Otherwise the snapshot interval below is 0 (ZeroDivisionError).</span>
+    <span class="k">if</span> <span class="n">steps</span> <span class="o">*</span> <span class="n">total_md_runs</span> <span class="o">&lt;</span> <span class="n">num_of_structures_to_generate</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"md_kwargs.steps (</span><span class="si">{</span><span class="n">steps</span><span class="si">}</span><span class="s2">) x </span><span class="si">{</span><span class="n">total_md_runs</span><span class="si">}</span><span class="s2"> MD run(s) is fewer "</span>
+            <span class="s2">"than structure_generation.num_of_structures_to_generate "</span>
+            <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">num_of_structures_to_generate</span><span class="si">}</span><span class="s2">): each candidate is one MD step "</span>
+            <span class="s2">"at least."</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">equilibration_steps</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"equilibration_steps must be non-negative."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">equilibration_temperature</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"equilibration_temperature must be positive."</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">max</span><span class="p">(</span>
+        <span class="mi">1</span><span class="p">,</span>
+        <span class="n">steps</span> <span class="o">*</span> <span class="n">total_md_runs</span> <span class="o">//</span> <span class="p">(</span><span class="n">num_of_structures_to_generate</span> <span class="o">*</span> <span class="n">snapshot_oversample</span><span class="p">),</span>
+    <span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="run_md">
 <a class="viewcode-back" href="../../../../api/structure_generation.html#alomancy.structure_generation.md.md_wfl.run_md">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">run_md</span><span class="p">(</span>
@@ -187,45 +253,16 @@
 <span class="sd">        alongside the subsampled candidate snapshots. ``None`` (default)</span>
 <span class="sd">        writes no trajectory file. Equilibration steps are never written.</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="n">ensemble</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"nvt"</span><span class="p">,</span> <span class="s2">"npt"</span><span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown ensemble </span><span class="si">{</span><span class="n">ensemble</span><span class="si">!r}</span><span class="s2">; must be 'nvt' or 'npt'."</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">traj_interval</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span>
-        <span class="nb">isinstance</span><span class="p">(</span><span class="n">traj_interval</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span>
-        <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">traj_interval</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span>
-        <span class="ow">or</span> <span class="n">traj_interval</span> <span class="o">&lt;=</span> <span class="mi">0</span>
-    <span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"md_kwargs.traj_interval must be a positive integer or null, got "</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">traj_interval</span><span class="si">!r}</span><span class="s2">."</span>
-        <span class="p">)</span>
-
-    <span class="k">if</span> <span class="p">(</span>
-        <span class="nb">isinstance</span><span class="p">(</span><span class="n">snapshot_oversample</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span>
-        <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">snapshot_oversample</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span>
-        <span class="ow">or</span> <span class="n">snapshot_oversample</span> <span class="o">&lt;</span> <span class="mi">1</span>
-    <span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="s2">"md_kwargs.snapshot_oversample must be a positive integer, got "</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">snapshot_oversample</span><span class="si">!r}</span><span class="s2">."</span>
-        <span class="p">)</span>
-
-    <span class="n">num_of_structures_to_generate</span> <span class="o">=</span> <span class="n">structure_generation_job_dict</span><span class="p">[</span>
-        <span class="s2">"num_of_structures_to_generate"</span>
-    <span class="p">]</span>
-    <span class="k">if</span> <span class="n">num_of_structures_to_generate</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="s2">"structure_generation.num_of_structures_to_generate must be greater "</span>
-            <span class="sa">f</span><span class="s2">"than 0, got </span><span class="si">{</span><span class="n">num_of_structures_to_generate</span><span class="si">!r}</span><span class="s2">."</span>
-        <span class="p">)</span>
-    <span class="c1"># Otherwise the snapshot interval below is 0 (ZeroDivisionError).</span>
-    <span class="k">if</span> <span class="n">steps</span> <span class="o">*</span> <span class="n">total_md_runs</span> <span class="o">&lt;</span> <span class="n">num_of_structures_to_generate</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"md_kwargs.steps (</span><span class="si">{</span><span class="n">steps</span><span class="si">}</span><span class="s2">) x </span><span class="si">{</span><span class="n">total_md_runs</span><span class="si">}</span><span class="s2"> MD run(s) is fewer "</span>
-            <span class="s2">"than structure_generation.num_of_structures_to_generate "</span>
-            <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">num_of_structures_to_generate</span><span class="si">}</span><span class="s2">): each candidate is one MD step "</span>
-            <span class="s2">"at least."</span>
-        <span class="p">)</span>
-
+    <span class="n">snapshot_interval</span> <span class="o">=</span> <span class="n">md_snapshot_interval</span><span class="p">(</span>
+        <span class="n">structure_generation_job_dict</span><span class="p">,</span>
+        <span class="n">total_md_runs</span><span class="o">=</span><span class="n">total_md_runs</span><span class="p">,</span>
+        <span class="n">steps</span><span class="o">=</span><span class="n">steps</span><span class="p">,</span>
+        <span class="n">ensemble</span><span class="o">=</span><span class="n">ensemble</span><span class="p">,</span>
+        <span class="n">traj_interval</span><span class="o">=</span><span class="n">traj_interval</span><span class="p">,</span>
+        <span class="n">snapshot_oversample</span><span class="o">=</span><span class="n">snapshot_oversample</span><span class="p">,</span>
+        <span class="n">equilibration_steps</span><span class="o">=</span><span class="n">equilibration_steps</span><span class="p">,</span>
+        <span class="n">equilibration_temperature</span><span class="o">=</span><span class="n">equilibration_temperature</span><span class="p">,</span>
+    <span class="p">)</span>
     <span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span><span class="p">)</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
     <span class="n">atom_traj_list</span> <span class="o">=</span> <span class="p">[]</span>
@@ -248,11 +285,6 @@
             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">structure_generation_job_dict</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">md_structure</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s1">'job_id'</span><span class="p">]</span><span class="si">}</span><span class="s2">.log"</span><span class="p">,</span>
         <span class="p">)</span>
     <span class="p">)</span>
-
-    <span class="k">if</span> <span class="n">equilibration_steps</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"equilibration_steps must be non-negative."</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">equilibration_temperature</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"equilibration_temperature must be positive."</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">equilibration_steps</span><span class="p">:</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
@@ -315,13 +347,6 @@
             <span class="n">write</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">traj_path</span><span class="p">),</span> <span class="n">dyn</span><span class="o">.</span><span class="n">atoms</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"extxyz"</span><span class="p">,</span> <span class="n">append</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
         <span class="n">dyn</span><span class="o">.</span><span class="n">attach</span><span class="p">(</span><span class="n">_write_traj_frame</span><span class="p">,</span> <span class="n">interval</span><span class="o">=</span><span class="n">traj_interval</span><span class="p">)</span>
-
-    <span class="c1"># snapshot_oversample x num_of_structures_to_generate snapshots in</span>
-    <span class="c1"># total, across all runs; generate() picks the candidates from them.</span>
-    <span class="n">snapshot_interval</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span>
-        <span class="mi">1</span><span class="p">,</span>
-        <span class="n">steps</span> <span class="o">*</span> <span class="n">total_md_runs</span> <span class="o">//</span> <span class="p">(</span><span class="n">num_of_structures_to_generate</span> <span class="o">*</span> <span class="n">snapshot_oversample</span><span class="p">),</span>
-    <span class="p">)</span>
 
     <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">steps</span> <span class="o">//</span> <span class="n">snapshot_interval</span><span class="p">):</span>
         <span class="c1"># recording -- happens before any force check/dynamics step below,</span>
@@ -636,6 +661,39 @@
         <span class="c1"># output_files is set explicitly per job (keyed by the run's own</span>
         <span class="c1"># index), since submit_n derives its positional job_id from the</span>
         <span class="c1"># position within job_configs, not from the run index.</span>
+        <span class="k">if</span> <span class="n">calculator_spec</span><span class="o">.</span><span class="n">engine</span> <span class="o">==</span> <span class="s2">"torchsim"</span><span class="p">:</span>
+            <span class="c1"># Every run in one job, stepped together on one GPU</span>
+            <span class="c1"># (torchsim_md.py); each still writes its own md_output_&lt;i&gt;.</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.structure_generation.md.torchsim_md</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+                <span class="n">run_md_batched_with_spec</span><span class="p">,</span>
+            <span class="p">)</span>
+
+            <span class="n">out_dirs</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">out_dir</span><span class="p">(</span><span class="n">i</span><span class="p">))</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">indices</span><span class="p">]</span>
+            <span class="n">batched_config</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">"function_kwargs"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">"structure_generation_job_dict"</span><span class="p">:</span> <span class="n">structure_generation_job_dict</span><span class="p">,</span>
+                    <span class="s2">"initial_structures"</span><span class="p">:</span> <span class="p">[</span><span class="n">seeds</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">indices</span><span class="p">],</span>
+                    <span class="s2">"total_md_runs"</span><span class="p">:</span> <span class="n">total_md_runs</span><span class="p">,</span>
+                    <span class="s2">"out_dirs"</span><span class="p">:</span> <span class="n">out_dirs</span><span class="p">,</span>
+                    <span class="s2">"calculator_spec"</span><span class="p">:</span> <span class="n">calculator_spec</span><span class="p">,</span>
+                    <span class="o">**</span><span class="n">md_kwargs</span><span class="p">,</span>
+                <span class="p">},</span>
+                <span class="s2">"output_files"</span><span class="p">:</span> <span class="n">out_dirs</span><span class="p">,</span>
+                <span class="s2">"item"</span><span class="p">:</span> <span class="s2">"md_batch_"</span> <span class="o">+</span> <span class="s2">"_"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">indices</span><span class="p">),</span>
+                <span class="c1"># Per-run items too, so a replacement run that succeeds in</span>
+                <span class="c1"># this job resolves its original's md_no_steps warning.</span>
+                <span class="s2">"items"</span><span class="p">:</span> <span class="p">[</span><span class="n">item</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">indices</span><span class="p">],</span>
+            <span class="p">}</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="s2">"torch-sim engine: all </span><span class="si">%d</span><span class="s2"> MD run(s) of </span><span class="si">%s</span><span class="s2"> share one job, which "</span>
+                <span class="s2">"gets the walltime of one run (max_time </span><span class="si">%s</span><span class="s2">). If runs are cut "</span>
+                <span class="s2">"short at the walltime, raise structure_generation.max_time."</span><span class="p">,</span>
+                <span class="nb">len</span><span class="p">(</span><span class="n">indices</span><span class="p">),</span>
+                <span class="n">base_name</span><span class="p">,</span>
+                <span class="n">max_time</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">submit_n</span><span class="p">(</span><span class="n">run_md_batched_with_spec</span><span class="p">,</span> <span class="p">[</span><span class="n">batched_config</span><span class="p">],</span> <span class="n">remote_info</span><span class="p">)</span>
+            <span class="k">return</span>
         <span class="n">job_configs</span> <span class="o">=</span> <span class="p">[</span>
             <span class="p">{</span>
                 <span class="s2">"function_kwargs"</span><span class="p">:</span> <span class="p">{</span>
