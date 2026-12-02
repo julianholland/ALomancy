@@ -306,17 +306,15 @@ def test_fit_evaluation_is_the_same_with_either_engine(tiny_mace, tmp_path):
 @pytest.mark.unit
 @pytest.mark.slow
 @needs_torchsim
-@pytest.mark.parametrize("optimizer", ["FIRE", "BFGS"])
-def test_relaxation_reaches_the_same_minimum(tiny_mace, optimizer):
+def test_fire_relaxation_matches_ase(tiny_mace):
+    """torch-sim's "ase_fire" flavour is ASE's FIRE with ASE's parameters:
+    the same convergence, close step counts (rounding can drift a long
+    relaxation by a few steps) and the same minimum."""
     from alomancy.structure_generation.mlip_relax import relax_with_model
 
     structures = [a for a in _structures() if all(a.pbc)]
     fmax = 0.01
-    # BFGS takes different paths in ASE and torch-sim (173 vs 144 steps for
-    # the 8-atom cell locally; ASE needed over 300 on CI's machine), so it
-    # gets a budget far above either: the test is whether both converge.
-    steps = 300 if optimizer == "FIRE" else 1000
-    kwargs = {"fmax": fmax, "steps": steps, "optimizer": optimizer}
+    kwargs = {"fmax": fmax, "steps": 300, "optimizer": "FIRE"}
     ase = relax_with_model(
         [a.copy() for a in structures], tiny_mace, "mace", _CONFIG, **kwargs
     )
@@ -327,26 +325,49 @@ def test_relaxation_reaches_the_same_minimum(tiny_mace, optimizer):
     for a, b in zip(ase, ts, strict=True):
         assert b.info["mlip_relaxed"] is True
         assert b.info["mlip_relax_converged"] == a.info["mlip_relax_converged"]
-        if optimizer == "FIRE":
-            # torch-sim's "ase_fire" flavour is ASE's FIRE with ASE's
-            # parameters; rounding can drift a long relaxation by a few
-            # steps, so the counts are close, not equal.
-            assert abs(b.info["mlip_relax_steps"] - a.info["mlip_relax_steps"]) <= max(
-                3, 0.15 * a.info["mlip_relax_steps"]
-            )
+        assert abs(b.info["mlip_relax_steps"] - a.info["mlip_relax_steps"]) <= max(
+            3, 0.15 * a.info["mlip_relax_steps"]
+        )
         if not b.info["mlip_relax_converged"]:
             continue
-        relaxed = b.copy()
-        relaxed.calc = calc
+        relaxed, reference = b.copy(), a.copy()
+        relaxed.calc = reference.calc = calc
         assert np.linalg.norm(relaxed.get_forces(), axis=1).max() <= fmax + 1e-9
-        if optimizer == "FIRE":
-            # BFGS steps differ between ASE and torch-sim and can settle in
-            # another minimum of this random-weight model.
-            reference = a.copy()
-            reference.calc = calc
-            assert relaxed.get_potential_energy() == pytest.approx(
-                reference.get_potential_energy(), abs=1e-3
-            )
+        assert relaxed.get_potential_energy() == pytest.approx(
+            reference.get_potential_energy(), abs=1e-3
+        )
+
+
+@pytest.mark.unit
+@pytest.mark.slow
+@needs_torchsim
+def test_bfgs_relaxation_converges(tiny_mace):
+    """torch-sim's BFGS converges, checked with the ASE calculator, and
+    lowers the energy. Not compared with ASE's BFGS: the two take
+    different paths on this random-weight model's rough surface, and ASE's
+    is sensitive to CPU rounding (173 steps on one machine, no convergence
+    in 1000 on CI's)."""
+    from alomancy.structure_generation.mlip_relax import relax_with_model
+
+    structures = [a for a in _structures() if all(a.pbc)]
+    fmax = 0.01
+    ts = relax_with_model(
+        [a.copy() for a in structures],
+        tiny_mace,
+        "mace",
+        _TS_CONFIG,
+        fmax=fmax,
+        steps=1000,
+        optimizer="BFGS",
+    )
+    calc = get_trainer("mace", _CONFIG).get_calculator(tiny_mace, device="cpu")
+    for start, b in zip(structures, ts, strict=True):
+        assert b.info["mlip_relaxed"] is True
+        assert b.info["mlip_relax_converged"] is True
+        relaxed, initial = b.copy(), start.copy()
+        relaxed.calc = initial.calc = calc
+        assert np.linalg.norm(relaxed.get_forces(), axis=1).max() <= fmax + 1e-9
+        assert relaxed.get_potential_energy() <= initial.get_potential_energy() + 1e-9
 
 
 # --- MD ---------------------------------------------------------------------
