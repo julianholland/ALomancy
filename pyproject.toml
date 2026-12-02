@@ -55,6 +55,10 @@ docs = [
     "sphinxcontrib-napoleon>=0.7",
 ]
 
+# training.engine: torchsim (mlip/torchsim_engine.py). torch-sim needs
+# Python >= 3.12 and, through nvalchemi-toolkit-ops, torch >= 2.10.
+torchsim = ["torch-sim-atomistic>=0.6.2; python_version >= '3.12'"]
+
 # Development-only dependencies (PEP 735). `uv sync` installs the `dev`
 # group by default; never part of the published package.
 [dependency-groups]
@@ -63,6 +67,8 @@ test = [
     "pytest-cov>=4.0",
     "pytest-mock>=3.10",
     "pytest-xdist>=3.0",
+    # So the torch-sim engine's tests run (they skip without it).
+    "torch-sim-atomistic>=0.6.2; python_version >= '3.12'",
 ]
 dev = [
     { include-group = "test" },

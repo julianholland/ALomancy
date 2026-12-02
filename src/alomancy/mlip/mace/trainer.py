@@ -388,6 +388,34 @@ class MaceTrainer(ALomancyTrainer):
             default_dtype=self.config.get("default_dtype", "float64"),
         )
 
+    def get_torchsim_model(
+        self,
+        model_path: str | Path,
+        *,
+        device: str | None = None,
+        dtype: str | None = None,
+        compute_stress: bool = False,
+    ) -> Any:
+        """MACE's own torch-sim wrapper (mace.calculators.mace_torchsim) on
+        the uncompiled stage-two model, as get_calculator. Building a MACE
+        model can change torch's global default dtype; it is restored."""
+        import torch
+        from mace.calculators.mace_torchsim import MaceTorchSimModel
+
+        from alomancy.mlip.torchsim_engine import torch_device, torch_dtype
+
+        default_dtype = torch.get_default_dtype()
+        try:
+            return MaceTorchSimModel(
+                str(model_path),
+                device=torch_device(device or self.config.get("device")),
+                dtype=torch_dtype(dtype, self.config.get("default_dtype", "float64")),
+                compute_forces=True,
+                compute_stress=compute_stress,
+            )
+        finally:
+            torch.set_default_dtype(default_dtype)
+
     def report_section(self, stats: dict, **kwargs: Any) -> Any:
         from alomancy.analysis.report.sections import trainer_section
 
