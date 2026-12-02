@@ -312,7 +312,11 @@ def test_relaxation_reaches_the_same_minimum(tiny_mace, optimizer):
 
     structures = [a for a in _structures() if all(a.pbc)]
     fmax = 0.01
-    kwargs = {"fmax": fmax, "steps": 300, "optimizer": optimizer}
+    # BFGS takes different paths in ASE and torch-sim (173 vs 144 steps for
+    # the 8-atom cell locally; ASE needed over 300 on CI's machine), so it
+    # gets a budget far above either: the test is whether both converge.
+    steps = 300 if optimizer == "FIRE" else 1000
+    kwargs = {"fmax": fmax, "steps": steps, "optimizer": optimizer}
     ase = relax_with_model(
         [a.copy() for a in structures], tiny_mace, "mace", _CONFIG, **kwargs
     )
