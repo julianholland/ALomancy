@@ -35,6 +35,7 @@ REQUIRED_ENTRY_POINTS: dict[str, tuple[str, ...]] = {
         "level_of_theory",
         "resolve_effective_kwargs",
     ),
+    "validation_test": ("run",),
 }
 
 
@@ -254,3 +255,20 @@ register(
     "alomancy.core.novelty_selection_workflow",
     workflow_class="NoveltySelectionWorkflow",
 )
+
+
+for _test in (
+    "eos",
+    "elastic_constants",
+    "phonons",
+    "wulff_crystal",
+    "thermal_expansion",
+    "point_defects",
+):
+    register(
+        "validation_test",
+        _test,
+        f"alomancy.validation.qoi.{_test}",
+        run="run",
+        plot="plot",
+    )

@@ -25,6 +25,7 @@ from typing import Any
 
 from alomancy.registry import registered, resolve
 from alomancy.utils.remove_redundancy import REDUNDANCY_KWARGS_DEFAULTS
+from alomancy.validation.config import TEST_DEFAULTS, VALIDATION_DEFAULT_KWARGS
 
 #: A block whose contents aren't checked.
 OPEN: Any = object()
@@ -176,10 +177,23 @@ def config_schema(
                 f"high_accuracy_evaluation.evaluator is {evaluator_name!r}"
             )
 
+    validation: dict[str, Any] = {
+        **dict.fromkeys(VALIDATION_DEFAULT_KWARGS),
+        "relaxation": dict.fromkeys(VALIDATION_DEFAULT_KWARGS["relaxation"]),
+        "structures": OPEN,
+        "test": {name: dict.fromkeys(kw) for name, kw in TEST_DEFAULTS.items()},
+        "reference": {
+            **dict.fromkeys(VALIDATION_DEFAULT_KWARGS["reference"]),
+            "values": OPEN,
+            "dft_kwargs_override": OPEN,
+        },
+    }
+
     schema = {
         "general": general_schema,
         "initialization": initialization,
         "training": training,
+        "validation": validation,
         "structure_generation": structure_generation,
         "high_accuracy_evaluation": high_accuracy_evaluation,
         "dataset_curation": OPEN,
