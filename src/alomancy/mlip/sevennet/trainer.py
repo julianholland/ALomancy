@@ -248,6 +248,8 @@ class SevenNetTrainer(ALomancyTrainer):
     KWARGS_KEY = "sevennet_kwargs"
     KWARGS_DEFAULTS = _SEVENNET_KWARGS_DEFAULTS
     ISOLATED_ATOM_ENERGIES_KWARG = _REFERENCE_ENERGIES_KEY
+    #: SevenNet 0.10 models are float32 only.
+    TORCHSIM_DTYPES = ("float32",)
 
     def __init__(self, config: dict, name: str = "training") -> None:
         super().__init__(config, name)
@@ -305,6 +307,33 @@ class SevenNetTrainer(ALomancyTrainer):
         return SevenNetCalculator(
             str(model_path),
             device=device or _resolve_device(self.kwargs["train"]["device"]),
+        )
+
+    def get_torchsim_model(
+        self,
+        model_path: str | Path,
+        *,
+        device: str | None = None,
+        dtype: str | None = None,
+        compute_stress: bool = False,
+    ) -> Any:
+        """ALomancy's own torch-sim adapter for sevenn 0.10 (sevenn's
+        sevenn.torchsim needs sevenn >= 0.12.1, which the e3nn pin rules
+        out; torchsim_model.py). SevenNet models are float32."""
+        if dtype is not None and dtype not in self.TORCHSIM_DTYPES:
+            raise ValueError(
+                "SevenNet models are float32; training.torchsim_kwargs.dtype "
+                f"{dtype!r} is not supported for them."
+            )
+        from alomancy.mlip.sevennet.torchsim_model import SevenNet010TorchSimModel
+        from alomancy.mlip.torchsim_engine import torch_device
+
+        return SevenNet010TorchSimModel(
+            model_path,
+            device=torch_device(
+                device or _resolve_device(self.kwargs["train"]["device"])
+            ),
+            compute_stress=compute_stress,
         )
 
     def report_section(self, stats: dict, **kwargs: Any) -> Any:

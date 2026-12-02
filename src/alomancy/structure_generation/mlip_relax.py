@@ -85,6 +85,12 @@ def relax_with_model(
     non-finite positions, so the driver can fall back to the original."""
     if optimizer not in OPTIMIZERS:
         raise ValueError(f"Unknown optimizer {optimizer!r}.")
+    from alomancy.mlip.torchsim_engine import resolve_engine
+
+    if resolve_engine(trainer_config) == "torchsim":
+        return _relax_with_torchsim(
+            structure_list, model_path, trainer, trainer_config, fmax, steps, optimizer
+        )
     calc = get_trainer(trainer, trainer_config).get_calculator(model_path)
     relaxed: list[Atoms | None] = []
     for i, atoms in enumerate(structure_list):
@@ -105,5 +111,49 @@ def relax_with_model(
         candidate.info["mlip_relaxed"] = True
         candidate.info["mlip_relax_steps"] = int(opt.nsteps)
         candidate.info["mlip_relax_converged"] = converged
+        relaxed.append(candidate)
+    return relaxed
+
+
+def _relax_with_torchsim(
+    structure_list: list[Atoms],
+    model_path: str,
+    trainer: str,
+    trainer_config: dict,
+    fmax: float,
+    steps: int,
+    optimizer: str,
+) -> list[Atoms | None]:
+    """relax_with_model with training.engine: torchsim: the same results and
+    tags, relaxed in batches (torch-sim's FIRE in its ASE flavour, BFGS or
+    L-BFGS; mlip/torchsim_engine.relax)."""
+    from alomancy.mlip.torchsim_engine import relax, resolve_torchsim_kwargs
+
+    ts_kwargs = resolve_torchsim_kwargs(trainer_config)
+    model = get_trainer(trainer, trainer_config).get_torchsim_model(
+        model_path, dtype=ts_kwargs["dtype"]
+    )
+    relaxed: list[Atoms | None] = []
+    for i, result in enumerate(
+        relax(
+            model,
+            structure_list,
+            fmax=fmax,
+            steps=steps,
+            optimizer=optimizer,
+            max_atoms=ts_kwargs["max_atoms_per_batch"],
+        )
+    ):
+        if isinstance(result, Exception):
+            logger.warning("MLIP relaxation of structure %d failed: %s", i, result)
+            relaxed.append(None)
+            continue
+        candidate, n_steps, converged = result
+        if not np.isfinite(candidate.positions).all():
+            relaxed.append(None)
+            continue
+        candidate.info["mlip_relaxed"] = True
+        candidate.info["mlip_relax_steps"] = int(n_steps)
+        candidate.info["mlip_relax_converged"] = bool(converged)
         relaxed.append(candidate)
     return relaxed

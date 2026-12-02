@@ -166,6 +166,28 @@ class ALomancyTrainer(ABC):
 
     # -- Overridable, with generic defaults ----------------------------------
 
+    #: training.torchsim_kwargs.dtype values this trainer's torch-sim model
+    #: supports (checked at construction by torchsim_engine.validate_engine).
+    TORCHSIM_DTYPES: tuple[str, ...] = ("float32", "float64")
+
+    def get_torchsim_model(
+        self,
+        model_path: str | Path,
+        *,
+        device: str | None = None,
+        dtype: str | None = None,
+        compute_stress: bool = False,
+    ) -> Any:
+        """A torch-sim ``ModelInterface`` for a trained model
+        (``training.engine: torchsim``, ``mlip/torchsim_engine.py``), on
+        *device* (None: the backend's choice) in *dtype* ("float32" /
+        "float64"; None: the backend's). Backends without one keep this
+        default, and choosing the engine for them raises at construction."""
+        raise NotImplementedError(
+            f"The {self.NAME!r} trainer has no torch-sim model; "
+            "use training.engine: ase."
+        )
+
     def deployable_model_path(self, fit_dir: Path) -> Path | None:
         """The file copied to results/best_model/ (None: don't update it)."""
         path = self.model_path(fit_dir)
@@ -310,8 +332,21 @@ class ALomancyTrainer(ABC):
         Per-structure failures are counted, not fatal; the first one is
         logged with its traceback. Returns {split: metrics}.
         """
+        from alomancy.mlip.torchsim_engine import (
+            resolve_engine,
+            resolve_torchsim_kwargs,
+            static_predict,
+        )
+
+        torchsim = resolve_engine(self.config) == "torchsim"
         try:
-            calc = self.get_calculator(model_path)
+            if torchsim:
+                ts_kwargs = resolve_torchsim_kwargs(self.config)
+                model = self.get_torchsim_model(
+                    model_path, dtype=ts_kwargs["dtype"], compute_stress=True
+                )
+            else:
+                calc = self.get_calculator(model_path)
         except Exception as exc:
             logger.warning("Could not load %s for evaluation: %s", model_path, exc)
             return {}
@@ -323,8 +358,7 @@ class ALomancyTrainer(ABC):
             except Exception as exc:
                 logger.debug("Could not read %s for evaluation: %s", xyz_path, exc)
                 continue
-            out = []
-            n_ok = n_failed = n_no_stress = 0
+            prepared = []
             for atoms in atoms_list:
                 # Inputs written by older versions can carry an empty info
                 # value that would swallow model_energy in the pred file.
@@ -332,18 +366,47 @@ class ALomancyTrainer(ABC):
                 a.info.pop("model_energy", None)
                 a.info.pop("model_stress", None)
                 a.arrays.pop("model_forces", None)
-                a.calc = calc
+                prepared.append(a)
+            # torch-sim: the whole split in batches, one result (or the
+            # exception that structure raised) per structure.
+            batched = (
+                static_predict(
+                    model,
+                    prepared,
+                    ts_kwargs["max_atoms_per_batch"],
+                    with_stress=True,
+                )
+                if torchsim
+                else None
+            )
+            out = []
+            n_ok = n_failed = n_no_stress = 0
+            for k, (atoms, a) in enumerate(zip(atoms_list, prepared, strict=True)):
                 try:
-                    a.info["model_energy"] = float(a.get_potential_energy())
-                    a.arrays["model_forces"] = a.get_forces()
-                    n_ok += 1
-                    # Only where DFT stress exists, and never fatal (e.g.
-                    # non-periodic cells have none).
-                    if "REF_stresses" in a.info:
-                        try:
-                            a.info["model_stress"] = a.get_stress()
-                        except Exception:
-                            n_no_stress += 1
+                    if batched is not None:
+                        result = batched[k]
+                        if isinstance(result, Exception):
+                            raise result
+                        a.info["model_energy"] = float(result["energy"])
+                        a.arrays["model_forces"] = result["forces"]
+                        n_ok += 1
+                        if "REF_stresses" in a.info:
+                            if "stress" in result:
+                                a.info["model_stress"] = result["stress"]
+                            else:
+                                n_no_stress += 1
+                    else:
+                        a.calc = calc
+                        a.info["model_energy"] = float(a.get_potential_energy())
+                        a.arrays["model_forces"] = a.get_forces()
+                        n_ok += 1
+                        # Only where DFT stress exists, and never fatal (e.g.
+                        # non-periodic cells have none).
+                        if "REF_stresses" in a.info:
+                            try:
+                                a.info["model_stress"] = a.get_stress()
+                            except Exception:
+                                n_no_stress += 1
                 except Exception as exc:
                     n_failed += 1
                     if n_failed == 1:
@@ -457,6 +520,25 @@ class CalculatorSpec:
         if device is None:
             return trainer.get_calculator(self.model_path)
         return trainer.get_calculator(self.model_path, device=device)
+
+    @property
+    def engine(self) -> str:
+        """training.engine of the trainer config ("ase" or "torchsim")."""
+        from alomancy.mlip.torchsim_engine import resolve_engine
+
+        return resolve_engine(self.trainer_config)
+
+    def build_torchsim(self, *, compute_stress: bool = False) -> Any:
+        """The model's torch-sim ModelInterface, on the node, with
+        training.torchsim_kwargs.dtype (None: the trainer's own)."""
+        from alomancy.mlip.torchsim_engine import resolve_torchsim_kwargs
+
+        trainer = get_trainer(self.trainer, self.trainer_config)
+        return trainer.get_torchsim_model(
+            self.model_path,
+            dtype=resolve_torchsim_kwargs(self.trainer_config)["dtype"],
+            compute_stress=compute_stress,
+        )
 
 
 def get_trainer(name: str, config: dict, fit_name: str = "training") -> ALomancyTrainer:

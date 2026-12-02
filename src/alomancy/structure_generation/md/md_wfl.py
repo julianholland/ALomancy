@@ -56,6 +56,69 @@ _MD_KWARGS_DEFAULTS: dict[str, Any] = {
 }
 
 
+def md_snapshot_interval(
+    structure_generation_job_dict: dict,
+    *,
+    total_md_runs: int,
+    steps: int,
+    ensemble: str,
+    traj_interval: int | None,
+    snapshot_oversample: int,
+    equilibration_steps: int,
+    equilibration_temperature: float,
+) -> int:
+    """Check run_md's settings (shared with the torch-sim engine,
+    torchsim_md.run_md_batched) and return the snapshot interval:
+    snapshot_oversample x num_of_structures_to_generate snapshots in total,
+    across all runs; generate() picks the candidates from them."""
+    if ensemble.lower() not in ("nvt", "npt"):
+        raise ValueError(f"Unknown ensemble {ensemble!r}; must be 'nvt' or 'npt'.")
+    if traj_interval is not None and (
+        isinstance(traj_interval, bool)
+        or not isinstance(traj_interval, int)
+        or traj_interval <= 0
+    ):
+        raise ValueError(
+            f"md_kwargs.traj_interval must be a positive integer or null, got "
+            f"{traj_interval!r}."
+        )
+
+    if (
+        isinstance(snapshot_oversample, bool)
+        or not isinstance(snapshot_oversample, int)
+        or snapshot_oversample < 1
+    ):
+        raise ValueError(
+            "md_kwargs.snapshot_oversample must be a positive integer, got "
+            f"{snapshot_oversample!r}."
+        )
+
+    num_of_structures_to_generate = structure_generation_job_dict[
+        "num_of_structures_to_generate"
+    ]
+    if num_of_structures_to_generate <= 0:
+        raise ValueError(
+            "structure_generation.num_of_structures_to_generate must be greater "
+            f"than 0, got {num_of_structures_to_generate!r}."
+        )
+    # Otherwise the snapshot interval below is 0 (ZeroDivisionError).
+    if steps * total_md_runs < num_of_structures_to_generate:
+        raise ValueError(
+            f"md_kwargs.steps ({steps}) x {total_md_runs} MD run(s) is fewer "
+            "than structure_generation.num_of_structures_to_generate "
+            f"({num_of_structures_to_generate}): each candidate is one MD step "
+            "at least."
+        )
+    if equilibration_steps < 0:
+        raise ValueError("equilibration_steps must be non-negative.")
+    if equilibration_temperature <= 0:
+        raise ValueError("equilibration_temperature must be positive.")
+    return max(
+        1,
+        steps * total_md_runs // (num_of_structures_to_generate * snapshot_oversample),
+    )
+
+
 def run_md(
     structure_generation_job_dict: dict,
     initial_structure: Atoms,
@@ -104,45 +167,16 @@ def run_md(
         alongside the subsampled candidate snapshots. ``None`` (default)
         writes no trajectory file. Equilibration steps are never written.
     """
-    if ensemble.lower() not in ("nvt", "npt"):
-        raise ValueError(f"Unknown ensemble {ensemble!r}; must be 'nvt' or 'npt'.")
-    if traj_interval is not None and (
-        isinstance(traj_interval, bool)
-        or not isinstance(traj_interval, int)
-        or traj_interval <= 0
-    ):
-        raise ValueError(
-            f"md_kwargs.traj_interval must be a positive integer or null, got "
-            f"{traj_interval!r}."
-        )
-
-    if (
-        isinstance(snapshot_oversample, bool)
-        or not isinstance(snapshot_oversample, int)
-        or snapshot_oversample < 1
-    ):
-        raise ValueError(
-            "md_kwargs.snapshot_oversample must be a positive integer, got "
-            f"{snapshot_oversample!r}."
-        )
-
-    num_of_structures_to_generate = structure_generation_job_dict[
-        "num_of_structures_to_generate"
-    ]
-    if num_of_structures_to_generate <= 0:
-        raise ValueError(
-            "structure_generation.num_of_structures_to_generate must be greater "
-            f"than 0, got {num_of_structures_to_generate!r}."
-        )
-    # Otherwise the snapshot interval below is 0 (ZeroDivisionError).
-    if steps * total_md_runs < num_of_structures_to_generate:
-        raise ValueError(
-            f"md_kwargs.steps ({steps}) x {total_md_runs} MD run(s) is fewer "
-            "than structure_generation.num_of_structures_to_generate "
-            f"({num_of_structures_to_generate}): each candidate is one MD step "
-            "at least."
-        )
-
+    snapshot_interval = md_snapshot_interval(
+        structure_generation_job_dict,
+        total_md_runs=total_md_runs,
+        steps=steps,
+        ensemble=ensemble,
+        traj_interval=traj_interval,
+        snapshot_oversample=snapshot_oversample,
+        equilibration_steps=equilibration_steps,
+        equilibration_temperature=equilibration_temperature,
+    )
     Path(out_dir).mkdir(exist_ok=True, parents=True)
 
     atom_traj_list = []
@@ -165,11 +199,6 @@ def run_md(
             f"{structure_generation_job_dict['name']}_{md_structure.info['job_id']}.log",
         )
     )
-
-    if equilibration_steps < 0:
-        raise ValueError("equilibration_steps must be non-negative.")
-    if equilibration_temperature <= 0:
-        raise ValueError("equilibration_temperature must be positive.")
 
     if equilibration_steps:
         logger.debug(
@@ -232,13 +261,6 @@ def run_md(
             write(str(traj_path), dyn.atoms, format="extxyz", append=True)
 
         dyn.attach(_write_traj_frame, interval=traj_interval)
-
-    # snapshot_oversample x num_of_structures_to_generate snapshots in
-    # total, across all runs; generate() picks the candidates from them.
-    snapshot_interval = max(
-        1,
-        steps * total_md_runs // (num_of_structures_to_generate * snapshot_oversample),
-    )
 
     for _ in range(steps // snapshot_interval):
         # recording -- happens before any force check/dynamics step below,
@@ -541,6 +563,39 @@ def generate(
         # output_files is set explicitly per job (keyed by the run's own
         # index), since submit_n derives its positional job_id from the
         # position within job_configs, not from the run index.
+        if calculator_spec.engine == "torchsim":
+            # Every run in one job, stepped together on one GPU
+            # (torchsim_md.py); each still writes its own md_output_<i>.
+            from alomancy.structure_generation.md.torchsim_md import (
+                run_md_batched_with_spec,
+            )
+
+            out_dirs = [str(out_dir(i)) for i in indices]
+            batched_config = {
+                "function_kwargs": {
+                    "structure_generation_job_dict": structure_generation_job_dict,
+                    "initial_structures": [seeds[i] for i in indices],
+                    "total_md_runs": total_md_runs,
+                    "out_dirs": out_dirs,
+                    "calculator_spec": calculator_spec,
+                    **md_kwargs,
+                },
+                "output_files": out_dirs,
+                "item": "md_batch_" + "_".join(str(i) for i in indices),
+                # Per-run items too, so a replacement run that succeeds in
+                # this job resolves its original's md_no_steps warning.
+                "items": [item(i) for i in indices],
+            }
+            logger.warning(
+                "torch-sim engine: all %d MD run(s) of %s share one job, which "
+                "gets the walltime of one run (max_time %s). If runs are cut "
+                "short at the walltime, raise structure_generation.max_time.",
+                len(indices),
+                base_name,
+                max_time,
+            )
+            submit_n(run_md_batched_with_spec, [batched_config], remote_info)
+            return
         job_configs = [
             {
                 "function_kwargs": {

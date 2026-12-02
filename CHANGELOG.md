@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Bundled small DFT single points** (`high_accuracy_evaluation.bundle_small_structures`, off by default). Single points of at most `max_atoms` atoms (default 3: isolated atoms, dimers, trimers) run one after another, up to `max_per_job` (default 20) per job, instead of one whole-node job each. Initialisation with 4 elements goes from 204 jobs to 11. Each structure keeps its own output directory, so restarts and salvage work per structure; one that fails is submitted again on restart. A bundle's walltime is the section's `max_time`. Remote reinstall needed.
+- **torch-sim engine** (`training.engine: "torchsim"`, default `"ase"`; extra `alomancy[torchsim]`, Python ≥ 3.12). Committee predictions, fit evaluation, MLIP relaxation and MD run the model on many structures per call, and all of a loop's MD runs share one GPU job instead of one job each. MACE and SevenNet both work; results match the ASE engine (MACE to 1e-10, SevenNet to float32 precision; relaxations reach the same minima). One structure or run that fails is retried alone and never costs the others. NPT uses torch-sim's anisotropic Langevin barostat, whose cell doesn't shear. Remote reinstall needed.
+  - SevenNet runs through ALomancy's own adapter for sevenn 0.10: sevenn's torch-sim support needs sevenn ≥ 0.12.1 and e3nn ≥ 0.5, on which MACE neither loads its saved models nor trains (tested with e3nn 0.5.9 and 0.6.0), so the pins stay.
+
 ## [1.4.0] - 2026-12-01
 
 ### Added
