@@ -294,6 +294,10 @@ from alomancy.utils.split_filter import (
 )
 from alomancy.utils.ssh_master import own_master_enabled, start_run_masters
 from alomancy.utils.test_train_manager import split_atoms_list_into_test_and_train
+from alomancy.validation.config import (
+    resolve_validation_config,
+    validate_validation_config,
+)
 from alomancy.version import __version__, __version_tuple__
 
 logger = logging.getLogger(__name__)
@@ -332,6 +336,7 @@ _SUMMARY_HPC_COLUMNS = (
 _BEST_MODEL_STEM = "ALomancy_best_model"
 _STRUCTURE_GENERATION_NAME = "structure_generation"
 _HIGH_ACCURACY_EVALUATION_NAME = "high_accuracy_evaluation"
+_VALIDATION_NAME = "validation"
 
 # structure_generation.num_of_structures_to_generate (the candidate pool a
 # generator produces) defaults to this many times general.
@@ -1340,6 +1345,22 @@ class ActiveLearningWorkflow(ABC):
         self._validate_remote_dft_path_length(
             jobs_dict.get(_HIGH_ACCURACY_EVALUATION_NAME)
         )
+        
+        self.validation_config = resolve_validation_config(
+            jobs_dict.get(_VALIDATION_NAME)
+        )
+        if self.validation_config["enabled"]:
+            validate_validation_config(
+                self.validation_config,
+                list((jobs_dict.get("general") or {}).get("elements") or []),
+            )
+            if self.validation_config["reference"]["dft_eos"] and not jobs_dict.get(
+                _HIGH_ACCURACY_EVALUATION_NAME
+            ):
+                raise ValueError(
+                    "validation.reference.dft_eos needs few high accuracy "
+                    "evaluations (hpc should run the calcs)"
+                )
         # After setup_logging so the warnings reach the console/log file.
         self._warn_about_unread_keys()
         self.validate_settings()
