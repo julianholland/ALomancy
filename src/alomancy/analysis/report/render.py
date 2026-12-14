@@ -76,6 +76,7 @@ EVENT_DESCRIPTIONS = {
     "novelty_selected": "novelty selection",
     "dft_summary": "DFT batch summary",
     "hpc_profile_extras_assumed": "HPC profiles without extras (taken as MACE)",
+    "orphaned_jobs": "Previous-run jobs submitted again instead of reconnected",
 }
 
 

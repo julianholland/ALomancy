@@ -39,6 +39,23 @@ from alomancy.structure_generation.md.md_wfl import md_snapshot_interval
 
 logger = logging.getLogger(__name__)
 
+_kokkos_finalizer_registered = False
+
+
+def _finalize_kokkos_at_exit(lmp: Any) -> None:
+    """Shut Kokkos down from ``atexit``, once per process. Left to the C++
+    static destructors, it runs after the CUDA runtime has unloaded and the
+    process aborts on exit (``cudaErrorCudartUnloading``, Kokkos_Cuda_Instance,
+    fhi-raccoon A100). Only at exit: no LAMMPS instance can be made after."""
+    global _kokkos_finalizer_registered
+    if _kokkos_finalizer_registered:
+        return
+    import atexit
+
+    atexit.register(lmp.lib.lammps_kokkos_finalize)
+    _kokkos_finalizer_registered = True
+
+
 # Above this force component (eV/Å) the run is stopped, as run_md.
 _MAX_FORCE = 1000.0
 
@@ -145,6 +162,7 @@ def _open_lammps(
     prism = Prism(seed.cell.array, seed.pbc)
     log = ["-log", str(log_path)] if log_path is not None else ["-log", "none"]
     lmp = lammps.lammps(cmdargs=["-nocite", "-screen", "none", *log, *kokkos_args])
+    _finalize_kokkos_at_exit(lmp)
     try:
         activate_mliappy_kokkos(lmp)
         for command in _setup_commands(seed, prism, elements, timestep_fs):

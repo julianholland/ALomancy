@@ -82,6 +82,9 @@ def test_build_script_targets_the_profiles_venv_and_gpu(tmp_path):
         assert flag in script
     assert "cython setuptools" in script  # ML-IAP's Cython step needs both
     assert "install-python" in script
+    assert "ensurepip" in script  # uv venvs have no pip
+    assert '"cupy-cuda${CUDA_MAJOR}x"' in script
+    assert 'export TMPDIR="$PREFIX/tmp"' in script
     path = write_build_script("raven_gpu", _PROFILE, "AMPERE80", directory=tmp_path)
     assert path.name == "build_lammps_raven_gpu.sh" and path.stat().st_mode & 0o100
 

@@ -271,7 +271,7 @@ from alomancy.mlip.lammps_engine import validate_lammps_engine
 from alomancy.mlip.predict import predict_with_model
 from alomancy.mlip.torchsim_engine import validate_engine
 from alomancy.registry import registered, resolve
-from alomancy.remote_submission import progress
+from alomancy.remote_submission import progress, reconnect
 from alomancy.remote_submission.executor import acquire_local_expyre_lock, submit_n
 from alomancy.remote_submission.submitters import (
     ASE_OUTPUT_PREFIX,
@@ -1932,6 +1932,12 @@ class ActiveLearningWorkflow(ABC):
         ):
             self._recheck_lammps()
             use_noninteractive_ssh()
+            # Before anything is submitted: the jobs an earlier process left
+            # queued, so a batch that submits them again is named.
+            try:
+                reconnect.record_previous_jobs()
+            except Exception as error:  # a diagnostic only; never fatal
+                logger.debug("Could not read the previous run's jobs: %s", error)
         progress.TRACKER.set_run_info(self.panel_run_info())
         progress.TRACKER.set_best_model(_read_best_model_metadata())
 

@@ -214,6 +214,18 @@ def probe() -> dict[str, Any]:
             "LAMMPS's ML-IAP Python coupling isn't available (build with "
             f"MLIAP_ENABLE_PYTHON=on and KOKKOS): {error}"
         )
+    if "cuda" in report["kokkos"]:
+        # On a CUDA build the coupling hands LAMMPS's device arrays to Python
+        # as CuPy arrays (NameError 'cupy' inside compute_forces otherwise;
+        # fhi-raccoon, 2026-12-14). A CPU build passes numpy arrays.
+        try:
+            report["cupy"] = importlib.import_module("cupy").__version__
+        except Exception as error:
+            problems.append(
+                "LAMMPS's KOKKOS CUDA coupling passes GPU arrays to Python "
+                f"through CuPy, which doesn't import ({error}): install "
+                f"{cupy_package()} in this venv"
+            )
     for backend, module in _BACKEND_MLIAP_MODULES.items():
         try:
             importlib.import_module(module)
@@ -233,6 +245,18 @@ def probe() -> dict[str, Any]:
         pass
     report["ok"] = not problems
     return report
+
+
+def cupy_package() -> str:
+    """The CuPy wheel for torch's CUDA major version (``cupy-cuda13x`` for a
+    ``cu130`` torch): LAMMPS, torch and CuPy share one CUDA runtime."""
+    try:
+        import torch
+
+        major = (torch.version.cuda or "").split(".")[0]
+    except Exception:
+        major = ""
+    return f"cupy-cuda{major}x" if major else "cupy-cuda<CUDA major>x"
 
 
 #: Printed before the probe's JSON, so a caller finds it among whatever the

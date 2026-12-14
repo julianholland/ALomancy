@@ -13,6 +13,7 @@ changes.
 | `novelty_selection_from_database.yaml` | novelty selection | MACE | EZGA | VASP | `start_from.database` |
 | `committee_mace_ezga_hise.yaml` | committee uncertainty | MACE | EZGA with HiSE and an MD burst (walkthrough: `docs/ezga.md`) | QE | cold start |
 | `finetune_mace_foundation.yaml` | committee uncertainty | MACE, fine-tuned from MACE-MP medium | MD | QE | cold start |
+| `committee_mace_lammps.yaml` | committee uncertainty | MACE | MD (NPT) in LAMMPS (`training.engine: lammps`; run `alomancy setup-lammps` first) | QE | cold start |
 
 The `hpc` values name profiles in `~/.alomancy/hpc_config.yaml`; create
 yours with `alomancy add-hpc` and change the names to match. Then:

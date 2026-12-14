@@ -791,6 +791,28 @@ class TestRemoteJobExecutor:
         assert job.start_calls == [False]
 
     @pytest.mark.unit
+    def test_died_job_reattached_on_a_restart_is_resubmitted_once(self, tmp_path):
+        """A job ExPyRe reattached to on a restart (recreated) that turns
+        out dead -- killed while the run was down -- gets one fresh attempt
+        even with resubmit_killed_jobs off: before restarts reconnected, its
+        id never matched and it was submitted fresh, so reconnecting must
+        not be worse."""
+        job = _FakeExPyReJob(
+            "job0",
+            tmp_path / "job0",
+            duration=0.0,
+            result="result from the fresh attempt",
+            get_results_side_effects=[(ExPyReJobDiedError("gone"), "died")],
+        )
+        job.recreated = True
+        executor = _fake_executor(max_num_of_concurrent_jobs=1, jobs=[job])
+
+        results = executor.run_all_jobs_bounded()
+
+        assert results == ["result from the fresh attempt"]
+        assert job.start_calls == [False, True]
+
+    @pytest.mark.unit
     def test_cleanup_wipes_succeeded_job_stage_dir(self, tmp_path):
         """A succeeded job's stage directory is wiped after cleanup_jobs --
         by the time it's called, ExPyRe's own get_results() has already

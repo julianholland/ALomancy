@@ -367,12 +367,16 @@ def _label(atoms: Atoms) -> None:
     )
 
 
-def _fake_submit(*, base_name, input_atoms_list, batch, bundles=None, **_kwargs):
-    """Writes a result where each structure's job would."""
+def _fake_submit(
+    *, base_name, input_atoms_list, batch, bundles=None, slots=None, **_kwargs
+):
+    """Writes a result where each structure's job would (its slot, as
+    ase_remote_submitter places it)."""
     for i, atoms in enumerate(input_atoms_list):
+        b, slot = slots[i] if slots is not None else (batch, i)
         d = Path(
-            f"results/{base_name}/high_accuracy_evaluation/batch_{batch}",
-            f"{ASE_OUTPUT_PREFIX}_{i}",
+            f"results/{base_name}/high_accuracy_evaluation/batch_{b}",
+            f"{ASE_OUTPUT_PREFIX}_{slot}",
         )
         d.mkdir(parents=True, exist_ok=True)
         _label(atoms)

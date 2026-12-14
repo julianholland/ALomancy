@@ -134,3 +134,14 @@ def test_cueq_needs_cuequivariance_on_the_cluster():
     validate_lammps_engine(
         {"engine": "lammps", "lammps_kwargs": {"cueq": True}}, _TRAINER, _sg(lammps)
     )
+
+
+@pytest.mark.unit
+def test_cupy_package_follows_torchs_cuda():
+    import torch
+
+    from alomancy.mlip.lammps_engine import cupy_package
+
+    major = (torch.version.cuda or "").split(".")[0]
+    expected = f"cupy-cuda{major}x" if major else "cupy-cuda<CUDA major>x"
+    assert cupy_package() == expected

@@ -127,8 +127,12 @@ PYTHON={shlex.quote(python)}
 echo "Kokkos GPU architecture: $ARCH"
 PREFIX=${{PREFIX:-$HOME/lammps-alomancy}}
 mkdir -p "$PREFIX" && cd "$PREFIX"
+# nvcc writes large temporary files: keep them off a login node's small /tmp.
+export TMPDIR="$PREFIX/tmp" && mkdir -p "$TMPDIR"
 
 # ML-IAP's Python coupling is generated with Cython, which needs setuptools.
+# A venv made by uv has no pip; install-python below needs it too.
+"$PYTHON" -m pip --version >/dev/null 2>&1 || "$PYTHON" -m ensurepip --upgrade
 "$PYTHON" -m pip install --upgrade cython setuptools wheel build
 
 [ -d lammps ] || git clone --depth 1 --branch stable https://github.com/lammps/lammps.git
@@ -143,6 +147,10 @@ cmake -S lammps/cmake -B build \\
 cmake --build build -j 8
 # Installs the lammps module (with liblammps.so) into the venv of $PYTHON.
 cmake --build build --target install-python
+# A CUDA build hands GPU arrays to Python as CuPy arrays: the CuPy wheel for
+# this CUDA major version (torch's must match it).
+CUDA_MAJOR=$(nvcc --version | sed -n 's/.*release \\([0-9]*\\)\\..*/\\1/p')
+"$PYTHON" -m pip install "cupy-cuda${{CUDA_MAJOR}}x"
 
 echo
 echo "Done. Commands for 'alomancy setup-lammps {profile_name}' (none may be"

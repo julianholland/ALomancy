@@ -33,15 +33,23 @@ _HPC = {"hpc_name": "example", "pre_cmds": [], "partitions": ["p"]}
 
 def _with_inline_hpc(config: dict) -> dict:
     """The stand-in profile's environment has what the example needs: its
-    trainer's backend, and torch-sim for training.engine: torchsim."""
+    trainer's backend, torch-sim for training.engine: torchsim, and for
+    engine: lammps the passing LAMMPS check `alomancy setup-lammps` writes."""
     training = config.get("training") or {}
-    extras = [training.get("trainer", "mace")]
+    trainer = training.get("trainer", "mace")
+    extras = [trainer]
     if training.get("engine") == "torchsim":
         extras.append("torchsim")
+    profile: dict = {**_HPC, "extras": extras}
+    if training.get("engine") == "lammps":
+        profile["lammps"] = {
+            "pre_cmds": [],
+            "probe": {"ok": True, "backends": [trainer], "cueq": False},
+        }
     for phase in _PHASES:
         section = config.get(phase) or {}
         if not isinstance(section.get("hpc"), dict):
-            section["hpc"] = {**_HPC, "extras": extras}
+            section["hpc"] = copy.deepcopy(profile)
         config[phase] = section
     return config
 
@@ -113,7 +121,7 @@ def _merged(base: dict, snippet: dict) -> dict:
 
 @pytest.mark.unit
 def test_examples_are_found():
-    assert len(_CONFIGS) >= 7
+    assert len(_CONFIGS) >= 8
     assert len(_README_FULL) == 1
     assert len(_README_SNIPPETS) >= 6
 
