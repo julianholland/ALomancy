@@ -7,6 +7,9 @@ The cell shape is kept (c/a of hcp is not re-optimised at each volume) and
 atoms are scaled with the cell: the E(V) curve of the libAtoms testing
 framework. Every quantity is per atom, so structures with different cells
 compare directly.
+
+A DFT reference is the same fit on frames labelled at the volumes of
+``offset_grid`` (between the model's points).
 """
 
 import logging
@@ -18,6 +21,12 @@ from ase import Atoms
 from ase.eos import EquationOfState
 from ase.units import GPa
 
+from alomancy.external_property_validation.qoi import (
+    FRAME_QOI_KEY,
+    model_grid,
+    offset_grid,
+)
+
 logger = logging.getLogger(__name__)
 
 # EOS forms whose ASE parameters are [E0, B0, B', V0]: only these give B'.
@@ -25,6 +34,15 @@ _EOS_WITH_BP = ("murnaghan", "birch", "birchmurnaghan", "vinet", "pouriertaranto
 # A random window reaches at least this fraction of the way from V0 to each
 # end of volume_range, so it always brackets the minimum with some width.
 _MIN_WINDOW_REACH = 0.25
+# Fewer labelled points than this can't fit a 4-parameter EOS reliably.
+MIN_REFERENCE_POINTS = 5
+
+_NAME = "eos"
+_RATIO_KEY = "qoi_volume_ratio"
+
+#: Result keys a reference is compared on (energies are not: a reference
+#: from another code or setup has another energy zero).
+COMPARED_KEYS = ("volume_per_atom", "bulk_modulus_GPa", "bulk_modulus_derivative")
 
 _FAILED_FIT: dict[str, Any] = {
     "volume_per_atom": None,
@@ -36,12 +54,20 @@ _FAILED_FIT: dict[str, Any] = {
 }
 
 
-def run(atoms: Atoms, calc: Any, kwargs: dict, *, seed: int) -> dict:
+def run(
+    atoms: Atoms,
+    calc: Any,
+    kwargs: dict,
+    *,
+    seed: int,
+    relaxation: dict | None = None,  # noqa: ARG001 -- QoI signature
+) -> dict:
     """E(V) of *atoms* (already relaxed with *calc*) and its fit.
 
-    *kwargs*: the resolved validation.test.eos block (volume_range as
-    [min, max] of V/V0, n_steps, eos_type, n_random_windows,
-    random_seed_steps; None means *seed*, i.e. general.seed).
+    *kwargs*: the resolved test.eos block (volume_range as [min, max] of
+    V/V0, n_steps, eos_type, n_random_windows, random_seed_steps; None
+    means *seed*, i.e. general.seed). *relaxation* is unused: the cell
+    shape is kept and atoms move with it.
 
     Returns a JSON-serialisable dict; volumes in Angstrom^3/atom, energies
     in eV/atom, moduli in GPa."""
@@ -50,7 +76,7 @@ def run(atoms: Atoms, calc: Any, kwargs: dict, *, seed: int) -> dict:
     lo, hi = kwargs["volume_range"]
 
     volumes, energies = _energy_curve(
-        atoms, calc, np.linspace(lo, hi, kwargs["n_steps"])
+        atoms, calc, model_grid(lo, hi, kwargs["n_steps"])
     )
     fit = _fit(volumes, energies, eos_type)
     if not fit["minimum_in_range"]:
@@ -92,6 +118,80 @@ def run(atoms: Atoms, calc: Any, kwargs: dict, *, seed: int) -> dict:
             atoms, calc, (lo, hi), kwargs["n_steps"], eos_type, n_windows, rng
         )
     return result
+
+
+def reference_frames(
+    atoms: Atoms,
+    kwargs: dict,
+    *,
+    seed: int,  # noqa: ARG001 -- QoI signature; the grid is deterministic
+) -> list[Atoms]:
+    """Frames to label with DFT for the reference E(V): *atoms* scaled to
+    each volume of offset_grid (never one the model is evaluated on).
+    Single points: no relaxation."""
+    lo, hi = kwargs["volume_range"]
+    cell = atoms.get_cell()
+    frames = []
+    for ratio in offset_grid(lo, hi, kwargs["n_steps"]):
+        frame = Atoms(
+            symbols=atoms.get_chemical_symbols(),
+            positions=atoms.get_positions(),
+            cell=cell,
+            pbc=atoms.get_pbc(),
+        )
+        frame.set_cell(cell * ratio ** (1 / 3), scale_atoms=True)
+        frame.info[FRAME_QOI_KEY] = _NAME
+        frame.info[_RATIO_KEY] = float(ratio)
+        frame.info["needs_relaxation"] = False
+        frames.append(frame)
+    return frames
+
+
+def existing_points(
+    parent: Atoms, candidates: list[Atoms], kwargs: dict
+) -> list[Atoms]:
+    """The labelled frames already in the database that fit_reference can
+    use for *parent*: the parent itself and the *candidates* (its
+    stretch/compress frames, existing_data.py) whose volume ratio to the
+    parent lies in volume_range. Every one is assumed labelled at the
+    evaluator's level of theory (the caller filters)."""
+    lo, hi = kwargs["volume_range"]
+    v_parent = parent.get_volume()
+    tolerance = 1e-6
+    points = [parent] if "REF_energy" in parent.info else []
+    points += [
+        frame
+        for frame in candidates
+        if "REF_energy" in frame.info
+        and lo - tolerance <= frame.get_volume() / v_parent <= hi + tolerance
+    ]
+    return points
+
+
+def fit_reference(frames: list[Atoms], kwargs: dict) -> dict:
+    """The reference fit from labelled reference_frames (REF_energy): the
+    same fit as run's. Raises ValueError with too few labelled points (a
+    frame the DFT filters dropped or that failed is simply missing)."""
+    labelled = [f for f in frames if "REF_energy" in f.info]
+    if len(labelled) < MIN_REFERENCE_POINTS:
+        raise ValueError(
+            f"eos reference: {len(labelled)} labelled volume(s), need at least "
+            f"{MIN_REFERENCE_POINTS}"
+        )
+    labelled.sort(key=lambda f: f.get_volume())
+    volumes = np.array([f.get_volume() / len(f) for f in labelled])
+    energies = np.array([float(f.info["REF_energy"]) / len(f) for f in labelled])
+    fit = _fit(volumes, energies, kwargs["eos_type"])
+    if fit["volume_per_atom"] is None:
+        raise ValueError("eos reference: the fit failed")
+    return {
+        "eos_type": kwargs["eos_type"],
+        **fit,
+        "curve": {
+            "volume_per_atom": _floats(volumes),
+            "energy_per_atom": _floats(energies),
+        },
+    }
 
 
 def plot(result: dict, out_dir: Path) -> list[Path]:

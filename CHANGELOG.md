@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **External property validation** (`general.external_property_validation`, off by default). It computes quantities of interest with the trained model on DB structures of the listed `config_types` and compares them with reference values stored on those structures (`atoms.info["qoi_<test>"]`). This is separate from the energy and force errors on the test set.
+  - Tests: `eos` (V0, B0, B') and `elastic_constants` (the full C, Voigt/Reuss/Hill moduli, and the eigenvalues of C, which don't depend on cell orientation).
+  - Runs at the end of the final training, or after every loop (`running_for: every_loop`). The best model is used, and with `committee_uncertainty` every fit of its loop too, giving a mean and std.
+  - Output in `results/al_loop_<n>/external_property_validation/`: a JSON summary, a comparison CSV and plots, including the relative error and model-against-reference parity per test. With `every_loop`, `results/current_plots/external_property_validation/` shows each error against the loop. A failing validation is logged and never stops the run.
+  - References:
+    - Materials Project elastic constants are stored on `init_MP` structures, which now keep their `mp_id`. MP serves no EOS data.
+    - `recalculate: {config_type: [test]}` computes a reference with the run's evaluator before the first loop. Its DFT frames lie between the model's evaluation points and join training as config_type `qoi_<test>`.
+    - EOS references reuse labelled stretch/compress frames of the same structure inside `volume_range`; with five or more, no DFT is run.
+    - Any `qoi_<test>` key on an imported structure is also used.
+  - `dispersion: {config_types: [...]}` also reports the model with D3 added (torch-dftd), compared with references whose level of theory includes dispersion.
+  - Builds on the validation package of #104, which is renamed to `external_property_validation` and moved from a top-level `validation:` section into `general`.
+
+- Stretch/compress frames from initialization carry `parent_dft_input_digest`, linking them to the structure they were generated from.
+
+### Changed
+- Requires `ase>=3.23` (`ase.filters`).
+- New dependency: `torch-dftd>=0.5`. Local only, so no HPC reinstall is needed.
+
 ## [1.3.0] - 2026-11-10
 
 ### Added

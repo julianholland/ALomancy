@@ -1,5 +1,6 @@
-"""Unit tests for validation/qoi/eos.py -- E(V), its fit and the random
-volume windows. EMT stands in for a trained model (it covers Pd)."""
+"""Unit tests for external_property_validation/qoi/eos.py -- E(V), its fit,
+the random volume windows, and the DFT reference frames and their fit.
+EMT stands in for a trained model and for DFT (it covers Pd)."""
 
 import json
 import logging
@@ -7,27 +8,52 @@ from collections.abc import Iterator
 
 import numpy as np
 import pytest
+from ase.build import bulk
 from ase.calculators.emt import EMT
 
+from alomancy.external_property_validation.config import (
+    EXTERNAL_PROPERTY_VALIDATION_DEFAULTS,
+    TEST_DEFAULTS,
+)
+from alomancy.external_property_validation.qoi import (
+    FRAME_QOI_KEY,
+    eos,
+    model_grid,
+    offset_grid,
+)
+from alomancy.external_property_validation.relaxation import relax_structure
 from alomancy.registry import resolve
-from alomancy.validation.config import TEST_DEFAULTS, VALIDATION_DEFAULT_KWARGS
-from alomancy.validation.qoi import eos
-from alomancy.validation.structures import build_structure, relax_structure
 
-_RELAX = dict(VALIDATION_DEFAULT_KWARGS["relaxation"])
+_RELAX = dict(EXTERNAL_PROPERTY_VALIDATION_DEFAULTS["relaxation"])
 _SEED = 803
 
 
 def _kwargs(**overrides) -> dict:
     """The resolved eos block: TEST_DEFAULTS with *overrides*."""
-    return {**TEST_DEFAULTS["eos"], "structures": ["Pd_fcc"], **overrides}
+    return {**TEST_DEFAULTS["eos"], "config_types": ["init_MP"], **overrides}
 
 
-def _relaxed(spec: dict | None = None):
-    spec = spec or {"name": "Pd_fcc", "bulk": "Pd", "a": 3.80}
-    atoms, converged = relax_structure(build_structure(spec), EMT(), _RELAX, cell=True)
+def _pd(a: float = 3.80, name: str = "Pd_fcc"):
+    atoms = bulk("Pd", "fcc", a=a, cubic=True)
+    atoms.info["validation_name"] = name
+    return atoms
+
+
+def _relaxed(atoms=None):
+    atoms, converged = relax_structure(atoms or _pd(), EMT(), _RELAX, cell=True)
     assert converged
     return atoms
+
+
+def _emt_label(frames):
+    """Label frames as the DFT orchestrator would (REF_* keys)."""
+    for frame in frames:
+        frame.calc = EMT()
+        frame.info["REF_energy"] = frame.get_potential_energy()
+        frame.arrays["REF_forces"] = frame.get_forces()
+        frame.info["REF_stresses"] = frame.get_stress()
+        frame.calc = None
+    return frames
 
 
 @pytest.fixture(scope="module")
@@ -58,9 +84,12 @@ def warnings_seen() -> Iterator[list[str]]:
 
 @pytest.mark.unit
 def test_registry_resolves_to_this_module():
-    entry = resolve("validation_test", "eos")
+    entry = resolve("external_property_qoi", "eos")
     assert entry.run is eos.run
     assert entry.plot is eos.plot
+    assert entry.reference_frames is eos.reference_frames
+    assert entry.fit_reference is eos.fit_reference
+    assert entry.compared_keys == eos.COMPARED_KEYS
 
 
 @pytest.mark.unit
@@ -87,7 +116,7 @@ def test_bulk_modulus_and_derivative_are_physical(pd_fcc):
 @pytest.mark.unit
 def test_quantities_are_per_atom(pd_fcc):
     """The 4-atom cubic and the 1-atom primitive cell give the same EOS."""
-    primitive = _relaxed({"name": "Pd_prim", "bulk": "Pd", "a": 3.80, "cubic": False})
+    primitive = _relaxed(bulk("Pd", "fcc", a=3.80))
     assert len(primitive) == 1
 
     cubic = eos.run(pd_fcc, EMT(), _kwargs(), seed=_SEED)
@@ -121,9 +150,7 @@ def test_input_structure_is_untouched(pd_fcc):
 @pytest.mark.unit
 def test_hcp_keeps_its_cell_shape(warnings_seen):
     """hcp: isotropic scaling at fixed c/a, no lattice_constant (not cubic)."""
-    hcp = _relaxed(
-        {"name": "Pd_hcp", "bulk": "Pd", "crystalstructure": "hcp", "a": 2.7, "c": 4.5}
-    )
+    hcp = _relaxed(bulk("Pd", "hcp", a=2.7, c=4.5))
     result = eos.run(hcp, EMT(), _kwargs(), seed=_SEED)
     a, _, c = result["cell_lengths"]
     assert c / a == pytest.approx(hcp.cell.lengths()[2] / hcp.cell.lengths()[0])
@@ -144,7 +171,7 @@ def test_sj_eos_has_no_derivative_but_fits(pd_fcc):
 def test_minimum_outside_the_sampled_volumes_warns(warnings_seen):
     """A structure far from equilibrium (unrelaxed, compressed by 10% in
     volume) sampled over a narrow range has its minimum outside it."""
-    squeezed = build_structure({"name": "Pd_squeezed", "bulk": "Pd", "a": 3.60})
+    squeezed = _pd(a=3.60, name="Pd_squeezed")
     result = eos.run(squeezed, EMT(), _kwargs(volume_range=[0.98, 1.02]), seed=_SEED)
     assert result["minimum_in_range"] is False
     assert any("no fitted minimum of Pd_squeezed" in m for m in warnings_seen)
@@ -210,3 +237,64 @@ def test_plot_writes_the_curve_and_the_windows(pd_fcc, tmp_path):
 def test_plot_without_windows_writes_the_curve_only(pd_fcc, tmp_path):
     result = eos.run(pd_fcc, EMT(), _kwargs(), seed=_SEED)
     assert [p.name for p in eos.plot(result, tmp_path)] == ["eos_Pd_fcc.png"]
+
+
+# --------------------------------------------------------------------------
+# DFT reference: frames on the offset grid, and their fit
+
+
+@pytest.mark.unit
+def test_offset_grid_never_hits_the_model_grid():
+    for lo, hi, n in (
+        (0.9, 1.1, 9),
+        (0.95, 1.05, 5),
+        (-0.01, 0.01, 5),
+        (-0.02, 0.02, 4),
+    ):
+        model = model_grid(lo, hi, n)
+        offset = offset_grid(lo, hi, n)
+        assert len(offset) == n + 1
+        assert np.min(np.abs(offset[:, None] - model[None, :])) > 1e-6
+        # symmetric about the model grid's centre
+        assert np.mean(offset) == pytest.approx(np.mean(model))
+
+
+@pytest.mark.unit
+def test_reference_frames_are_single_points_on_the_offset_grid(pd_fcc):
+    kwargs = _kwargs()
+    frames = eos.reference_frames(pd_fcc, kwargs, seed=1)
+    lo, hi = kwargs["volume_range"]
+    ratios = [f.get_volume() / pd_fcc.get_volume() for f in frames]
+    assert ratios == pytest.approx(list(offset_grid(lo, hi, kwargs["n_steps"])))
+    for frame in frames:
+        assert frame.info[FRAME_QOI_KEY] == "eos"
+        assert frame.info["needs_relaxation"] is False
+        assert np.allclose(frame.get_scaled_positions(), pd_fcc.get_scaled_positions())
+        # nothing of the parent's info (its records, ids) is carried over
+        assert "validation_name" not in frame.info
+
+
+@pytest.mark.unit
+def test_fit_reference_matches_the_model_fit(pd_fcc):
+    """EMT as both model and DFT: the reference fit (offset grid) gives the
+    model's V0 and B0."""
+    kwargs = _kwargs()
+    model = eos.run(pd_fcc, EMT(), kwargs, seed=_SEED)
+    reference = eos.fit_reference(
+        _emt_label(eos.reference_frames(pd_fcc, kwargs, seed=1)), kwargs
+    )
+    assert reference["volume_per_atom"] == pytest.approx(
+        model["volume_per_atom"], rel=1e-3
+    )
+    assert reference["bulk_modulus_GPa"] == pytest.approx(
+        model["bulk_modulus_GPa"], rel=0.02
+    )
+    assert set(eos.COMPARED_KEYS) <= set(reference)
+    json.dumps(reference)
+
+
+@pytest.mark.unit
+def test_fit_reference_needs_enough_labelled_frames(pd_fcc):
+    frames = _emt_label(eos.reference_frames(pd_fcc, _kwargs(), seed=1))[:4]
+    with pytest.raises(ValueError, match="need at least 5"):
+        eos.fit_reference(frames, _kwargs())

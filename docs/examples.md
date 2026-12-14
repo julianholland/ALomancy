@@ -774,6 +774,37 @@ Excluded structures are flagged (`is_quality_filtered`, with the reason in `qual
 
 Separately, `high_accuracy_evaluation.force_ceiling` (default `100.0` eV/Å) controls how far AL-generated structures are relaxed before their DFT labels are kept: each is relaxed until its largest force is at most the ceiling. `null` means a single-point calculation with no relaxation. Initialization structures are not affected.
 
+## External Property Validation
+
+The test-set errors show how well the model reproduces energies and forces. External property validation checks properties computed *with* the model, such as the equation of state and elastic constants, against reference values stored on database structures. It is off by default and is set under `general`:
+
+```yaml
+general:
+  external_property_validation:
+    enabled: true
+    running_for: final          # or every_loop
+    config_types: [init_MP]     # validate every DB structure of these config_types
+    committee_uncertainty: true # best model plus every fit of its loop (mean, std)
+    test:
+      eos:
+        volume_range: [0.9, 1.1]
+        n_steps: 9
+      elastic_constants:
+        strain: 0.01
+        n_points: 5
+    recalculate:                # compute these references with the run's evaluator
+      init_MP: [eos]
+```
+
+- **Which structures.** Every structure of the listed `config_types`, except the starting frames of geometry optimisations and duplicates. A test runs on all of them unless its own `config_types` narrows it.
+- **References.** Each structure holds its references as `atoms.info["qoi_<test>"]`, a list of records (`source`: `mp`, `dft` or `user`, plus the level of theory). A QoI is compared only where a reference exists. Without one, the model's value is still reported and a `external_property_validation_no_reference` warning is logged.
+  - `mp`: structures from `mp_kwargs` keep their `mp_id`, and their Materials Project elastic constants are stored at the start of the run. MP gives the tensor in its own orientation, so the comparison uses the moduli and the eigenvalues of C, which don't depend on orientation. MP serves no EOS data.
+  - `dft`: `recalculate` computes the reference with `high_accuracy_evaluation` before the first loop. The DFT frames sit between the points the model is evaluated on, so the model is never validated on its training data. They join the training set as config_type `qoi_<test>` (`reference_fmax` sets the fmax of the fixed-cell relaxations for elastic constants). A reference is not computed again unless its settings, the structure or the evaluator change.
+    - For `eos`, labelled stretch/compress frames of the same structure (from `stretch_compress_targets_kwargs`, at the evaluator's level of theory) whose volume falls inside `volume_range` are reused, together with the structure itself. With five or more, no new DFT is run; otherwise they are fitted together with the new frames. Keep `max_lattice_deformation` small (or `num_of_stretch_compress_per_target` large) to get points inside the range.
+  - `user`: any `qoi_<test>` key on an imported structure, e.g. `qoi_eos={"bulk_modulus_GPa": 170.0}` in an xyz file.
+- **Dispersion.** Training leaves dispersion out on purpose. For structures bound by it, such as graphite, either recompute their reference without it through `recalculate`, which tests what the model learnt, or add `dispersion: {config_types: [...]}`. The latter adds D3 to the model with torch-dftd (installed with ALomancy) and reports a `best+D3` result, compared with references whose level of theory includes dispersion.
+- **Output** in `results/al_loop_<n>/external_property_validation/`: `external_property_validation_summary.json` (every model's results, the committee spread and the comparisons), `external_property_validation_comparison.csv` (one row per compared value), plots of the best model's results, and error plots per test (`plots/errors/qoi_error_<test>.png`, `qoi_parity_<test>.png`). With `running_for: every_loop`, `results/current_plots/external_property_validation/qoi_error_vs_loop_<test>.png` shows each error against the loop. Plots follow `general.plots`. A failing validation is logged (`external_property_validation_failed`) and never stops the run.
+
 ## Model Predictions in the GlobalDatabase
 
 After each loop's training, every model is evaluated on its training, validation and test sets on the remote node, before the job returns, whichever trainer is configured. The predictions are written to `train_pred.xyz` / `valid_pred.xyz` / `test_pred.xyz` in each fit directory (`results/al_loop_N/training/fit_i/`) and synced back with the model files.

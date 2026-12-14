@@ -55,12 +55,16 @@ def retrieve_mp_material_docs(
 
 
 def docs_to_atoms(docs: list) -> list:
+    """One Atoms per MP summary doc, with ``info["mp_id"]`` (the material
+    id: external property validation fetches MP references by it)."""
     from pymatgen.io.ase import AseAtomsAdaptor
 
     toatoms = AseAtomsAdaptor()
     atoms_list = []
     for doc in docs:
-        atoms_list.append(toatoms.get_atoms(doc.structure, msonable=False))
+        atoms = toatoms.get_atoms(doc.structure, msonable=False)
+        atoms.info["mp_id"] = str(doc.material_id)
+        atoms_list.append(atoms)
 
     return atoms_list
 

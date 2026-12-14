@@ -1,5 +1,5 @@
-"""Validation models: which trained models the quantities of interest are
-computed with -- the deployed best model and, for the committee spread,
+"""Which trained models the external property validation computes the QoIs
+with: the deployed best model and, for the committee spread,
 every fit of the loop it came from. Only CalculatorSpecs are built here;
 the runner loads one model at a time with ``spec.build(device)``."""
 
@@ -76,10 +76,10 @@ def validation_models(
         model_path = trainer_obj.deployable_model_path(fit_dir)
         if model_path is None:
             logger.warning(
-                "validation: %s has no model; left out of the committee.",
+                "external property validation: %s has no model; left out of the committee.",
                 fit_dir,
                 extra={
-                    "event": "validation_fit_missing",
+                    "event": "external_property_validation_fit_missing",
                     "data": {"fit": fit_dir.name},
                 },
             )
@@ -94,13 +94,13 @@ def validation_models(
 
     if len(fits) < _MIN_COMMITTEE:
         logger.warning(
-            "validation: committee_uncertainty needs at least %d fits, found "
+            "external property validation: committee_uncertainty needs at least %d fits, found "
             "%d in %s; validating the best model only.",
             _MIN_COMMITTEE,
             len(fits),
             training_dir,
             extra={
-                "event": "validation_committee_too_small",
+                "event": "external_property_validation_committee_too_small",
                 "data": {"n_fits": len(fits)},
             },
         )

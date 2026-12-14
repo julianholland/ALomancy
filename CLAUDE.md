@@ -55,6 +55,7 @@ ALomancy runs active learning (AL) for machine-learned interatomic potentials (M
 | `initialize/` | `docs/architecture/initialization.md` |
 | logging, `events.jsonl`, `analysis/` (reports, plots) | `docs/architecture/reports_and_plots.md` |
 | `cli/` | `docs/architecture/cli.md` |
+| `external_property_validation/` (QoIs such as EOS and elastic constants vs `qoi_<name>` references on DB structures, MP references, DFT references, D3) | `docs/architecture/external_property_validation.md` |
 
 User-facing docs (published on Read the Docs): `docs/quickstart.md`, `docs/starting_a_run.md`, `docs/examples.md`, `docs/reports.md`, `docs/writing_a_workflow.md`, `docs/deprecations.md`.
 

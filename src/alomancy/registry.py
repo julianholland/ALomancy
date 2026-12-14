@@ -35,7 +35,13 @@ REQUIRED_ENTRY_POINTS: dict[str, tuple[str, ...]] = {
         "level_of_theory",
         "resolve_effective_kwargs",
     ),
-    "validation_test": ("run",),
+    "external_property_qoi": (
+        "run",
+        "plot",
+        "reference_frames",
+        "fit_reference",
+        "compared_keys",
+    ),
 }
 
 
@@ -257,18 +263,26 @@ register(
 )
 
 
-for _test in (
-    "eos",
-    "elastic_constants",
-    "phonons",
-    "wulff_crystal",
-    "thermal_expansion",
-    "point_defects",
-):
+# Quantities of interest of the external property validation
+# (general.external_property_validation.test): one module each, see
+# external_property_validation/qoi/__init__.py for the entry points.
+# Optional: existing_points + min_reference_points, a QoI that can reuse
+# labelled frames already in the database (the EOS: stretch/compress).
+_QOI_OPTIONAL = {
+    "eos": {
+        "existing_points": "existing_points",
+        "min_reference_points": "MIN_REFERENCE_POINTS",
+    },
+}
+for _qoi in ("eos", "elastic_constants"):
     register(
-        "validation_test",
-        _test,
-        f"alomancy.validation.qoi.{_test}",
+        "external_property_qoi",
+        _qoi,
+        f"alomancy.external_property_validation.qoi.{_qoi}",
         run="run",
         plot="plot",
+        reference_frames="reference_frames",
+        fit_reference="fit_reference",
+        compared_keys="COMPARED_KEYS",
+        **_QOI_OPTIONAL.get(_qoi, {}),
     )

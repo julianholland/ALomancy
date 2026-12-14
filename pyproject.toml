@@ -24,7 +24,7 @@ classifiers = [
 ]
 requires-python = ">=3.10"
 dependencies = [
-    "ase>=3.22.0",
+    "ase>=3.23.0",
     "numpy>=2.0.0",
     "ezga-lib>=1.2,<1.3",
     "pyyaml>=6.0",
@@ -44,6 +44,9 @@ dependencies = [
     "deduplicate-lib>=0.1.3",
     # Imported directly (report plots); already pulled in by ase.
     "scipy>=1.8",
+    # D3 on top of the model in the external property validation
+    # (general.external_property_validation.dispersion).
+    "torch-dftd>=0.5",
 ]
 
 [project.optional-dependencies]
@@ -235,6 +238,7 @@ module = [
     "mace.*",
     "expyre.*",
     "tqdm.*",
+    "torch_dftd.*",
 ]
 ignore_missing_imports = true
 

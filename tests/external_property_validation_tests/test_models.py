@@ -1,4 +1,4 @@
-"""Unit tests for validation/models.py -- which models the validation
+"""Unit tests for external_property_validation/models.py -- which models the validation
 runs with (best model + committee fits), read from a results/ tree.
 
 The trees are built in tmp_path with empty model files: validation_models
@@ -15,7 +15,12 @@ import pytest
 from ase.build import bulk
 
 from alomancy import registry
-from alomancy.validation.models import ValidationModel, validation_models
+from alomancy.external_property_validation.models import (
+    ValidationModel,
+    validation_models,
+)
+
+from . import _trainers
 
 _TRAINING = {"trainer": "mace"}
 # MaceTrainer's file names for a fit trained under the default name.
@@ -198,7 +203,7 @@ def test_spec_builds_a_working_calculator(tmp_path, monkeypatch):
         registry._REGISTRY.setdefault("mlip_trainer", {}),
         "emt_test",
         {
-            "module": "tests.mlip_train_tests.test_base",
+            "module": _trainers.__name__,
             "entry_points": {"trainer_class": "EMTTrainer"},
         },
     )

@@ -23,9 +23,15 @@ open), so it can't drift from what is read.
 from dataclasses import dataclass, field
 from typing import Any
 
+from alomancy.external_property_validation.config import (
+    CONFIG_KEY as _EXTERNAL_PROPERTY_VALIDATION_KEY,
+)
+from alomancy.external_property_validation.config import (
+    EXTERNAL_PROPERTY_VALIDATION_DEFAULTS,
+    TEST_DEFAULTS,
+)
 from alomancy.registry import registered, resolve
 from alomancy.utils.remove_redundancy import REDUNDANCY_KWARGS_DEFAULTS
-from alomancy.validation.config import TEST_DEFAULTS, VALIDATION_DEFAULT_KWARGS
 
 #: A block whose contents aren't checked.
 OPEN: Any = object()
@@ -84,6 +90,18 @@ def config_schema(
         test_filter=OPEN,
         report_suggestions=OPEN,
     )
+    general_schema[_EXTERNAL_PROPERTY_VALIDATION_KEY] = {
+        **dict.fromkeys(EXTERNAL_PROPERTY_VALIDATION_DEFAULTS),
+        "relaxation": dict.fromkeys(
+            EXTERNAL_PROPERTY_VALIDATION_DEFAULTS["relaxation"]
+        ),
+        "dispersion": dict.fromkeys(
+            EXTERNAL_PROPERTY_VALIDATION_DEFAULTS["dispersion"]
+        ),
+        # {config_type: [test, ...]}: keys are the user's config_types.
+        "recalculate": OPEN,
+        "test": {name: dict.fromkeys(kw) for name, kw in TEST_DEFAULTS.items()},
+    }
     unused[("general",)] = {}
     for name in registered("al_workflow"):
         cls = resolve("al_workflow", name).workflow_class
@@ -177,23 +195,10 @@ def config_schema(
                 f"high_accuracy_evaluation.evaluator is {evaluator_name!r}"
             )
 
-    validation: dict[str, Any] = {
-        **dict.fromkeys(VALIDATION_DEFAULT_KWARGS),
-        "relaxation": dict.fromkeys(VALIDATION_DEFAULT_KWARGS["relaxation"]),
-        "structures": OPEN,
-        "test": {name: dict.fromkeys(kw) for name, kw in TEST_DEFAULTS.items()},
-        "reference": {
-            **dict.fromkeys(VALIDATION_DEFAULT_KWARGS["reference"]),
-            "values": OPEN,
-            "dft_kwargs_override": OPEN,
-        },
-    }
-
     schema = {
         "general": general_schema,
         "initialization": initialization,
         "training": training,
-        "validation": validation,
         "structure_generation": structure_generation,
         "high_accuracy_evaluation": high_accuracy_evaluation,
         "dataset_curation": OPEN,

@@ -767,3 +767,57 @@ class TestCreateInitializationAtomsList:
         assert mock_amorphous.call_count == 1
         assert mock_amorphous.call_args.kwargs["density_range"] == [0.8, 1.2]
         assert mock_amorphous.call_args.kwargs["num_structures"] == 10
+
+
+@pytest.mark.unit
+def test_stretch_frames_carry_their_parents_dft_input_digest(tmp_path):
+    """The link external_property_validation uses to reuse stretch/compress
+    frames in EOS references: equal to the digest the DFT orchestrator
+    stamps on the parent, through the xyz written here and read back."""
+    from ase.build import bulk
+    from ase.io import read
+
+    from alomancy.high_accuracy_evaluation.high_accuracy_calc_interface import (
+        dft_input_digest,
+    )
+    from alomancy.initialize.initialization_structure_list import (
+        create_initialization_atoms_list,
+    )
+
+    parent = bulk("Pd", "fcc", a=3.88)
+    parent.info["config_type"] = "init_MP"
+    patches = [
+        p
+        for p in _all_patches(
+            mp_return=[parent],
+            single_return=[],
+            dimer_return=[],
+            trimer_return=[],
+            amorphous_return=[],
+        )
+        if not p[0].endswith("create_stretch_compress_atoms_list")
+    ]
+    with ExitStack() as stack:
+        _enter_patches(stack, patches)
+        atoms_list = create_initialization_atoms_list(
+            work_dir=str(tmp_path),
+            elements=["Pd"],
+            single_atoms=False,
+            num_of_dimers_per_combo=0,
+            num_of_trimers_per_combo=0,
+            num_of_amorphous_structures=0,
+            num_of_stretch_compress_per_target=3,
+            target_config_types=["init_MP"],
+        )
+    stretched = [
+        a for a in atoms_list if a.info["config_type"] == "init_stretch_compress"
+    ]
+    assert len(stretched) == 3
+    (read_back,) = [
+        a
+        for a in read(tmp_path / "initialization_structures_generated.xyz", ":")
+        if a.info["config_type"] == "init_MP"
+    ]
+    assert {a.info["parent_dft_input_digest"] for a in stretched} == {
+        dft_input_digest(read_back)
+    }
