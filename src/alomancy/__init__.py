@@ -176,16 +176,41 @@ def _run_dir_of(local_stage_dir: Path) -> Path:
     )
 
 
-def _jobs_pinning_long_layout(db: Any) -> tuple[str, ...]:
+def _submitted_under_short_layout(from_dir: Any, short_extra: str | None) -> bool:
+    """Whether the job staged in *from_dir* was submitted under the short
+    remote layout: its job script (job.script.<scheduler>, written by
+    ExPyRe at submission) cds into ".../<short_extra>/<stage dir>". False
+    when that can't be told (no script, unreadable, no *short_extra*), so
+    an unknown job still pins the long layout as before."""
+    if not from_dir or not short_extra:
+        return False
+    stage_dir = Path(from_dir)
+    marker = f"/{short_extra}/{stage_dir.name}"
+    for script in stage_dir.glob("job.script.*"):
+        try:
+            if marker in script.read_text(errors="replace"):
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def _jobs_pinning_long_layout(
+    db: Any, short_extra: str | None = None
+) -> tuple[str, ...]:
     """Ids of the jobs in *db* whose remote directory a resume still needs
-    (_EXPYRE_LIVE_REMOTE_STATUSES): while any exist, the run keeps the
-    remote layout they were submitted under."""
+    (_EXPYRE_LIVE_REMOTE_STATUSES) and which were submitted under ExPyRe's
+    long layout: while any exist, the run keeps that layout. Live jobs
+    already under the short layout (*short_extra*, _run_rundir_extra) don't
+    pin it -- keeping the long layout for them would make the resume poll
+    and submit in a directory they aren't in."""
     if db is None:
         return ()
     return tuple(
         str(job["id"])
         for job in db.jobs()
         if job["status"] in _EXPYRE_LIVE_REMOTE_STATUSES
+        and not _submitted_under_short_layout(job.get("from_dir"), short_extra)
     )
 
 
@@ -238,7 +263,12 @@ def _shorten_expyre_remote_rundirs() -> None:
 
         if expyre_config.local_stage_dir is None:
             return
-        pinned = _jobs_pinning_long_layout(expyre_config.db)
+        short_extra = _run_rundir_extra(
+            _run_dir_of(Path(expyre_config.local_stage_dir)),
+            Path.home(),
+            socket.gethostname(),
+        )
+        pinned = _jobs_pinning_long_layout(expyre_config.db, short_extra)
         if pinned:
             _LONG_RUNDIR_JOB_IDS = pinned
             logger.debug(

@@ -253,7 +253,7 @@ high_accuracy_evaluation:
           num_of_structures: 4                         # random densities in range
   ```
 
-- **training**: Trains the interatomic potential(s) the workflow needs (a committee for `committee_uncertainty`, one model for `random_selection` and `novelty_selection`). `trainer` selects the registered `mlip_trainer` backend: `"mace"` (default) or `"sevennet"`. Backend-specific settings go under `mace_kwargs` / `sevennet_kwargs` (SevenNet's own `model`/`train`/`data` input sections; requires `sevenn` on the training nodes). Complete, tested configs for each workflow and backend are in `examples/configs/`.
+- **training**: Trains the interatomic potential(s) the workflow needs (a committee for `committee_uncertainty`, one model for `random_selection` and `novelty_selection`). `trainer` selects the registered `mlip_trainer` backend: `"mace"` (default) or `"sevennet"`. Backend-specific settings go under `mace_kwargs` / `sevennet_kwargs` (SevenNet's own `model`/`train`/`data` input sections; requires `sevenn` on the training nodes). Complete, tested configs for each workflow and backend are in `examples/configs/`. `engine: "torchsim"` (default `"ase"`) runs the trained model with [torch-sim](https://github.com/TorchSim/torch-sim) instead of ASE: committee predictions, fit evaluation, MLIP relaxation and MD then handle many structures per model call, and all MD runs of a loop go to one GPU job. It works with both trainers, needs Python ≥ 3.12 and the `torchsim` extra (`pip install 'alomancy[torchsim]'`, on the HPC too), and is set with `torchsim_kwargs: {max_atoms_per_batch: 2048}` (atoms per model call; raise it on large GPUs). Results match the ASE engine (MACE exactly, SevenNet to float32 precision); MD trajectories differ in their random numbers, and NPT keeps the cell from shearing (see `docs/architecture/structure_generation.md`).
 
 - **structure_generation**: Generates candidate structures for labeling. `num_of_structures_to_generate` (default 10 × `general.num_of_structures_per_loop`) is the size of the candidate pool; it must be at least `num_of_structures_per_loop` (error) and should be at least twice it (warning). `generator` selects the registered `structure_generator` backend (`"md"`, the default, or `"ezga"` for genetic-algorithm search, configured as in [Exploring with EZGA and HiSE](ezga.md)); uncertainty is measured as force standard deviation across the committee. MD parameters (`steps`, `temperature`, `timestep_fs`, `friction`, `ensemble`, `pressure`) go under `md_kwargs`:
 
@@ -288,7 +288,7 @@ high_accuracy_evaluation:
 
   `ensemble: "nvt"` runs fixed-cell Langevin dynamics (the default). `ensemble: "npt"` runs ASE's `LangevinBAOAB` integrator with a barostat targeting `pressure` (GPa), letting the cell shape and volume fluctuate — useful when candidate structures should sample compressed/expanded states rather than just the seed cell's fixed volume.
 
-- **high_accuracy_evaluation**: Performs high-accuracy DFT evaluation on selected structures. The `evaluator` key selects the registered `dft_evaluator` backend: `"qe"` (Quantum Espresso, default), `"vasp"`, `"aims"` (FHI-aims, see [Using FHI-aims](#using-fhi-aims-as-the-evaluator)) or `"orca"` (molecules only, see [Using ORCA](#using-orca-as-the-evaluator)). Every label records its level of theory. At start-up, ALomancy stops if the database already holds labels from another code, whose energies are on another scale (`general.allow_mixed_level_of_theory: true` turns this into a warning). It warns (`level_of_theory_mismatch`) for labels from the same code at different settings. Submission concurrency (how many jobs run at once) is controlled by `max_num_of_concurrent_jobs` on the HPC profile (`~/.alomancy/hpc_config.yaml`, default 20) — a property of the HPC system/account, not a per-workflow-phase setting; see [Deprecations](deprecations.md) for the removed `max_batch_size` fallback. Settings for the evaluator you didn't select (e.g. `qe_kwargs` while `evaluator: "vasp"`) are reported at start-up and ignored. `max_vdw_volume_ratio` (default 10; `null` turns it off) keeps blown-up cells away from DFT: a periodic structure whose volume is more than that many times its atoms' van der Waals volume is dropped, both from the candidates before selection and from anything else about to go to DFT, with the warning `blown_up_excluded`. Healthy condensed cells sit near 1 and molecular crystals up to about 10; cells far above run DFT out of memory or fail. Isolated atoms, dimers and trimers are exempt, as are the config types listed in `vdw_exempt_config_types` (e.g. `["molecules_in_vacuum"]`): tag structures that are meant to have vacuum, such as molecules in a box, with their own `config_type` and list it there. If genuine low-density crystals are dropped, raise `max_vdw_volume_ratio`.
+- **high_accuracy_evaluation**: Performs high-accuracy DFT evaluation on selected structures. The `evaluator` key selects the registered `dft_evaluator` backend: `"qe"` (Quantum Espresso, default), `"vasp"`, `"aims"` (FHI-aims, see [Using FHI-aims](#using-fhi-aims-as-the-evaluator)) or `"orca"` (molecules only, see [Using ORCA](#using-orca-as-the-evaluator)). Every label records its level of theory. At start-up, ALomancy stops if the database already holds labels from another code, whose energies are on another scale (`general.allow_mixed_level_of_theory: true` turns this into a warning). It warns (`level_of_theory_mismatch`) for labels from the same code at different settings. Submission concurrency (how many jobs run at once) is controlled by `max_num_of_concurrent_jobs` on the HPC profile (`~/.alomancy/hpc_config.yaml`, default 20) — a property of the HPC system/account, not a per-workflow-phase setting; see [Deprecations](deprecations.md) for the removed `max_batch_size` fallback. Settings for the evaluator you didn't select (e.g. `qe_kwargs` while `evaluator: "vasp"`) are reported at start-up and ignored. `max_vdw_volume_ratio` (default 10; `null` turns it off) keeps blown-up cells away from DFT: a periodic structure whose volume is more than that many times its atoms' van der Waals volume is dropped, both from the candidates before selection and from anything else about to go to DFT, with the warning `blown_up_excluded`. Healthy condensed cells sit near 1 and molecular crystals up to about 10; cells far above run DFT out of memory or fail. Isolated atoms, dimers and trimers are exempt, as are the config types listed in `vdw_exempt_config_types` (e.g. `["molecules_in_vacuum"]`): tag structures that are meant to have vacuum, such as molecules in a box, with their own `config_type` and list it there. If genuine low-density crystals are dropped, raise `max_vdw_volume_ratio`. `bundle_small_structures` (off by default) runs small single points one after another in one job instead of one job each: `{max_atoms: 3, max_per_job: 20}` puts up to 20 isolated atoms, dimers and trimers in each job, cutting queue waits at the start of a run. A bundle's walltime is the section's `max_time` (not multiplied by the bundle's size, so set it to cover a whole bundle); a structure that fails in a bundle is submitted again on restart, on its own.
 
 ## Initialization in Full
 
@@ -583,6 +583,94 @@ Notes on the other settings:
 - **HPC profiles**: `raven_cpu` and `raccoon_gpu` are named profiles from `~/.alomancy/hpc_config.yaml`; replace them with your own. Set `max_num_of_concurrent_jobs` in each profile so DFT jobs run in parallel.
 - **Production**: `num_of_al_loops: 1` is for a first test; raise it for a production run.
 
+## Example: Fine-tuning a MACE Foundation Model
+
+Instead of training each committee member from scratch, you can fine-tune a pretrained MACE foundation model on the run's DFT data. A fine-tuned model is usable after the first loop and needs far less data. Set `training.mace_kwargs.foundation_model` to `"small"`, `"medium"`, `"large"` (MACE-MP, downloaded and cached by MACE) or a path to a `.model` file.
+
+**Naive fine-tuning (the default).** With a foundation model and no replay data, ALomancy switches to the settings recommended for a naive fine-tune (Tompa et al., arXiv:2606.12704, 2026). They replace the from-scratch defaults:
+
+| setting | fine-tune | from scratch |
+|---|---|---|
+| `lr` | 1e-3 | 1e-2 |
+| `ema` / `ema_decay` | true / 0.999 | off |
+| `clip_grad` | 1.0 | 10.0 |
+| `weight_decay` | 0 | 5e-7 |
+| `energy_weight` / `forces_weight` | 10 / 10 | 1 / 10 |
+| stage two (SWA) | same weights and `lr` as stage one | 1000 / 100 |
+
+Any of these can be overridden in `mace_kwargs`, and the start-up config summary shows the resolved values. A force-then-energy schedule in stage two can destabilise a fine-tune, so stage two keeps the stage-one weights and learning rate unless you set `swa_energy_weight`, `swa_forces_weight` or `swa_lr` yourself.
+
+**Isolated-atom reference energies.** The fine-tune uses the DFT energies of the isolated atoms as its reference energies, as a from-scratch fit does. Isolated atoms, dimers and trimers are labelled spin-polarised by default (`high_accuracy_evaluation.spin_polarisation: "essential"`); a spin-restricted free atom sits about 1 eV too high, and that offset reaches every structure's energy per atom.
+
+**Multihead (replay) fine-tuning** is opt-in: `multiheads_finetuning: true` (MACE-MP models) or a `pt_train_file` (`"mp"`, `"omat"`, `"matpes_pbe"`, `"matpes_r2scan"` or a replay `.xyz`, required for any other foundation model). MACE then trains a second head on replay data so the model stays close to the foundation's coverage. Its elements come from `general.elements`, and dynamic epochs count the replay structures (breakdown in `resolved_mace_epochs.json`). MACE uses its own multihead learning rate (1e-4) and EMA decay (0.99999). A non-MACE-MP foundation without `pt_train_file` logs `multihead_finetuning_disabled` and fine-tunes a single head.
+
+The configuration below fine-tunes MACE-MP medium for Cu-O with QE labels and a 3-model committee (also `examples/configs/finetune_mace_foundation.yaml`):
+
+```yaml
+general:
+  al_workflow: "committee_uncertainty"
+  elements: ["Cu", "O"]
+  num_of_al_loops: 5
+  num_of_structures_per_loop: 50
+  verbose: 1
+  dataset_kwargs:
+    target_config_types: ["init_MP", "init_rattle"]
+    test_ratio: 0.1
+  committee_uncertainty_kwargs:
+    num_of_models_in_committee: 3
+
+initialization:
+  max_time: "2H"
+  hpc: "my_cpu_hpc"
+  mp_kwargs:
+    max_num_of_atoms: 20
+  rattle_target_structures:
+    enabled: true
+    num_of_rattled_per_target: 5
+
+training:
+  trainer: "mace"
+  max_time: "3H"
+  hpc: "my_gpu_hpc"
+  mace_kwargs:
+    foundation_model: "medium"       # small / medium / large, or a .model path
+    max_num_epochs: "dynamic"
+    batch_size: 8
+    # Naive fine-tuning defaults, shown for clarity; delete or change any.
+    lr: 1.0e-3
+    ema: true
+    ema_decay: 0.999
+    energy_weight: 10
+    forces_weight: 10
+    # Multihead replay instead (keeps the foundation's own head anchored):
+    # multiheads_finetuning: true
+    # pt_train_file: "mp"            # needed for a foundation other than small/medium/large
+
+structure_generation:
+  generator: "md"
+  num_of_structures_to_generate: 500
+  max_time: "10H"
+  hpc: "my_gpu_hpc"
+  md_kwargs:
+    steps: 20000
+    temperature: 800
+    structure_selection_kwargs:
+      num_of_md_starts: 10
+
+high_accuracy_evaluation:
+  evaluator: "qe"
+  spin_polarisation: "essential"     # the default: isolated atoms, dimers, trimers
+  max_time: "30m"
+  max_go_time: "4H"
+  force_ceiling: 100.0
+  hpc: "my_cpu_hpc"
+```
+
+Notes:
+- **Committee diversity**: every member starts from the same foundation weights and differs only by its seed (`general.seed` + fit index) and the data order. If the committee disagrees too little to rank candidates, raise `num_of_models_in_committee` or `lr`.
+- **Level of theory**: MACE-MP was trained on PBE/PBE+U. Fine-tuning to another functional works, but needs more data before the energy scale settles.
+- **Checking a fine-tune**: the MACE log in each `fit_<i>/` prints `Using foundation model ... as initial checkpoint`, the learning rate and the loss weights. The loss in the first epoch shows how far the foundation starts from your labels.
+
 ## Using VASP as the DFT Backend
 
 To switch from Quantum Espresso to VASP, set `evaluator: "vasp"` in the `high_accuracy_evaluation` block and replace the QE-specific HPC keys:
@@ -773,6 +861,13 @@ general:
 Excluded structures are flagged (`is_quality_filtered`, with the reason in `quality_filter_reasons`) and left out of `train_set.xyz`/`test_set.xyz`, training and test metrics. The flags are recomputed every loop, so loosening or removing a filter brings them back.
 
 Separately, `high_accuracy_evaluation.force_ceiling` (default `100.0` eV/Å) controls how far AL-generated structures are relaxed before their DFT labels are kept: each is relaxed until its largest force is at most the ceiling. `null` means a single-point calculation with no relaxation. Initialization structures are not affected.
+
+`high_accuracy_evaluation.spin_polarisation` decides which structures are computed spin-polarised, for every evaluator:
+- `essential` (default): isolated atoms, dimers and trimers. Their energies set the isolated-atom reference (E0) that every structure's energy is measured from, and a free atom is usually open-shell (carbon is a triplet), so a spin-restricted atom is about 1 eV too high.
+- `all`: every structure.
+- `none`: no structure.
+
+The isolated atom's moment is fixed to its ground state; dimers and trimers start magnetic and relax. Don't set the codes' own spin keywords (QE `nspin`, VASP `ISPIN`, FHI-aims `spin`, ...): this setting owns them.
 
 ## External Property Validation
 

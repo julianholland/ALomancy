@@ -135,6 +135,8 @@ def config_schema(
         "quality_gate": OPEN,
         "device": None,
         "default_dtype": None,
+        "engine": None,
+        "torchsim_kwargs": {"max_atoms_per_batch": None, "dtype": None},
     }
     unused[("training",)] = {}
     for name in registered("mlip_trainer"):
@@ -183,6 +185,9 @@ def config_schema(
         "max_num_of_relax_steps": None,
         "max_vdw_volume_ratio": None,
         "vdw_exempt_config_types": None,
+        "spin_polarisation": None,
+        # Validated by bundles.resolve_bundle_settings (unknown keys raise).
+        "bundle_small_structures": OPEN,
     }
     unused[("high_accuracy_evaluation",)] = {}
     for name in registered("dft_evaluator"):

@@ -232,6 +232,7 @@ from alomancy.external_property_validation.structures import (
     reference_records,
     validation_structures,
 )
+from alomancy.high_accuracy_evaluation.bundles import resolve_bundle_settings
 from alomancy.high_accuracy_evaluation.high_accuracy_calc_interface import (
     dft_input_digest,
     evaluation_done,
@@ -261,6 +262,7 @@ from alomancy.mlip.evaluation import (
     rank_committee,
 )
 from alomancy.mlip.predict import predict_with_model
+from alomancy.mlip.torchsim_engine import validate_engine
 from alomancy.registry import registered, resolve
 from alomancy.remote_submission import progress
 from alomancy.remote_submission.executor import acquire_local_expyre_lock, submit_n
@@ -895,6 +897,12 @@ def _resolve_effective_phase_dict(
         effective[kwargs_key] = entry.resolve_effective_kwargs(
             effective.get(kwargs_key, {})
         )
+        from alomancy.high_accuracy_evaluation.spin import (
+            SPIN_POLARISATION_KEY,
+            resolve_spin_polarisation,
+        )
+
+        effective[SPIN_POLARISATION_KEY] = resolve_spin_polarisation(effective)
     return effective
 
 
@@ -1347,6 +1355,10 @@ class ActiveLearningWorkflow(ABC):
         self.vdw_exempt_config_types = resolve_vdw_exempt_config_types(
             jobs_dict.get("high_accuracy_evaluation")
         )
+        # Checked now, not when the first bundle is submitted.
+        self.dft_bundle_settings = resolve_bundle_settings(
+            jobs_dict.get("high_accuracy_evaluation")
+        )
         self.mlip_relaxation = resolve_mlip_relaxation(
             (jobs_dict.get("structure_generation") or {}).get("mlip_relaxation")
         )
@@ -1375,6 +1387,11 @@ class ActiveLearningWorkflow(ABC):
                     },
                 },
             )
+        # training.engine: torchsim must be importable and supported by the
+        # trainer now, not when the first prediction job runs.
+        training_config = jobs_dict.get("training")
+        if isinstance(training_config, dict):
+            validate_engine(training_config, training_config.get("trainer", "mace"))
         self._validate_generator_kwargs(jobs_dict.get("structure_generation"))
         self._validate_evaluator_kwargs(jobs_dict.get(_HIGH_ACCURACY_EVALUATION_NAME))
         self._validate_initialiser_kwargs(jobs_dict.get(_INITIALIZATION_NAME))

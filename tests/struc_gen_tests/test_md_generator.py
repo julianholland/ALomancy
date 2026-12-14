@@ -787,3 +787,59 @@ def test_md_registers_its_construction_time_check():
     from alomancy.structure_generation.md.md_wfl import validate_kwargs
 
     assert resolve("structure_generator", "md").validate_kwargs is validate_kwargs
+
+
+@pytest.mark.unit
+def test_torchsim_engine_runs_every_seed_in_one_job(tmp_path, monkeypatch):
+    """training.engine: torchsim: one job (run_md_batched_with_spec) for all
+    seeds, each still with its own md_output_<i>, read back as usual."""
+    from alomancy.structure_generation.md.torchsim_md import run_md_batched_with_spec
+
+    monkeypatch.chdir(tmp_path)
+    spec = CalculatorSpec(
+        trainer="mace", trainer_config={"engine": "torchsim"}, model_path="m.model"
+    )
+
+    def fake_submit_n(function, job_configs, remote_info, **kwargs):
+        (config,) = job_configs
+        kwargs = config["function_kwargs"]
+        assert config["output_files"] == kwargs["out_dirs"]
+        for out_dir in kwargs["out_dirs"]:
+            Path(out_dir).mkdir(parents=True)
+            write(str(Path(out_dir) / "md.xyz"), _seed_atoms(2), format="extxyz")
+        return [None]
+
+    with (
+        patch(f"{_MODULE}.submit_n", side_effect=fake_submit_n) as mock_submit_n,
+        patch(f"{_MODULE}.get_remote_info"),
+    ):
+        result = generate(
+            seed_atoms=_seed_atoms(10),
+            calculator_spec=spec,
+            config={
+                "md_kwargs": {
+                    "steps": 50,
+                    "structure_selection_kwargs": {"num_of_md_starts": 3},
+                }
+            },
+            base_name="al_loop_0",
+            name="md",
+            hpc={"hpc_name": "test"},
+            max_time="1H",
+        )
+
+    assert mock_submit_n.call_count == 1
+    assert mock_submit_n.call_args.args[0] is run_md_batched_with_spec
+    (config,) = mock_submit_n.call_args.args[1]
+    kwargs = config["function_kwargs"]
+    assert kwargs["out_dirs"] == [
+        str(Path("results/al_loop_0/structure_generation") / f"md_output_{i}")
+        for i in range(3)
+    ]
+    assert len(kwargs["initial_structures"]) == 3
+    assert kwargs["calculator_spec"] is spec
+    assert kwargs["steps"] == 50
+    assert kwargs["structure_generation_job_dict"]["name"] == "md"
+    # Per-run items, so the loop report can resolve each run's warnings.
+    assert config["items"] == ["md_run_0", "md_run_1", "md_run_2"]
+    assert len(result) == 3  # 3 runs x 2 frames, minus each run's seed frame

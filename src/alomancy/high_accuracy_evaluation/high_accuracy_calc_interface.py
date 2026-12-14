@@ -36,13 +36,18 @@ import hashlib
 import logging
 from datetime import datetime
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import numpy as np
 from ase import Atoms
 from ase.io import read, write
 
 from alomancy.configs.remote_info import get_remote_info
+from alomancy.high_accuracy_evaluation.bundles import (
+    plan_bundles,
+    resolve_bundle_settings,
+    run_sp_bundle,
+)
 from alomancy.high_accuracy_evaluation.level_of_theory import (
     LevelOfTheory,
     stamp_level_of_theory,
@@ -388,10 +393,33 @@ def high_accuracy_evaluation(
         current_batches,
     )
 
+    bundle_settings = resolve_bundle_settings(config)
+    bundles = (
+        plan_bundles(structures, bundle_settings, allow_relaxation=allow_relaxation)
+        if bundle_settings is not None and structures
+        else []
+    )
+    bundle_kwargs: dict[str, Any] = {}
+    if bundles:
+        bundle_kwargs = {
+            "bundles": bundles,
+            "bundle_function": run_sp_bundle,
+            # Bundles hold single points only: the section's max_time, never
+            # max_go_time (whatever the rest of the batch gets).
+            "bundle_resources": get_remote_info(
+                worker_config, input_files=[]
+            ).resources,
+        }
+    bundled = {i for b in bundles for i in b}
+
     if structures:
-        if allow_relaxation:
-            needs_go = any(
-                atom.info.get("needs_relaxation") is True for atom in structures
+        if allow_relaxation or bundles:
+            # Only the unbundled jobs decide the GO walltime: a bundle holds
+            # single points only and has its own (bundle_resources).
+            needs_go = allow_relaxation and any(
+                atom.info.get("needs_relaxation") is True
+                for i, atom in enumerate(structures)
+                if i not in bundled
             )
             submit_config = worker_config
             if needs_go:
@@ -402,7 +430,9 @@ def high_accuracy_evaluation(
                 submit_config["max_time"] = go_max_time
 
             per_structure_function = [
-                run_go if atom.info.get("needs_relaxation") is True else run_sp
+                run_go
+                if allow_relaxation and atom.info.get("needs_relaxation") is True
+                else run_sp
                 for atom in structures
             ]
             n_go = sum(fn is run_go for fn in per_structure_function)
@@ -420,6 +450,7 @@ def high_accuracy_evaluation(
                 batch=current_batches,
                 function_kwargs=function_kwargs,
                 max_output_dir_len=entry.max_output_dir_len,
+                **bundle_kwargs,
             )
         else:
             logger.info(

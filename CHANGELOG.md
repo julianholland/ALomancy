@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Bundled small DFT single points** (`high_accuracy_evaluation.bundle_small_structures`, off by default). Single points of at most `max_atoms` atoms (default 3: isolated atoms, dimers, trimers) run one after another, up to `max_per_job` (default 20) per job, instead of one whole-node job each. Initialisation with 4 elements goes from 204 jobs to 11. Each structure keeps its own output directory, so restarts and salvage work per structure; one that fails is submitted again on restart. A bundle's walltime is the section's `max_time`. Remote reinstall needed.
+- **torch-sim engine** (`training.engine: "torchsim"`, default `"ase"`; extra `alomancy[torchsim]`, Python ≥ 3.12). Committee predictions, fit evaluation, MLIP relaxation and MD run the model on many structures per call, and all of a loop's MD runs share one GPU job instead of one job each. MACE and SevenNet both work; results match the ASE engine (MACE to 1e-10, SevenNet to float32 precision; relaxations reach the same minima). One structure or run that fails is retried alone and never costs the others. NPT uses torch-sim's anisotropic Langevin barostat, whose cell doesn't shear. Remote reinstall needed.
+  - SevenNet runs through ALomancy's own adapter for sevenn 0.10: sevenn's torch-sim support needs sevenn ≥ 0.12.1 and e3nn ≥ 0.5, on which MACE neither loads its saved models nor trains (tested with e3nn 0.5.9 and 0.6.0), so the pins stay.
 - **External property validation** (`general.external_property_validation`, off by default). It computes quantities of interest with the trained model on DB structures of the listed `config_types` and compares them with reference values stored on those structures (`atoms.info["qoi_<test>"]`). This is separate from the energy and force errors on the test set.
   - Tests: `eos` (V0, B0, B') and `elastic_constants` (the full C, Voigt/Reuss/Hill moduli, and the eigenvalues of C, which don't depend on cell orientation).
   - Runs at the end of the final training, or after every loop (`running_for: every_loop`). The best model is used, and with `committee_uncertainty` every fit of its loop too, giving a mean and std.
@@ -19,12 +22,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Any `qoi_<test>` key on an imported structure is also used.
   - `dispersion: {config_types: [...]}` also reports the model with D3 added (torch-dftd), compared with references whose level of theory includes dispersion.
   - Builds on the validation package of #104, which is renamed to `external_property_validation` and moved from a top-level `validation:` section into `general`.
-
 - Stretch/compress frames from initialization carry `parent_dft_input_digest`, linking them to the structure they were generated from.
 
 ### Changed
 - Requires `ase>=3.23` (`ase.filters`).
 - New dependency: `torch-dftd>=0.5`. Local only, so no HPC reinstall is needed.
+- Requires `deduplicate-lib>=1.1`. Its tolerance search now takes the distance matrix to search as an argument; novelty selection passes its own, so its picks are unchanged. With 1.1 and the old ALomancy, novelty selection failed with a `TypeError`.
+
+## [1.4.0] - 2026-12-01
+
+### Added
+- **Fine-tuning example**: `examples/configs/finetune_mace_foundation.yaml` and "Example: Fine-tuning a MACE Foundation Model" in `docs/examples.md` (naive and multihead fine-tuning, the defaults, and how to check a fine-tune).
+
+### Changed
+- **Isolated atoms, dimers and trimers are labelled spin-polarised by default** (`high_accuracy_evaluation.spin_polarisation`: `essential` default, `all`, `none`; every evaluator). A free atom is open-shell, so a spin-restricted isolated atom sat about 1 eV too high, and through the E0s that offset reached every structure's energy per atom: one MACE fine-tune started 1.1 eV/atom off. Remote reinstall needed.
+  - The isolated atom's moment is fixed to its Hund's-rule ground state (QE `tot_magnetization`, VASP `NUPDOWN`, FHI-aims `fixed_spin_moment`, ORCA multiplicity as before). Dimers and trimers start magnetic and relax freely. Other structures are unchanged under `essential`.
+  - The codes' own spin keywords (QE `nspin`/`starting_magnetization`/`tot_magnetization`, VASP `ispin`/`magmom`/`nupdown`, FHI-aims `spin`/`default_initial_moment`/`fixed_spin_moment`) now raise; FHI-aims no longer has a `spin none` default.
+  - The level of theory records the mode. A database labelled before this (`spin_treatment` restricted) gets a `level_of_theory_mismatch` warning when imported: re-label its isolated atoms, dimers and trimers before training on it.
+- **Naive fine-tuning defaults for a MACE foundation model** (`mace_kwargs.foundation_model`), following Tompa et al., "Fine-tuning MLIP foundation models: strategies for accuracy and transferability", arXiv:2606.12704 (2026). Remote reinstall needed; from-scratch training is unchanged.
+  - `lr` 1e-3, EMA (decay 0.999), `clip_grad` 1.0, `weight_decay` 0, energy and forces weights 10, single head (`multiheads_finetuning: false`). Before, a fine-tune ran with MACE's from-scratch `lr` 0.01, no EMA, and stage-two weights of 1000/100.
+  - Stage two keeps the stage-one loss weights and learning rate, since the study found a force-then-energy schedule can destabilise fine-tuning.
+  - Every value can still be overridden in `mace_kwargs`. Multihead replay is opt-in: `multiheads_finetuning: true` or a `pt_train_file`. A `small`/`medium`/`large` foundation model no longer downloads the MPtrj replay set by default.
+- **MACE multihead (replay) fine-tuning** gets its elements and epochs from the run. Remote reinstall needed.
+  - `mace_kwargs.atomic_numbers` defaults to `general.elements`, so `filter_type_pt` works without repeating the elements.
+  - Dynamic `max_num_epochs` counts the replay structures MACE adds to every epoch, and its extra copies of a small fine-tuning set. `resolved_mace_epochs.json` records the breakdown.
+  - A foundation model other than MACE's `small`/`medium`/`large` without `pt_train_file` logs `multihead_finetuning_disabled`: MACE then fine-tunes a single head on this data alone, without saying so in its own log beyond one line.
+
+### Fixed
+- **EZGA databases copied back from a remote job could be corrupt or incomplete** (#99). ExPyRe's mid-run sync copied SQLite's `-wal` file, and the final sync (no `--delete`) left it next to the finished database after the job had merged and removed its own. SQLite replayed it: "database disk image is malformed", or silently fewer structures (one run read 406 of 484 offspring).
+  - `run_ezga` now finishes each database as one self-contained file (WAL merged, rollback journal mode). Remote reinstall needed.
+  - Reading a finished database deletes a leftover `-wal`/`-shm` (warning `stale_sqlite_sidecars_removed`). A database from a remote without the fix that has a stale `-wal` stops with `StaleWalError`, explaining that the database file without it may be intact, instead of being read.
+- **A resumed run could poll and submit in the wrong remote directory.** Live jobs already submitted under the short remote layout no longer force a resume back onto ExPyRe's long layout. Only live jobs whose job script shows the long layout pin it; a job whose script is missing counts as long.
 
 ## [1.3.0] - 2026-11-10
 

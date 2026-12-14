@@ -15,6 +15,13 @@ Calculator-agnostic; resolves the backend's `sp`/`go` workers through `registry.
 
 **GO and SP share one batch**: one `ase_remote_submitter` call per batch dir `batch_N` (`N` = number of existing `batch_*` dirs, so a restart never collides with a partial earlier run). `per_structure_function` picks `run_go` or `run_sp` from each structure's `needs_relaxation`; job names carry a `go_`/`sp_` prefix. If any structure needs relaxation, the shared walltime comes from `max_go_time` instead of `max_time` (an SP job finishing early under a long walltime is harmless; a GO job under an SP walltime is not).
 
+**Small single points can be bundled** (`high_accuracy_evaluation.bundle_small_structures`, off by default; `bundles.py`). `plan_bundles` groups the pending single points (no relaxation, or `allow_relaxation` false) of at most `max_atoms` (default 3) atoms, in order, up to `max_per_job` (default 20) per job; a lone leftover stays a single job. Each bundle is one job running the module-level `run_sp_bundle`, which calls the evaluator's `run_sp_*` on each structure in turn, each with the whole node as before (no srun or memory changes). Why: initialisation's isolated atoms, dimers and trimers (n + 10·n(n+1)/2 + 5·C(n+2,3): 204 for 4 elements) each took a whole-node job, about ten queue rounds behind a concurrency cap of 20. Why sequential rather than several codes side by side on one node: `_build_srun_command` assumes one step owns the node (`--mem=0`), and in QE/VASP an isolated atom's cost and memory follow its ≥ 15 Å box, not its atom count.
+- Every structure keeps its own `ase_output_<i>` (its index in the batch), registered as its job's `output_files` (`common_output_pattern` is off when a batch has bundles, since job positions no longer match structure indices). Digest restart and `_salvage_partial_output` therefore work per structure: a bundle killed by its walltime keeps the structures it finished, and only the rest are submitted again.
+- A structure that raises inside a bundle writes its traceback to `ase_output_<i>/bundle_error.txt` and the bundle goes on; the job fails only when every structure in it failed.
+- Walltime: the section's `max_time`, not scaled by the bundle's size (set `max_time` to cover a whole bundle; a bundle cut off at its walltime keeps what it finished, and the rest are resubmitted). It is passed as the job's own `resources` (`RemoteJobExecutor.submit_job(resources=...)`, `remote_submission.md`), so bundles never take `max_go_time`, and they no longer count toward the "any GO in the batch" walltime rule.
+- A bundle job carries each structure's own report item (`structure_<job_id>`) as `items`, so the loop report resolves per-structure warnings as for single jobs.
+- `run_sp_bundle` is remote code: changing it needs `alomancy upgrade-hpc`.
+
 **A restart matches results to structures by digest, not position.** Before submission each structure gets `atoms.info["dft_input_digest"]` (`dft_input_digest`: sha256 of the numbers, `pbc`, and the positions and cell formatted `%.8f`, as extxyz writes them, so the digest of a structure held in memory equals that of the same structure read back from file; `dataset_curation.geometry_digest` rounds floats and changes for most structures after one round trip). The workers keep `atoms.info`, so every `<name>.xyz` names its input. `_still_to_evaluate` submits only the structures with no result: jobs finish in any order, and the old rule (`structures[len(found):]`) resubmitted finished structures and skipped unfinished ones whenever a middle job was still running when the run stopped. Results matching no current structure (filter or DFT settings edited between restarts, which isn't supported) are kept, with warning `dft_inputs_changed`. Results without a digest (written before this) fall back to the positional rule.
 
 Results are collected from `results/<base>/high_accuracy_evaluation/batch_*/`. The section name is fixed to `high_accuracy_evaluation`, so the submit path and the collection glob always agree (a user-set name that differed used to make the glob find nothing and mark the phase done with zero structures).
@@ -46,7 +53,7 @@ Results are collected from `results/<base>/high_accuracy_evaluation/batch_*/`. T
 ## FHI-aims (`dft/run_aims.py`)
 
 All-electron, numeric atom-centred basis: no pseudopotentials. Settings in `aims_kwargs`, merged over `AIMS_KWARGS_DEFAULTS`:
-- defaults: `species_defaults: intermediate`, `xc pbe`, `relativistic atomic_zora scalar`, `spin none`, `occupation_type gaussian 0.01`, `sc_accuracy_rho 1e-6`, `sc_accuracy_eev 1e-3`, `sc_accuracy_etot 1e-6`, `sc_iter_limit 500`;
+- defaults: `species_defaults: intermediate`, `xc pbe`, `relativistic atomic_zora scalar`, `occupation_type gaussian 0.01`, `sc_accuracy_rho 1e-6`, `sc_accuracy_eev 1e-3`, `sc_accuracy_etot 1e-6`, `sc_iter_limit 500`;
 - any other key is a `control.in` keyword passed through to ASE.
 
 Runs remotely: changes need a reinstall.
@@ -79,6 +86,31 @@ A molecular code: no periodic boundary conditions (the orchestrator's `check_per
 - **Charge and multiplicity per structure** (`structure_charge_and_multiplicity`). Charge: `atoms.info["charge"]`, else `orca_kwargs.charge`. Multiplicity: `atoms.info["spin_multiplicity"]`; else, for a neutral single atom, its ground state (`ase.data.ground_state_magnetic_moments` + 1: H 2, O 3, N 4); else the lowest the electron count allows. An impossible combination raises. ORCA's default `mult=1` would abort on every odd-electron atom.
 - **Method classes** (`classify_orca_method`, from the keywords): `semi_empirical` (xTB), `mean_field` (HF, DFT, `-3c` composites), `correlated` (MP2/CC families with `RI-`/`DLPNO-`/`SCS-`/`F12` affixes, and double hybrids, which cost about as much as MP2), `multireference` (CASSCF, NEVPT2, MRCI; also from a `%casscf`/`%mrci` block). The atom cap applies to the last two. `validate_kwargs` warns `orca_method_unrecognised` when no method keyword is known (no cap applied), and `numerical_gradients` for CC and multireference methods, whose forces may need finite differences (about 6N energies per structure; check the manual for the ORCA version in use).
 - `run_go_orca` uses the shared ASE-BFGS `_run_go`, like QE/VASP.
+
+## Spin polarisation (`spin.py`)
+
+`high_accuracy_evaluation.spin_polarisation`, one setting for every evaluator (schema key; `validate_kwargs` of each evaluator checks it):
+
+| mode | which structures | default |
+|---|---|---|
+| `essential` | `IsolatedAtom`, `init_dimer`, `init_trimer` spin-polarised; every other structure as before (spin-polarised only when it carries initial moments, e.g. a magnetic MP cell) | yes |
+| `all` | every structure | |
+| `none` | none (initial moments cleared) | |
+
+Why: a free atom is open-shell (C is a triplet). A spin-restricted isolated atom sits about 1 eV above its ground state, and through the E0s that error shifts every structure's energy per atom. viper_omat (QE, `nspin: 1` atoms) started a MACE fine-tune 1.1 eV/atom off for all bulk-like structures, with a spread of 30–60 meV. Dimers and trimers dissociate towards the atom and need the same treatment to reach 2 × E0 and 3 × E0. MACE's fine-tuning guidance (Tompa et al. 2026, arXiv:2606.12704) asks for spin-polarised isolated-atom E0s.
+
+Per structure (`spin_polarised`, `hund_moment`, `starting_moments`): an isolated atom's moment is fixed to its Hund's-rule ground state (`ase.data.ground_state_magnetic_moments`); dimers and trimers start ferromagnetic (the structure's own initial moments if it has any) and relax freely.
+
+| code | spin on | isolated atom | spin off | owned keys (raise) |
+|---|---|---|---|---|
+| QE (`run_qe.apply_spin_polarisation`) | `nspin=2`, initial moments → `starting_magnetization` 0.5 per open-shell atom | `tot_magnetization` | moments cleared, `nspin=1` | `qe_kwargs.system` `nspin`, `starting_magnetization(i)`, `tot_magnetization` |
+| VASP (`run_vasp.apply_spin_polarisation`) | `ISPIN=2`, `MAGMOM` from initial moments (μB) | `NUPDOWN` | `ISPIN=1` | `ispin`, `magmom`, `nupdown` |
+| FHI-aims (`run_aims.apply_spin_polarisation`) | `spin collinear`, per-atom `initial_moment` | `fixed_spin_moment` | `spin none` | `spin`, `default_initial_moment`, `fixed_spin_moment` |
+| ORCA (`structure_charge_and_multiplicity`) | Hund's-rule multiplicity for single atoms, lowest otherwise (`essential` = `all`: ORCA's spin is the multiplicity) | — | lowest multiplicity for atoms too | — |
+
+QE detail: ASE's writer turns on `nspin=2` for any structure with non-zero initial moments, and then writes every species' `starting_magnetization` from those moments, overwriting the input data. So spin can't be switched on through `qe_kwargs` alone: with zero moments the atom stays non-magnetic. `apply_spin_polarisation` therefore works through the moments. QE reads `starting_magnetization` as a fraction of valence charge in [−1, 1], not in Bohr magnetons, hence 0.5.
+
+`LevelOfTheory.spin_treatment` records the mode, and it's an identity field: labels made under different modes don't share an id. A run importing a database labelled before this setting existed gets a `level_of_theory_mismatch` warning naming `spin_treatment`; re-label its isolated atoms, dimers and trimers.
 
 ## k-points (`utils/dft_utils.py`)
 
@@ -126,7 +158,7 @@ Where each code's settings go (QE, VASP, ORCA, FHI-aims implemented; the other c
 | `core_treatment` | from the PP file names (paw/ultrasoft/norm_conserving) | paw | all_electron; ecp with def2 (Z > 36) | all_electron | from the pspots (usually ultrasoft, on the fly) | from `pseudo_potential` (GTH: norm_conserving) | all_electron / ecp | in_parametrisation |
 | `pseudopotentials` | `pseudo_dict` | `pp` set + `pseudo_dict` (`setups`) | `{"Z>36": "def2-ECP"}` with def2 | None | pspot names | `pseudo_potential` | ECP names | None |
 | `relativity` | in_pseudopotential, spin_orbit (`lspinorb`) | in_pseudopotential, spin_orbit (`LSORBIT`) | `ZORA`/`DKH`/`X2C`, else none | `relativistic` (`atomic_zora scalar` → atomic_ZORA, `zora scalar` → scalar_ZORA) | in_pseudopotential, `spin_orbit_coupling` | in_pseudopotential | `DKH`/`X2C` | none |
-| `spin_treatment` | `nspin`, `noncolin` | `ISPIN`, `LNONCOLLINEAR` | per_structure (by multiplicity), or `UKS`/`RKS`/`ROKS` | `spin` (none → restricted) | `spin_polarized` | `uks` | from route / multiplicity | `SpinPolarisation` |
+| `spin_treatment` | `spin_polarisation` (none → restricted, all → collinear, essential → essential), `noncolin` | `spin_polarisation` as QE, `LNONCOLLINEAR` | per_structure (by multiplicity; `per_structure_lowest_multiplicity` under `spin_polarisation: none`), or `UKS`/`RKS`/`ROKS` | `spin_polarisation` as QE | `spin_polarized` | `uks` | from route / multiplicity | `SpinPolarisation` |
 | `solvation` | none | VASPsol (`LSOL`) | `CPCM(...)`/`SMD(...)` | MPE (`solvent mpe`) | none | SCCS | `SCRF` | none |
 | `approximations` | [] | [] | RI/COSX keywords, aux bases, PNO thresholds, unknown keywords | — | — | `&QS` method | density fitting | — |
 | *precision* `k_spacing`, `smearing`, `scf_threshold`, `numerical_settings` | `KSPACING`, `degauss`/`smearing`, `conv_thr` | `KSPACING`, `SIGMA`/`ISMEAR`, `EDIFF`, `PREC`/`LREAL` | —, —, `TightSCF`…, grid | `k_spacing` (per-structure `k_grid`), `occupation_type`/`smearing`, `sc_accuracy_rho` | `kpoints_mp_spacing`, `smearing_width`, `elec_energy_tol` | `&KPOINTS`, `&SMEAR`, `EPS_SCF` | —, —, `SCF=Tight`, `Int=` grid | `KPointsAndWeights`, `Filling`, `SCCTolerance` |

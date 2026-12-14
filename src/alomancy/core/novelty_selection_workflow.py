@@ -17,8 +17,6 @@ database structure is ever selected.
 No settings of its own (no ``general.novelty_selection_kwargs``).
 """
 
-import contextlib
-import io
 import logging
 import warnings
 from pathlib import Path
@@ -70,7 +68,7 @@ class _CandidateDistanceMatrix(DistanceMatrix):
     (``first_candidate`` onwards), so deduplicate_lib's binary search
     targets the number of novel candidates rather than all unique rows.
 
-    Every reference row counts as kept. DistanceMatrix's own rule (>= 0.1.3)
+    Every reference row counts as kept. DistanceMatrix's own rule
     only lets kept rows block later ones, so a database row close to another
     database row would stop blocking candidates near it."""
 
@@ -90,6 +88,17 @@ class _CandidateDistanceMatrix(DistanceMatrix):
             unique[i] = not np.any(distances[i, :i][unique[:i]] < self.tolerance)
         self.unique_vector_indices = unique
         return int(unique[self.first_candidate :].sum())
+
+
+class _ListHandler(logging.Handler):
+    """Collects the messages of deduplicate_lib's search."""
+
+    def __init__(self) -> None:
+        super().__init__(logging.DEBUG)
+        self.messages: list[str] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.messages.append(record.getMessage())
 
 
 def select_novel_indices(
@@ -114,23 +123,29 @@ def select_novel_indices(
     first = len(reference)
     dataset = np.vstack([reference, candidates]) if first else candidates
     dda = _CandidateDistanceMatrix(dataset, first_candidate=first)
-    search = PerturbedDatasetReclustering(
-        duplicate_detection_algorithm_object=dda,
-        tolerance_dataset_array=dataset,
-        perturbations_per_vector=1,
-    )
-    # deduplicate_lib prints every search step and warns when no tolerance
-    # hits the target exactly; route both through logging.
-    steps = io.StringIO()
-    with (
-        warnings.catch_warnings(record=True) as caught,
-        contextlib.redirect_stdout(steps),
-    ):
-        warnings.simplefilter("always")
-        tolerance = search.binary_search_tolerance(
-            target_unique_vectors=n, find_largest_tolerance_for_target=True
-        )
-    logger.debug("Novelty tolerance search:\n%s", steps.getvalue().rstrip())
+    # Only the binary search is used. calculate_tolerance would tune on a
+    # perturbed sample in a tuning_copy, which can neither rebuild
+    # _CandidateDistanceMatrix nor answer "at most n novel candidates".
+    # The search reads tuning_array only for its upper bound.
+    search = PerturbedDatasetReclustering(dda, perturbations_per_vector=1)
+    search.tuning_array = dataset
+    # deduplicate_lib logs every search step at INFO and warns when no
+    # tolerance hits the target exactly; both go to this module's log.
+    steps = _ListHandler()
+    dedup_logger = logging.getLogger("deduplicate_lib")
+    propagate = dedup_logger.propagate
+    dedup_logger.addHandler(steps)
+    dedup_logger.propagate = False
+    try:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            tolerance = search.binary_search_tolerance(
+                dda, n, find_largest_tolerance_for_target=True
+            )
+    finally:
+        dedup_logger.removeHandler(steps)
+        dedup_logger.propagate = propagate
+    logger.debug("Novelty tolerance search:\n%s", "\n".join(steps.messages))
     for w in caught:
         logger.warning(
             "Novelty tolerance search: %s",

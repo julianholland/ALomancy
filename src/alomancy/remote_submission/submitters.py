@@ -108,6 +108,9 @@ def ase_remote_submitter(
     function_kwargs: dict[str, Any] | None = None,
     *,
     max_output_dir_len: int | None,
+    bundles: list[list[int]] | None = None,
+    bundle_function: Callable | None = None,
+    bundle_resources: Any = None,
 ) -> None:
     """Submit one job per structure in input_atoms_list to a shared
     RemoteJobExecutor pool (bounded by remote_info.max_num_of_concurrent_jobs).
@@ -121,6 +124,14 @@ def ase_remote_submitter(
     remote run directory is checked against max_output_dir_len (the
     evaluator's registry entry point; None checks nothing) before anything
     is submitted.
+
+    bundles (high_accuracy_evaluation/bundles.py): groups of indices into
+    input_atoms_list run one after another in one job each, by
+    *bundle_function* (run_sp_bundle) with that structure's own
+    per_structure_function / function as its single-point worker, and
+    with *bundle_resources* (expyre Resources) as the job's resources. Every
+    structure, bundled or not, keeps the output directory
+    ``ase_output_<its index>``, registered as its job's output.
     """
     if per_structure_function is not None and len(per_structure_function) != len(
         input_atoms_list
@@ -129,16 +140,43 @@ def ase_remote_submitter(
             "per_structure_function must be the same length as input_atoms_list "
             f"({len(per_structure_function)} != {len(input_atoms_list)})"
         )
+    bundles = [list(b) for b in bundles or [] if b]
+    if bundles and (bundle_function is None or bundle_resources is None):
+        raise ValueError("bundles need bundle_function and bundle_resources.")
+    bundled = {i for b in bundles for i in b}
+    if len(bundled) != sum(len(b) for b in bundles) or not bundled <= set(
+        range(len(input_atoms_list))
+    ):
+        raise ValueError(f"bundles must be disjoint structure indices: {bundles}")
 
     ase_dir = Path("results", base_name, "high_accuracy_evaluation", f"batch_{batch}")
     remote_rundir = expyre_remote_rundir(remote_info.sys_name)
 
-    job_configs = []
-    for i, atoms in enumerate(input_atoms_list):
-        job_function = (
+    def out_dir_of(i: int) -> str:
+        return str(Path(f"{ase_dir}/{ASE_OUTPUT_PREFIX}_{i}"))
+
+    def function_of(i: int) -> Callable | None:
+        return (
             per_structure_function[i] if per_structure_function is not None else None
         ) or function
-        out_dir = str(Path(f"{ase_dir}/{ASE_OUTPUT_PREFIX}_{i}"))
+
+    def check_path(job_name: str, out_dir: str) -> None:
+        # Checked for every job before any is submitted, so a run whose
+        # paths are too long fails here rather than in the queue.
+        if remote_rundir is not None:
+            check_remote_path_length(
+                projected_remote_output_dir(remote_rundir, job_name, out_dir),
+                limit=max_output_dir_len,
+                remote_rundir=remote_rundir,
+                context=f"DFT job {job_name}",
+            )
+
+    job_configs = []
+    for i, atoms in enumerate(input_atoms_list):
+        if i in bundled:
+            continue
+        job_function = function_of(i)
+        out_dir = out_dir_of(i)
         job_config: dict[str, Any] = {
             "function_kwargs": {
                 "input_structure": atoms,
@@ -153,18 +191,56 @@ def ase_remote_submitter(
             job_config["function"] = job_function
         if job_function is not None:
             job_config["job_name"] = dft_job_name(job_function, i)
-            # Checked for every job before any is submitted, so a run whose
-            # paths are too long fails here rather than in the queue.
-            if remote_rundir is not None:
-                check_remote_path_length(
-                    projected_remote_output_dir(
-                        remote_rundir, job_config["job_name"], out_dir
-                    ),
-                    limit=max_output_dir_len,
-                    remote_rundir=remote_rundir,
-                    context=f"DFT job {job_config['job_name']}",
-                )
+            check_path(job_config["job_name"], out_dir)
+        if bundles:
+            # Job positions no longer match structure indices, so each job
+            # names its own output instead of common_output_pattern.
+            job_config["output_files"] = [out_dir]
         job_configs.append(job_config)
+
+    from alomancy.high_accuracy_evaluation.bundles import bundle_job_name
+
+    for bundle in bundles:
+        sp_function = function_of(bundle[0])
+        if sp_function is None or any(
+            function_of(i) is not sp_function for i in bundle
+        ):
+            raise ValueError(
+                f"Every structure in a bundle must use one single-point function; "
+                f"bundle {bundle} doesn't."
+            )
+        job_name = bundle_job_name(sp_function, bundle[0], len(bundle))
+        out_dirs = [out_dir_of(i) for i in bundle]
+        for out_dir in out_dirs:
+            check_path(job_name, out_dir)
+        job_configs.append(
+            {
+                "function": bundle_function,
+                "function_kwargs": {
+                    "input_structures": [input_atoms_list[i] for i in bundle],
+                    "out_dirs": out_dirs,
+                    "sp_function": sp_function,
+                    **(function_kwargs or {}),
+                },
+                "item": f"structure_bundle_{batch}_{bundle[0]}",
+                # Each structure's own item, as its single job would name it.
+                "items": [
+                    f"structure_{input_atoms_list[i].info.get('job_id', f'{batch}_{i}')}"
+                    for i in bundle
+                ],
+                "job_name": job_name,
+                "output_files": out_dirs,
+                "resources": bundle_resources,
+            }
+        )
+    if bundles:
+        logger.info(
+            "Batch %d: %d structure(s) in %d bundle job(s), %d single job(s).",
+            batch,
+            len(bundled),
+            len(bundles),
+            len(input_atoms_list) - len(bundled),
+        )
 
     ase_dir.mkdir(exist_ok=True, parents=True)
     executor = RemoteJobExecutor(remote_info)
@@ -172,5 +248,7 @@ def ase_remote_submitter(
     executor.run_and_wait(
         function=(function or _noop),
         job_configs=job_configs,
-        common_output_pattern=str(Path(ase_dir, ASE_OUTPUT_PREFIX + "_{job_id}")),
+        common_output_pattern=(
+            None if bundles else str(Path(ase_dir, ASE_OUTPUT_PREFIX + "_{job_id}"))
+        ),
     )

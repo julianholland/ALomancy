@@ -615,8 +615,14 @@ def _get_results_with_resume(
 def _item_data(job: Any) -> dict[str, Any]:
     """Event data naming the job's item (the fit, MD run or structure it
     computes), so the loop report can tell when a failed job's retry of the
-    same item succeeded (analysis/report/current_events.py)."""
-    return {"item": getattr(job, "_alomancy_item", None)}
+    same item succeeded (analysis/report/current_events.py). A job that
+    computes several items at once (a DFT bundle, batched torch-sim MD) also
+    names each of them under "items"."""
+    data: dict[str, Any] = {"item": getattr(job, "_alomancy_item", None)}
+    items = getattr(job, "_alomancy_items", None)
+    if items:
+        data["items"] = list(items)
+    return data
 
 
 class RemoteJobExecutor:
@@ -645,8 +651,14 @@ class RemoteJobExecutor:
         output_files: list[Union[str, Path]] | None = None,
         job_name: str | None | None = None,
         item: str | None = None,
+        resources: Any = None,
+        items: list[str] | None = None,
         **expyre_kwargs,
     ) -> ExPyRe:
+        """*resources*: this job's own expyre Resources; None uses the
+        executor's remote_info.resources. *items*: the per-structure or
+        per-run items a job computing several at once stands for (see
+        _item_data)."""
         if input_files is None:
             input_files = []
         if output_files is None:
@@ -676,6 +688,8 @@ class RemoteJobExecutor:
         # What the job computes ("fit_0", "md_run_3", ...); a retry of the
         # same thing carries the same item. See _item_data.
         job._alomancy_item = item
+        job._alomancy_items = list(items) if items else None
+        job._alomancy_resources = resources
         job._alomancy_loop = progress.loop_from_paths(final_output_files)
         self.jobs.append(job)
         return job
@@ -719,6 +733,8 @@ class RemoteJobExecutor:
                 output_files=job_output_files,
                 job_name=job_name,
                 item=config.get("item"),
+                resources=config.get("resources"),
+                items=config.get("items"),
             )
             jobs.append(job)
 
@@ -779,7 +795,8 @@ class RemoteJobExecutor:
                     ):
                         start_wall_time = time.time()
                         job.start(
-                            resources=self.remote_info.resources,
+                            resources=getattr(job, "_alomancy_resources", None)
+                            or self.remote_info.resources,
                             system_name=self.remote_info.sys_name,
                             header_extra=getattr(self.remote_info, "header_extra", []),
                             exact_fit=getattr(self.remote_info, "exact_fit", True),
