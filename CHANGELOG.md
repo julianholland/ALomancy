@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.5.0] - 2026-12-14
 
 ### Changed (breaking: install)
 - **MACE and SevenNet are separate installs**: `pip install 'alomancy[mace]'` or `pip install 'alomancy[sevennet]'`, one per environment (mace-torch pins e3nn 0.4.4; sevenn ≥ 0.11 needs e3nn ≥ 0.5). Plain `pip install alomancy` no longer installs either. `torchsim` combines with either: `'alomancy[mace,torchsim]'`.
