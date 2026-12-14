@@ -47,8 +47,11 @@ def test_a_sevenn_010_model_predicts_as_it_did():
 
 @pytest.mark.unit
 def test_a_sevenn_010_model_runs_in_the_torchsim_engine():
-    pytest.importorskip("sevenn.torchsim")  # sevenn >= 0.12.1
+    # torch_sim first: without it, sevenn.torchsim raises a plain
+    # ImportError, which importorskip doesn't skip (Python 3.10/3.11, where
+    # the torchsim extra isn't installed).
     pytest.importorskip("torch_sim")
+    pytest.importorskip("sevenn.torchsim")  # sevenn >= 0.12.1
     from alomancy.mlip.torchsim_engine import static_predict
 
     model = get_trainer("sevennet", _CONFIG).get_torchsim_model(
