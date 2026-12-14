@@ -39,7 +39,9 @@ from ase import Atoms
 
 logger = logging.getLogger(__name__)
 
-ENGINES = ("ase", "torchsim")
+# "lammps": MD only, in LAMMPS (mlip/lammps_engine.py); every other site
+# compares with "torchsim", so it takes the ASE path.
+ENGINES = ("ase", "torchsim", "lammps")
 TORCHSIM_KWARGS_DEFAULTS: dict[str, Any] = {
     # Atoms per model call. Small enough for MACE-MP medium in float64 on a
     # 40 GB GPU with room to spare; raise it on bigger cards.

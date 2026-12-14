@@ -136,6 +136,7 @@ def config_schema(
         "default_dtype": None,
         "engine": None,
         "torchsim_kwargs": {"max_atoms_per_batch": None, "dtype": None},
+        "lammps_kwargs": {"cueq": None},
     }
     unused[("training",)] = {}
     for name in registered("mlip_trainer"):

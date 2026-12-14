@@ -450,6 +450,36 @@ class MaceTrainer(ALomancyTrainer):
         finally:
             torch.set_default_dtype(default_dtype)
 
+    def get_lammps_mliap_model(
+        self, model_path: str | Path, *, cueq: bool = False
+    ) -> Any:
+        """MACE's own ML-IAP model (``LAMMPS_MLIAP_MACE``) on the uncompiled
+        stage-two model, as ``mace create_lammps_model --format mliap`` builds
+        it, in memory: in default_dtype, converted to cuEquivariance when
+        *cueq*, with ``lammps_mliap`` on. It moves itself to the GPU LAMMPS
+        hands it data on (KOKKOS); on a CPU-only KOKKOS build MACE wants
+        MACE_ALLOW_CPU=true, which the LAMMPS MD worker sets."""
+        import copy
+
+        import torch
+        from mace.calculators.lammps_mliap_mace import LAMMPS_MLIAP_MACE
+
+        default_dtype = torch.get_default_dtype()
+        try:
+            model = torch.load(str(model_path), map_location="cpu", weights_only=False)
+            if self.config.get("default_dtype", "float64") == "float32":
+                model = model.float()
+            else:
+                model = model.double()
+            if cueq:
+                from mace.cli.convert_e3nn_cueq import run as e3nn_to_cueq
+
+                model = e3nn_to_cueq(copy.deepcopy(model))
+            model.lammps_mliap = True
+            return LAMMPS_MLIAP_MACE(model)
+        finally:
+            torch.set_default_dtype(default_dtype)
+
     def report_section(self, stats: dict, **kwargs: Any) -> Any:
         from alomancy.analysis.report.sections import trainer_section
 

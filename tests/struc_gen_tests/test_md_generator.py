@@ -843,3 +843,55 @@ def test_torchsim_engine_runs_every_seed_in_one_job(tmp_path, monkeypatch):
     # Per-run items, so the loop report can resolve each run's warnings.
     assert config["items"] == ["md_run_0", "md_run_1", "md_run_2"]
     assert len(result) == 3  # 3 runs x 2 frames, minus each run's seed frame
+
+
+@pytest.mark.unit
+def test_lammps_engine_runs_one_lammps_job_per_seed_with_its_setup(
+    tmp_path, monkeypatch
+):
+    """training.engine: lammps: one job per seed, as ASE's, running the
+    LAMMPS worker, with the profile's lammps.pre_cmds after its own."""
+    from alomancy.structure_generation.md.lammps_md import run_md_lammps_with_spec
+
+    monkeypatch.chdir(tmp_path)
+    spec = CalculatorSpec(
+        trainer="mace", trainer_config={"engine": "lammps"}, model_path="m.model"
+    )
+    hpc = {
+        "hpc_name": "test",
+        "pre_cmds": ["source /v/bin/activate"],
+        "lammps": {"pre_cmds": ["module load lammps"], "probe": {"ok": True}},
+    }
+
+    def fake_submit_n(function, job_configs, remote_info, **kwargs):
+        for config in job_configs:
+            out_dir = Path(config["function_kwargs"]["out_dir"])
+            out_dir.mkdir(parents=True)
+            write(str(out_dir / "md.xyz"), _seed_atoms(2), format="extxyz")
+        return [None] * len(job_configs)
+
+    with (
+        patch(f"{_MODULE}.submit_n", side_effect=fake_submit_n) as mock_submit_n,
+        patch(f"{_MODULE}.get_remote_info") as mock_remote_info,
+    ):
+        result = generate(
+            seed_atoms=_seed_atoms(10),
+            calculator_spec=spec,
+            config={
+                "md_kwargs": {
+                    "steps": 50,
+                    "structure_selection_kwargs": {"num_of_md_starts": 3},
+                }
+            },
+            base_name="al_loop_0",
+            name="md",
+            hpc=hpc,
+            max_time="1H",
+        )
+
+    assert mock_submit_n.call_args.args[0] is run_md_lammps_with_spec
+    assert len(mock_submit_n.call_args.args[1]) == 3
+    job_hpc = mock_remote_info.call_args.args[0]["hpc"]
+    assert job_hpc["pre_cmds"] == ["source /v/bin/activate", "module load lammps"]
+    assert hpc["pre_cmds"] == ["source /v/bin/activate"]  # the profile is untouched
+    assert len(result) == 3

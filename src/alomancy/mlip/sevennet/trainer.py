@@ -336,6 +336,16 @@ class SevenNetTrainer(ALomancyTrainer):
         model._compute_stress = compute_stress
         return model
 
+    def get_lammps_mliap_model(
+        self, model_path: str | Path, *, cueq: bool = False
+    ) -> Any:
+        """SevenNet's own ML-IAP model (``sevenn.mliap.SevenNetMLIAPWrapper``)
+        on the slim checkpoint; it builds the network on the first force
+        call, on CUDA when there is one."""
+        from sevenn.mliap import SevenNetMLIAPWrapper
+
+        return SevenNetMLIAPWrapper(str(model_path), use_cueq=cueq)
+
     def report_section(self, stats: dict, **kwargs: Any) -> Any:
         from alomancy.analysis.report.sections import trainer_section
 

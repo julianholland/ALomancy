@@ -267,6 +267,7 @@ from alomancy.mlip.evaluation import (
     metrics_by_loop,
     rank_committee,
 )
+from alomancy.mlip.lammps_engine import validate_lammps_engine
 from alomancy.mlip.predict import predict_with_model
 from alomancy.mlip.torchsim_engine import validate_engine
 from alomancy.registry import registered, resolve
@@ -1407,6 +1408,9 @@ class ActiveLearningWorkflow(ABC):
         check_trainer_installed(trainer_name)
         if isinstance(training_config, dict):
             validate_engine(training_config, trainer_name)
+            validate_lammps_engine(
+                training_config, trainer_name, jobs_dict.get("structure_generation")
+            )
         self._check_hpc_environments(jobs_dict, trainer_name)
         self._validate_generator_kwargs(jobs_dict.get("structure_generation"))
         self._validate_evaluator_kwargs(jobs_dict.get(_HIGH_ACCURACY_EVALUATION_NAME))
@@ -1871,6 +1875,36 @@ class ActiveLearningWorkflow(ABC):
             "settings": settings,
         }
 
+    def _recheck_lammps(self) -> None:
+        """With training.engine: lammps, rerun the structure_generation
+        profile's LAMMPS probe over ssh (a module or venv may have changed
+        since 'alomancy setup-lammps'): a run never finds out in its first
+        MD job."""
+        training = self.jobs_dict.get("training") or {}
+        if training.get("engine") != "lammps":
+            return
+        hpc = (self.jobs_dict.get("structure_generation") or {}).get("hpc")
+        if not isinstance(hpc, dict):
+            return
+        from alomancy.cli.setup_lammps import run_probe
+        from alomancy.mlip.lammps_engine import lammps_pre_cmds
+
+        name = hpc.get("hpc_name", "?")
+        report, problem = run_probe(hpc, lammps_pre_cmds(hpc))
+        if report is None or not report.get("ok"):
+            details = problem or "; ".join(report.get("problems") or [])  # type: ignore[union-attr]
+            raise RuntimeError(
+                f"LAMMPS on HPC profile {name!r} no longer passes its probe: "
+                f"{details}. Fix it, or rerun 'alomancy setup-lammps {name}'."
+            )
+        logger.info(
+            "LAMMPS on %s: version %s, KOKKOS %s, ML-IAP for %s.",
+            name,
+            report.get("version"),
+            ", ".join(report.get("kokkos") or []),
+            ", ".join(report.get("backends") or []),
+        )
+
     def pre_run_checks(self) -> None:
         acquire_local_expyre_lock()
         self.display_workflow_summary()
@@ -1896,6 +1930,7 @@ class ActiveLearningWorkflow(ABC):
             os.getenv("ALOMANCY_TEST_MODE") == "1"
             or os.getenv("ALOMANCY_MOCK_EXTERNAL") == "1"
         ):
+            self._recheck_lammps()
             use_noninteractive_ssh()
         progress.TRACKER.set_run_info(self.panel_run_info())
         progress.TRACKER.set_best_model(_read_best_model_metadata())

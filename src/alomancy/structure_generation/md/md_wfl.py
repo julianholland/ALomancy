@@ -550,8 +550,18 @@ def generate(
     def submit(indices: list[int]) -> None:
         nonlocal remote_info
         if remote_info is None:
+            job_hpc = hpc
+            if calculator_spec.engine == "lammps":
+                # The profile's LAMMPS setup (module loads, library paths)
+                # after its own pre_cmds (venv).
+                from alomancy.mlip.lammps_engine import lammps_pre_cmds
+
+                job_hpc = {
+                    **hpc,
+                    "pre_cmds": [*(hpc.get("pre_cmds") or []), *lammps_pre_cmds(hpc)],
+                }
             remote_info = get_remote_info(
-                {"hpc": hpc, "name": name, "max_time": max_time},
+                {"hpc": job_hpc, "name": name, "max_time": max_time},
                 input_files=[calculator_spec.model_path],
             )
         # run_md (unchanged, shared with the old production path) still
@@ -611,7 +621,15 @@ def generate(
             }
             for i in indices
         ]
-        submit_n(_run_md_with_spec, job_configs, remote_info)
+        worker = _run_md_with_spec
+        if calculator_spec.engine == "lammps":
+            # One LAMMPS run per seed, as ASE's (lammps_md.py).
+            from alomancy.structure_generation.md.lammps_md import (
+                run_md_lammps_with_spec,
+            )
+
+            worker = run_md_lammps_with_spec
+        submit_n(worker, job_configs, remote_info)
 
     # First pass: every run with no output directory yet (a fresh start, or
     # runs never submitted before an interruption).

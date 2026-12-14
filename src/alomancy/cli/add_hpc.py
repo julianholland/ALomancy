@@ -575,6 +575,17 @@ def add_hpc_wizard() -> None:
                     "  Config files are already written — continuing setup."
                 )
 
+    # --- LAMMPS (training.engine: lammps), GPU profiles only ---
+    if gpu and _yes_no(
+        "\nSet up LAMMPS on this profile for training.engine: lammps (MD in "
+        "LAMMPS)? You can do it later with 'alomancy setup-lammps "
+        f"{profile_name}'",
+        default=False,
+    ):
+        from alomancy.cli.setup_lammps import setup_lammps_wizard
+
+        setup_lammps_wizard(profile_name)
+
     print(f"\nSetup complete! Use '{profile_name}' in your run YAML:")
     print("  mlip_committee:")
     print(f"    hpc: '{profile_name}'")

@@ -195,6 +195,20 @@ class ALomancyTrainer(ABC):
             "use training.engine: ase."
         )
 
+    def get_lammps_mliap_model(
+        self, model_path: str | Path, *, cueq: bool = False
+    ) -> Any:
+        """The backend's own LAMMPS ML-IAP model object (an ``MLIAPUnified``)
+        for a trained model, for ``lammps.mliap.load_unified``
+        (``training.engine: lammps``, ``mlip/lammps_engine.py``). It must
+        name its elements in ``element_types``. *cueq*: cuEquivariance
+        kernels. Backends without one keep this default, and choosing the
+        engine for them raises at construction."""
+        raise NotImplementedError(
+            f"The {self.NAME!r} trainer has no LAMMPS ML-IAP model; "
+            "use training.engine: ase or torchsim."
+        )
+
     def deployable_model_path(self, fit_dir: Path) -> Path | None:
         """The file copied to results/best_model/ (None: don't update it)."""
         path = self.model_path(fit_dir)
@@ -530,10 +544,21 @@ class CalculatorSpec:
 
     @property
     def engine(self) -> str:
-        """training.engine of the trainer config ("ase" or "torchsim")."""
+        """training.engine of the trainer config ("ase", "torchsim" or
+        "lammps")."""
         from alomancy.mlip.torchsim_engine import resolve_engine
 
         return resolve_engine(self.trainer_config)
+
+    def build_lammps_mliap(self) -> Any:
+        """The model's LAMMPS ML-IAP object, on the node, with
+        training.lammps_kwargs.cueq."""
+        from alomancy.mlip.lammps_engine import resolve_lammps_kwargs
+
+        trainer = get_trainer(self.trainer, self.trainer_config)
+        return trainer.get_lammps_mliap_model(
+            self.model_path, cueq=resolve_lammps_kwargs(self.trainer_config)["cueq"]
+        )
 
     def build_torchsim(self, *, compute_stress: bool = False) -> Any:
         """The model's torch-sim ModelInterface, on the node, with

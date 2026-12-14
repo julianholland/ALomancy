@@ -89,6 +89,12 @@ def main() -> None:
         help="Upgrade the alomancy package on one or more configured HPC systems",
     )
 
+    setup_lammps = sub.add_parser(
+        "setup-lammps",
+        help="Check (or help build) LAMMPS on an HPC profile for training.engine: lammps",
+    )
+    setup_lammps.add_argument("profile", help="HPC profile name (alomancy list-hpc)")
+
     nuke = sub.add_parser(
         "nuke",
         help="Delete local ExPyRe job state (job cache, unsynced stage dirs)",
@@ -177,6 +183,10 @@ def main() -> None:
         from alomancy.cli.upgrade_hpc import upgrade_hpc_wizard
 
         upgrade_hpc_wizard()
+    elif args.command == "setup-lammps":
+        from alomancy.cli.setup_lammps import setup_lammps_wizard
+
+        setup_lammps_wizard(args.profile)
     elif args.command == "results":
         if args.replot:
             from alomancy.cli.replot import replot_results

@@ -3242,8 +3242,8 @@ def test_a_profile_without_extras_warns_once_that_it_is_taken_as_mace(
 ):
     import logging
 
-    for phase in ("training", "structure_generation"):
-        workflow_jobs_dict[phase]["hpc"].pop("extras")
+    for section in ("training", "structure_generation"):
+        workflow_jobs_dict[section]["hpc"].pop("extras")
     workflow_jobs_dict["training"]["trainer"] = "mace"
     records: list[logging.LogRecord] = []
     handler = logging.Handler()
@@ -3260,3 +3260,36 @@ def test_a_profile_without_extras_warns_once_that_it_is_taken_as_mace(
     assert len(assumed) == 1  # both phases share one profile
     assert assumed[0].data == {"hpc_name": "test-hpc", "assumed": ["mace"]}
     assert "upgrade-hpc" in assumed[0].getMessage()
+
+
+@pytest.mark.unit
+def test_lammps_engine_rechecks_the_probe_before_the_run(
+    tmp_path, workflow_jobs_dict, shared_db
+):
+    """engine: lammps needs a profile whose probe passed (construction), and
+    the probe is rerun over ssh before the run starts (pre_run_checks)."""
+    trainer = installed_trainers()[0]
+    workflow_jobs_dict["training"]["engine"] = "lammps"
+    workflow_jobs_dict["structure_generation"]["hpc"]["lammps"] = {
+        "pre_cmds": ["module load lammps"],
+        "probe": {"ok": True, "backends": [trainer]},
+    }
+    wf = _make_workflow(tmp_path, workflow_jobs_dict, shared_db)
+
+    passing = {"ok": True, "problems": [], "backends": [trainer], "kokkos": ["cuda"]}
+    with patch(
+        "alomancy.cli.setup_lammps.run_probe", return_value=(passing, "")
+    ) as probe:
+        wf._recheck_lammps()
+    assert probe.call_args.args[1] == ["module load lammps"]
+
+    failing = {"ok": False, "problems": ["LAMMPS is built without the KOKKOS package"]}
+    with (
+        patch("alomancy.cli.setup_lammps.run_probe", return_value=(failing, "")),
+        pytest.raises(RuntimeError, match="without the KOKKOS package"),
+    ):
+        wf._recheck_lammps()
+
+    del workflow_jobs_dict["structure_generation"]["hpc"]["lammps"]
+    with pytest.raises(ValueError, match="alomancy setup-lammps test-hpc"):
+        _make_workflow(tmp_path, workflow_jobs_dict, shared_db)
