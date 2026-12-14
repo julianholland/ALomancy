@@ -32,7 +32,8 @@ _DATA_SUFFIXES |= {"txt", "xyz", "yaml", "yml"}
 def _py_files() -> tuple[Path, ...]:
     return tuple(
         p
-        for base in (_ROOT / "src", _ROOT / "tests")
+        # docs/scripts: helper scripts the docs point to (demo plots)
+        for base in (_ROOT / "src", _ROOT / "tests", _ROOT / "docs" / "scripts")
         for p in base.rglob("*.py")
         if "__pycache__" not in p.parts
     )
