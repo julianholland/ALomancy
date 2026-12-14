@@ -12,6 +12,7 @@ import pytest
 import yaml
 
 from alomancy.core.active_learning_workflow import build_workflow
+from alomancy.mlip.base import installed_trainers
 
 _ROOT = Path(__file__).resolve().parents[1]
 _EXAMPLES = _ROOT / "examples"
@@ -31,10 +32,16 @@ _HPC = {"hpc_name": "example", "pre_cmds": [], "partitions": ["p"]}
 
 
 def _with_inline_hpc(config: dict) -> dict:
+    """The stand-in profile's environment has what the example needs: its
+    trainer's backend, and torch-sim for training.engine: torchsim."""
+    training = config.get("training") or {}
+    extras = [training.get("trainer", "mace")]
+    if training.get("engine") == "torchsim":
+        extras.append("torchsim")
     for phase in _PHASES:
         section = config.get(phase) or {}
         if not isinstance(section.get("hpc"), dict):
-            section["hpc"] = dict(_HPC)
+            section["hpc"] = {**_HPC, "extras": extras}
         config[phase] = section
     return config
 
@@ -42,7 +49,14 @@ def _with_inline_hpc(config: dict) -> dict:
 def _config_warnings(config: dict, allow_unused: bool = False) -> list[str]:
     """Build the workflow and its settings summary; return the warnings.
     *allow_unused*: accept the warning about settings of modules the config
-    doesn't select, which a one-line module swap leaves behind."""
+    doesn't select, which a one-line module swap leaves behind.
+
+    An example is written for one MLIP backend (its training.trainer), and
+    each backend is its own install: an example whose backend isn't
+    installed here is skipped (it runs in that backend's CI job)."""
+    trainer = (config.get("training") or {}).get("trainer", "mace")
+    if trainer not in installed_trainers():
+        pytest.skip(f"example for the {trainer!r} backend, not installed here")
     records: list[logging.LogRecord] = []
     handler = logging.Handler(level=logging.WARNING)
     handler.emit = records.append  # type: ignore[method-assign]

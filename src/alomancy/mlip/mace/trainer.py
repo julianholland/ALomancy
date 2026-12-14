@@ -48,9 +48,6 @@ from typing import Any
 import numpy as np
 import polars as pl
 from ase.io import read
-from mace import tools
-from mace.calculators import MACECalculator
-from mace.cli.run_train import run
 
 from alomancy.mlip.base import (
     ALomancyTrainer,
@@ -58,6 +55,29 @@ from alomancy.mlip.base import (
     isolated_atom_reference_energies_by_z,
 )
 from alomancy.utils.training_schedule import resolve_epochs
+
+# MACE is imported only where it is used, so the schema, the registry and
+# get_trainer work in an install without MACE (alomancy[sevennet]). These
+# three are its entry points here (patched in the trainer tests).
+
+
+def _mace_calculator(**kwargs: Any) -> Any:
+    from mace.calculators import MACECalculator
+
+    return MACECalculator(**kwargs)
+
+
+def _mace_arg_parser() -> Any:
+    from mace import tools
+
+    return tools.build_default_arg_parser()
+
+
+def _mace_run(args: Any) -> None:
+    from mace.cli.run_train import run
+
+    run(args)
+
 
 logger = logging.getLogger(__name__)
 
@@ -121,16 +141,27 @@ _STAGE_TWO_MIRRORS: dict[str, tuple[str, float]] = {
 # Stage two (SWA) starts at this fraction of the epochs.
 _STAGE_TWO_FRACTION = 0.8
 
-if (
-    importlib.util.find_spec("torch._native") is not None
-    and "TRITON_CACHE_DIR" not in os.environ
-):
-    logger.warning(
-        "This PyTorch version uses triton for native GPU ops (torch._native). "
-        "On HPC nodes without python3-dev headers, triton kernel compilation will "
-        "fail at training time. Set TRITON_CACHE_DIR to a persistent path and "
-        "pre-warm the cache in an interactive GPU job. See CLAUDE.md for details."
-    )
+_TRITON_WARNED = False
+
+
+def _warn_triton_cache_once() -> None:
+    """Warn, once per process and only when MACE is used, that triton
+    kernels need TRITON_CACHE_DIR on nodes without python3-dev."""
+    global _TRITON_WARNED
+    if _TRITON_WARNED:
+        return
+    _TRITON_WARNED = True
+    if (
+        importlib.util.find_spec("torch._native") is not None
+        and "TRITON_CACHE_DIR" not in os.environ
+    ):
+        logger.warning(
+            "This PyTorch version uses triton for native GPU ops (torch._native). "
+            "On HPC nodes without python3-dev headers, triton kernel compilation "
+            "will fail at training time. Set TRITON_CACHE_DIR to a persistent path "
+            "and pre-warm the cache in an interactive GPU job; see "
+            "docs/architecture/mlip.md (triton)."
+        )
 
 
 def _write_resolved_mace_epochs(
@@ -325,6 +356,8 @@ class MaceTrainer(ALomancyTrainer):
     """MACE backend (training.trainer: mace, settings in training.mace_kwargs)."""
 
     NAME = "mace"
+    REQUIRES = ("mace",)
+    INSTALL_EXTRA = "mace"
     KWARGS_KEY = "mace_kwargs"
     KWARGS_DEFAULTS = _MACE_KWARGS_DEFAULTS
     ISOLATED_ATOM_ENERGIES_KWARG = "E0s"
@@ -333,6 +366,7 @@ class MaceTrainer(ALomancyTrainer):
         """As ALomancyTrainer, plus the naive fine-tuning defaults merged
         between the MACE defaults and the user's mace_kwargs when a
         foundation model is fine-tuned without replay (module docstring)."""
+        _warn_triton_cache_once()
         super().__init__(config, name=name)
         self._user_kwargs: dict[str, Any] = dict(config.get(self.KWARGS_KEY) or {})
         self.naive_finetune = _is_naive_finetune(self._user_kwargs)
@@ -382,7 +416,7 @@ class MaceTrainer(ALomancyTrainer):
             or self.config.get("device")
             or ("cuda" if torch.cuda.is_available() else "cpu")
         )
-        return MACECalculator(
+        return _mace_calculator(
             model_paths=[str(model_path)],
             device=device,
             default_dtype=self.config.get("default_dtype", "float64"),
@@ -531,7 +565,7 @@ class MaceTrainer(ALomancyTrainer):
         for key, value in mace_fit_params.items():
             logger.debug("  %s: %s", key, value)
 
-        parser = tools.build_default_arg_parser()
+        parser = _mace_arg_parser()
         args = parser.parse_args(["--name", self.name])
         for key, value in mace_fit_params.items():
             setattr(args, key, value)
@@ -539,7 +573,7 @@ class MaceTrainer(ALomancyTrainer):
         orig_dir = os.getcwd()
         try:
             os.chdir(fit_dir)
-            run(args)
+            _mace_run(args)
         finally:
             os.chdir(orig_dir)
         model = self.model_path(fit_dir)

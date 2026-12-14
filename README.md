@@ -40,8 +40,13 @@ or, from the shell, `alomancy run config.yaml`.
 **1. Install**
 
 ```bash
-pip install alomancy
+pip install 'alomancy[mace]'       # MACE
+pip install 'alomancy[sevennet]'   # or SevenNet, in its own environment
 ```
+
+The two backends can't share an environment (they need different e3nn
+versions); add `torchsim` to either for the torch-sim engine
+(`'alomancy[mace,torchsim]'`, Python ≥ 3.12).
 
 **2. Tell ALomancy about your clusters.** An interactive wizard records each
 HPC system (scheduler, partitions, memory, environment setup, how many jobs to
@@ -296,7 +301,8 @@ the shared steps in order. See
 ```bash
 git clone https://github.com/julianholland/ALomancy.git
 cd ALomancy
-uv sync                                     # alomancy (editable) + dev tools
+uv sync --extra mace                        # alomancy (editable) + MACE + dev tools
+# SevenNet instead: uv sync --extra sevennet (a separate environment)
 pre-commit install
 
 uv run pytest -m "unit and not slow" -n auto   # fast tier, ~20 s

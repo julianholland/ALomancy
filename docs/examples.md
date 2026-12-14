@@ -71,6 +71,10 @@ GPU SBATCH options (press Enter to skip each):
   (This name goes in your run YAML: hpc: '<profile_name>')
 Profile name [raven_gpu]:
 Venv activation command, e.g. source /u/user/.venvs/alomancy/bin/activate: source /u/jholl/.venvs/alomancy/bin/activate
+
+MLIP backend installed in this venv: mace / sevennet. They can't share one venv (mace-torch pins e3nn 0.4.4, sevenn needs e3nn >= 0.5): for both, make one profile with its own venv per backend.
+MLIP backend [mace]:
+Also install torch-sim (training.engine: torchsim; Python >= 3.12)? [y/N]: n
 TRITON_CACHE_DIR path for GPU PyTorch JIT cache, or Enter to skip: /u/jholl/.triton_cache
 
 Which partition(s) will this profile use? (comma-separated) [gpubig]:
@@ -93,7 +97,7 @@ DFT code [none]:
 --- Remote Installation ---
 Install alomancy on this system now? [y/N]: y
 Python executable path on remote [/u/jholl/.venvs/alomancy/bin/python]:
-  Running: ssh raven '/u/jholl/.venvs/alomancy/bin/python -m pip install alomancy' …
+  Running on raven: /u/jholl/.venvs/alomancy/bin/python -m pip install 'alomancy[mace]' …
   Done.
 
 Setup complete! Use 'raven_gpu' in your run YAML:
@@ -122,7 +126,15 @@ raven_gpu:
     threads_per_rank: 1
     max_mem_per_node: 120GB
   max_num_of_concurrent_jobs: 20
+  extras: [mace]   # what the venv is installed with; [sevennet] for SevenNet
 ```
+
+`extras` says which MLIP backend the venv has (one of `mace`, `sevennet`,
+plus `torchsim` if wanted). A run checks that its training and
+structure_generation profiles have its trainer's backend, and
+`alomancy upgrade-hpc` installs `alomancy[<extras>]`. A profile written
+before ALomancy 1.5 has no `extras` and counts as `[mace]`. To run both
+backends on one cluster, make two profiles, each with its own venv.
 
 And this entry to `~/.expyre/config.json`:
 

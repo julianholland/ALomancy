@@ -13,6 +13,7 @@ import pytest
 from ase import Atoms
 from ase.build import bulk
 
+from alomancy.mlip.base import installed_trainers
 from alomancy.utils.clean_structures import (
     filter_blown_up_structures,
     resolve_max_vdw_volume_ratio,
@@ -174,7 +175,12 @@ def test_dft_safety_net_never_submits_a_blown_up_cell(tmp_path, monkeypatch):
             {"evaluator": "qe"},
             base_name="test_loop",
             name="high_accuracy_evaluation",
-            hpc={"hpc_name": "h", "pre_cmds": [], "partitions": ["p"]},
+            hpc={
+                "hpc_name": "h",
+                "pre_cmds": [],
+                "partitions": ["p"],
+                "extras": installed_trainers()[:1],
+            },
             max_time="1H",
         )
     assert len(submitted["atoms"]) == 1
@@ -285,7 +291,12 @@ def _evaluate_with_restart(structures):
             {"evaluator": "qe"},
             base_name="test_loop",
             name="high_accuracy_evaluation",
-            hpc={"hpc_name": "h", "pre_cmds": [], "partitions": ["p"]},
+            hpc={
+                "hpc_name": "h",
+                "pre_cmds": [],
+                "partitions": ["p"],
+                "extras": installed_trainers()[:1],
+            },
             max_time="1H",
         )
     return submitted

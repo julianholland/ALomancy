@@ -1,5 +1,6 @@
 """Test Configuration and Fixtures for ALomancy test suite."""
 
+import copy
 import os
 import shutil
 import tempfile
@@ -13,13 +14,28 @@ from ase.io import write
 # ---------------------------------------------------------------------------
 # Temporary directories on tmpfs (performance)
 # ---------------------------------------------------------------------------
-
 # GlobalDatabase construction is 13 SQLite statements, each waiting on an
 # fsync: measured 3-6 s per database on a btrfs /tmp and 5 ms on tmpfs.
 # With dozens of tests building databases, this alone took the full suite
 # from 18 s to 278 s (8 xdist workers). So the session's basetemp goes on
 # /dev/shm when it is usable; set ALOMANCY_TEST_DISK_TMP=1 (or pass
 # --basetemp) to keep pytest's normal disk location instead.
+# The MLIP backend this environment has: each backend is its own install
+# (alomancy[mace] or alomancy[sevennet]), and a workflow checks at
+# construction that its trainer is installed. Tests that build a workflow
+# without testing a backend use this one; tests of one backend skip without
+# it.
+from alomancy.mlip.base import installed_trainers
+
+INSTALLED_TRAINER = installed_trainers()[0]
+# A stand-in HPC profile whose environment has that backend (its extras).
+_TEST_HPC = {
+    "hpc_name": "test-hpc",
+    "pre_cmds": [],
+    "partitions": ["test"],
+    "extras": [INSTALLED_TRAINER],
+}
+
 _TMPFS = Path("/dev/shm")
 _TMPFS_MIN_FREE = 1 << 30  # 1 GB
 
@@ -184,21 +200,24 @@ def sample_xyz_file(tmp_path, h2o_mol, h_atom):
 @pytest.fixture
 def minimal_jobs_dict():
     return {
+        "training": {"trainer": INSTALLED_TRAINER},
         "initialization": {
             "name": "initialization",
             "max_time": "1H",
-            "hpc": {"hpc_name": "test-hpc", "pre_cmds": [], "partitions": ["test"]},
+            "hpc": copy.deepcopy(_TEST_HPC),
         },
         "mlip_committee": {
             "name": "mlip_committee",
+            # Tests move this block to "training" when they need one.
+            "trainer": INSTALLED_TRAINER,
             "num_of_models_in_committee": 3,
             "max_time": "1H",
-            "hpc": {"hpc_name": "test-hpc", "pre_cmds": [], "partitions": ["test"]},
+            "hpc": copy.deepcopy(_TEST_HPC),
         },
         "structure_generation": {
             "name": "structure_generation",
             "max_time": "30m",
-            "hpc": {"hpc_name": "test-hpc", "pre_cmds": [], "partitions": ["test"]},
+            "hpc": copy.deepcopy(_TEST_HPC),
         },
         "high_accuracy_evaluation": {
             "name": "high_accuracy_evaluation",
@@ -206,7 +225,7 @@ def minimal_jobs_dict():
             # Test atoms sit in roomy boxes; the blown-up-cell check has its
             # own tests (tests/utils_tests/test_blown_up_filter.py).
             "max_vdw_volume_ratio": None,
-            "hpc": {"hpc_name": "test-hpc", "pre_cmds": [], "partitions": ["test"]},
+            "hpc": copy.deepcopy(_TEST_HPC),
         },
     }
 

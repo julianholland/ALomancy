@@ -7,10 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (breaking: install)
+- **MACE and SevenNet are separate installs**: `pip install 'alomancy[mace]'` or `pip install 'alomancy[sevennet]'`, one per environment (mace-torch pins e3nn 0.4.4; sevenn ≥ 0.11 needs e3nn ≥ 0.5). Plain `pip install alomancy` no longer installs either. `torchsim` combines with either: `'alomancy[mace,torchsim]'`.
+  - A run checks at start-up that its trainer's backend is installed, and raises with the install command if not.
+  - HPC profiles gain `extras` (e.g. `[sevennet, torchsim]`); a profile without it is a MACE environment. A run checks that its training and structure_generation profiles have its backend (and torchsim for `engine: torchsim`). `alomancy upgrade-hpc` and `add-hpc` install `alomancy[<extras>]`; `add-hpc` asks for the backend; `list-hpc` shows the extras. Remote reinstall needed: run `alomancy upgrade-hpc`, after setting `extras` on any SevenNet profile.
+  - SevenNet moves to sevenn ≥ 0.13 (e3nn 0.6). Models trained on sevenn 0.10 load and predict identically.
+  - Contributors: `uv sync --extra mace` (or `--extra sevennet`); CI runs one job per backend.
+
 ### Added
 - **Bundled small DFT single points** (`high_accuracy_evaluation.bundle_small_structures`, off by default). Single points of at most `max_atoms` atoms (default 3: isolated atoms, dimers, trimers) run one after another, up to `max_per_job` (default 20) per job, instead of one whole-node job each. Initialisation with 4 elements goes from 204 jobs to 11. Each structure keeps its own output directory, so restarts and salvage work per structure; one that fails is submitted again on restart. A bundle's walltime is the section's `max_time`. Remote reinstall needed.
 - **torch-sim engine** (`training.engine: "torchsim"`, default `"ase"`; extra `alomancy[torchsim]`, Python ≥ 3.12). Committee predictions, fit evaluation, MLIP relaxation and MD run the model on many structures per call, and all of a loop's MD runs share one GPU job instead of one job each. MACE and SevenNet both work; results match the ASE engine (MACE to 1e-10, SevenNet to float32 precision; relaxations reach the same minima). One structure or run that fails is retried alone and never costs the others. NPT uses torch-sim's anisotropic Langevin barostat, whose cell doesn't shear. Remote reinstall needed.
-  - SevenNet runs through ALomancy's own adapter for sevenn 0.10: sevenn's torch-sim support needs sevenn ≥ 0.12.1 and e3nn ≥ 0.5, on which MACE neither loads its saved models nor trains (tested with e3nn 0.5.9 and 0.6.0), so the pins stay.
+  - SevenNet runs through sevenn's own torch-sim model (`sevenn.torchsim`, sevenn ≥ 0.13).
 - **External property validation** (`general.external_property_validation`, off by default). It computes properties with the trained model on database structures and compares them with reference values stored on those structures (`atoms.info["qoi_<property>"]`). This is separate from the energy and force errors on the test set.
   - Set per config type: `config_types: {init_MP: [eos, {elastic_constants: {strain: 0.02}}]}`. A property is a name (all defaults) or `{name: {setting: value}}`, so each config type has its own settings.
   - Properties: `eos` (V0, B0, B') and `elastic_constants` (the full C, Voigt/Reuss/Hill moduli, and the eigenvalues of C, which don't depend on cell orientation).

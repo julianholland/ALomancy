@@ -35,7 +35,12 @@ from alomancy.core.active_learning_workflow import (
     phase,
 )
 from alomancy.core.committee_uncertainty_workflow import CommitteeUncertaintyWorkflow
-from alomancy.mlip.base import ALomancyTrainer, CalculatorSpec, run_training
+from alomancy.mlip.base import (
+    ALomancyTrainer,
+    CalculatorSpec,
+    installed_trainers,
+    run_training,
+)
 from alomancy.mlip.evaluation import prediction_metrics, save_evaluation
 from alomancy.mlip.predict import predict_with_model
 from alomancy.remote_submission import progress
@@ -46,6 +51,14 @@ _MODULE = "alomancy.core.active_learning_workflow"
 # ---------------------------------------------------------------------------
 # Shared fixtures/helpers
 # ---------------------------------------------------------------------------
+
+
+# Tests that write the MACE backend's own fit files (*_stagetwo.model,
+# compiled models): skipped in an install without MACE (alomancy[sevennet]).
+_needs_mace = pytest.mark.skipif(
+    "mace" not in installed_trainers(),
+    reason="tests the MACE backend's files; needs alomancy[mace]",
+)
 
 
 @pytest.fixture
@@ -71,7 +84,7 @@ def workflow_jobs_dict(minimal_jobs_dict):
     }
     minimal_jobs_dict["training"] = minimal_jobs_dict.pop("mlip_committee")
     del minimal_jobs_dict["training"]["num_of_models_in_committee"]
-    minimal_jobs_dict["training"]["trainer"] = "mace"
+    minimal_jobs_dict["training"]["trainer"] = installed_trainers()[0]
     # Section names are fixed to their keys; a config's `name` only warns.
     for section in minimal_jobs_dict.values():
         section.pop("name", None)
@@ -439,6 +452,7 @@ class TestScoreStructuresWithMember:
 # ---------------------------------------------------------------------------
 
 
+@_needs_mace
 @pytest.mark.unit
 class TestCrossLoopMetricsDataframe:
     @staticmethod
@@ -534,6 +548,7 @@ class TestCrossLoopMetricsDataframe:
 # ---------------------------------------------------------------------------
 
 
+@_needs_mace
 @pytest.mark.unit
 class TestUpdateBestModel:
     @staticmethod
@@ -626,7 +641,7 @@ class TestUpdateBestModel:
         ]
         metadata = json.loads((best_dir / "model_metadata.json").read_text())
         assert metadata["model_file"] == "ALomancy_best_model.pth"
-        assert metadata["trainer"] == "mace"
+        assert metadata["trainer"] == installed_trainers()[0]
 
     @pytest.mark.unit
     def test_later_loop_replaces_previous_best_model(
@@ -675,6 +690,7 @@ class TestUpdateBestModel:
 # ---------------------------------------------------------------------------
 
 
+@_needs_mace
 @pytest.mark.unit
 class TestStorePredictionsAndCleanup:
     @pytest.mark.unit
@@ -837,7 +853,7 @@ class TestTrainMlip:
         job_configs = mock_submit_n.call_args.args[1]
         kwargs = job_configs[0]["function_kwargs"]
         assert kwargs["isolated_atom_energies"] == wf.db.get_isolated_atom_energies()
-        assert kwargs["trainer"] == "mace"
+        assert kwargs["trainer"] == installed_trainers()[0]
         assert kwargs["fit_dir"] == str(Path("results/al_loop_0/training/fit_0"))
         assert kwargs["seed"] == 803
 
@@ -1025,6 +1041,7 @@ class TestTrainMlip:
 
         assert calls == []
 
+    @_needs_mace
     @pytest.mark.unit
     def test_recognizes_real_checkpoint_evaluation_on_restart(
         self, tmp_path, workflow_jobs_dict, monkeypatch, shared_db
@@ -3173,3 +3190,73 @@ def test_loop_time_counts_from_the_loops_first_event(tmp_path):
 
     assert _loop_started_at(2, events) == datetime(2026, 11, 1, 12).timestamp()
     assert _loop_started_at(3, events) is None
+
+
+class _NotInstalledTrainer(ALomancyTrainer):
+    """A trainer whose backend package is never installed."""
+
+    NAME = "not_installed"
+    REQUIRES = ("alomancy_backend_that_is_not_installed",)
+    INSTALL_EXTRA = "not_installed"
+
+
+@pytest.mark.unit
+def test_construction_refuses_a_trainer_that_is_not_installed(
+    tmp_path, workflow_jobs_dict, shared_db
+):
+    """Each backend is its own install: a run whose trainer's backend is
+    missing stops at construction with the install command, before any
+    DFT, never at the first training job."""
+    from alomancy.registry import _REGISTRY, register
+
+    register(
+        "mlip_trainer", "not_installed", __name__, trainer_class="_NotInstalledTrainer"
+    )
+    try:
+        workflow_jobs_dict["training"]["trainer"] = "not_installed"
+        with pytest.raises(ValueError, match=r"alomancy\[not_installed\]"):
+            _make_workflow(tmp_path, workflow_jobs_dict, shared_db)
+    finally:
+        del _REGISTRY["mlip_trainer"]["not_installed"]
+
+
+@pytest.mark.unit
+def test_construction_refuses_an_hpc_profile_without_the_backend(
+    tmp_path, workflow_jobs_dict, shared_db
+):
+    """The training and structure_generation profiles load the model
+    remotely: their venv (the profile's extras) must have the trainer's
+    backend, checked before any job is submitted."""
+    other = next(b for b in ("mace", "sevennet") if b != installed_trainers()[0])
+    workflow_jobs_dict["structure_generation"]["hpc"]["extras"] = [other]
+    with pytest.raises(ValueError, match="structure_generation runs on HPC profile"):
+        _make_workflow(tmp_path, workflow_jobs_dict, shared_db)
+
+
+@pytest.mark.unit
+@pytest.mark.skipif(
+    "mace" not in installed_trainers(), reason="a profile without extras is MACE"
+)
+def test_a_profile_without_extras_warns_once_that_it_is_taken_as_mace(
+    tmp_path, workflow_jobs_dict, shared_db
+):
+    import logging
+
+    for phase in ("training", "structure_generation"):
+        workflow_jobs_dict[phase]["hpc"].pop("extras")
+    workflow_jobs_dict["training"]["trainer"] = "mace"
+    records: list[logging.LogRecord] = []
+    handler = logging.Handler()
+    handler.emit = records.append  # type: ignore[method-assign]
+    module_logger = logging.getLogger("alomancy.core.active_learning_workflow")
+    module_logger.addHandler(handler)
+    try:
+        _make_workflow(tmp_path, workflow_jobs_dict, shared_db)
+    finally:
+        module_logger.removeHandler(handler)
+    assumed = [
+        r for r in records if getattr(r, "event", None) == "hpc_profile_extras_assumed"
+    ]
+    assert len(assumed) == 1  # both phases share one profile
+    assert assumed[0].data == {"hpc_name": "test-hpc", "assumed": ["mace"]}
+    assert "upgrade-hpc" in assumed[0].getMessage()

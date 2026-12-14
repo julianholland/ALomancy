@@ -18,7 +18,7 @@ Rules shared by every site:
   re-run one structure at a time, and only the structures that fail alone
   are reported as failed.
 - **The trained model comes from its trainer** (``get_torchsim_model``;
-  MACE: ``MaceTorchSimModel``, SevenNet: ``sevennet/torchsim_model.py``),
+  MACE: ``MaceTorchSimModel``, SevenNet: ``sevenn.torchsim.SevenNetModel``),
   never a hard-coded wrapper.
 
 torch-sim (``torch-sim-atomistic``) needs Python >= 3.12; it is the
@@ -177,7 +177,8 @@ def _static_batch(
         [a.copy() for a in structures], model.device, model.dtype
     )
     # Stress needs a cell volume: only for a fully periodic batch, and only
-    # when asked for (MACE and the SevenNet adapter read the flag per call).
+    # when asked for (MACE reads the flag per call; SevenNet always computes stress, kept
+    # below only for periodic structures when asked for).
     previous = model._compute_stress
     model._compute_stress = with_stress and all(all(a.pbc) for a in structures)
     try:

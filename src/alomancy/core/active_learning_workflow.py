@@ -189,7 +189,11 @@ import polars as pl
 from ase import Atoms
 from ase.io import read, write
 
-from alomancy.configs.hpc_profiles import format_table, hpc_profile_row
+from alomancy.configs.hpc_profiles import (
+    check_profile_has_backend,
+    format_table,
+    hpc_profile_row,
+)
 from alomancy.configs.remote_info import get_remote_info
 from alomancy.configs.schema import check_config_keys, format_misplaced
 from alomancy.database.global_database import (
@@ -253,6 +257,7 @@ from alomancy.high_accuracy_evaluation.level_of_theory import (
 from alomancy.mlip.base import (
     ALomancyTrainer,
     CalculatorSpec,
+    check_trainer_installed,
     get_trainer,
     read_predictions,
     run_training,
@@ -1390,9 +1395,19 @@ class ActiveLearningWorkflow(ABC):
             )
         # training.engine: torchsim must be importable and supported by the
         # trainer now, not when the first prediction job runs.
+        # The trainer's backend must be installed here (each backend has its
+        # own install), and training.engine: torchsim importable and
+        # supported by the trainer, now, not when the first job runs.
         training_config = jobs_dict.get("training")
+        trainer_name = (
+            training_config.get("trainer", "mace")
+            if isinstance(training_config, dict)
+            else "mace"
+        )
+        check_trainer_installed(trainer_name)
         if isinstance(training_config, dict):
-            validate_engine(training_config, training_config.get("trainer", "mace"))
+            validate_engine(training_config, trainer_name)
+        self._check_hpc_environments(jobs_dict, trainer_name)
         self._validate_generator_kwargs(jobs_dict.get("structure_generation"))
         self._validate_evaluator_kwargs(jobs_dict.get(_HIGH_ACCURACY_EVALUATION_NAME))
         self._validate_initialiser_kwargs(jobs_dict.get(_INITIALIZATION_NAME))
@@ -1417,6 +1432,48 @@ class ActiveLearningWorkflow(ABC):
         # After setup_logging so the warnings reach the console/log file.
         self._warn_about_unread_keys()
         self.validate_settings()
+
+    @staticmethod
+    def _check_hpc_environments(jobs_dict: dict, trainer_name: str) -> None:
+        """The HPC profiles of the phases that load the model remotely
+        (training, structure_generation) must be installed with the
+        trainer's backend, and torch-sim for training.engine: torchsim."""
+        from alomancy.registry import resolve
+
+        trainer_extra = resolve(
+            "mlip_trainer", trainer_name
+        ).trainer_class.INSTALL_EXTRA
+        training_config = jobs_dict.get("training")
+        torchsim = (
+            isinstance(training_config, dict)
+            and training_config.get("engine", "ase") == "torchsim"
+        )
+        warned: set[str] = set()
+        for phase in ("training", "structure_generation"):
+            phase_dict = jobs_dict.get(phase)
+            hpc = phase_dict.get("hpc") if isinstance(phase_dict, dict) else None
+            if not isinstance(hpc, dict):
+                continue
+            name = str(hpc.get("hpc_name", "?"))
+            if "extras" not in hpc and name not in warned:
+                # A profile from before the backends were split: its venv
+                # was installed with MACE, so that's what it is taken to
+                # have. Said out loud, since nothing in it says so.
+                warned.add(name)
+                logger.warning(
+                    "HPC profile %r has no 'extras', so its environment is "
+                    "taken to be a MACE install ([mace], as every venv was "
+                    "before ALomancy 1.5). Set extras in "
+                    "~/.alomancy/hpc_config.yaml to what the venv has (e.g. "
+                    "[mace], [sevennet, torchsim]) and run 'alomancy "
+                    "upgrade-hpc'.",
+                    name,
+                    extra={
+                        "event": "hpc_profile_extras_assumed",
+                        "data": {"hpc_name": name, "assumed": ["mace"]},
+                    },
+                )
+            check_profile_has_backend(hpc, phase, trainer_extra, torchsim=torchsim)
 
     def _validate_generator_kwargs(self, sg_config: Any) -> None:
         """Run the structure generator's own construction-time check

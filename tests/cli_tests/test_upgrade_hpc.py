@@ -120,7 +120,8 @@ class TestUpgradeOneHost:
         assert (name, success, reason) == ("raven", True, "")
         args, kwargs = mock_run.call_args
         assert args[0] == "raven-alias"
-        assert "pip install --upgrade alomancy" in args[1]
+        # A profile from before the backends were split is a MACE venv.
+        assert args[1] == "/v/bin/python -m pip install --upgrade 'alomancy[mace]'"
         assert kwargs["timeout"] == 42.0
 
     @pytest.mark.unit
@@ -215,3 +216,50 @@ def test_cli_entrypoint_upgrade_hpc():
         main()
 
     m_upgrade.assert_called_once_with()
+
+
+@pytest.mark.unit
+def test_upgrade_installs_the_profiles_extras():
+    from alomancy.cli.upgrade_hpc import _upgrade_one_host
+
+    profile = {
+        "hpc_name": "raven",
+        "pre_cmds": ["source /v/bin/activate"],
+        "extras": ["sevennet", "torchsim"],
+    }
+    with (
+        mock.patch("alomancy.cli.upgrade_hpc.resolve_hpc_host", return_value="r"),
+        mock.patch(
+            "alomancy.cli.upgrade_hpc.derive_python_from_venv",
+            return_value="/v/bin/python",
+        ),
+        mock.patch(
+            "alomancy.cli.upgrade_hpc.run_ssh_command", return_value=(True, "", "")
+        ) as mock_run,
+    ):
+        _upgrade_one_host("raven", profile, timeout=1.0)
+    assert mock_run.call_args.args[1].endswith(
+        "pip install --upgrade 'alomancy[sevennet,torchsim]'"
+    )
+
+
+@pytest.mark.unit
+def test_upgrade_refuses_a_profile_with_both_backends():
+    from alomancy.cli.upgrade_hpc import _upgrade_one_host
+
+    profile = {
+        "hpc_name": "raven",
+        "pre_cmds": ["source /v/bin/activate"],
+        "extras": ["mace", "sevennet"],
+    }
+    with (
+        mock.patch("alomancy.cli.upgrade_hpc.resolve_hpc_host", return_value="r"),
+        mock.patch(
+            "alomancy.cli.upgrade_hpc.derive_python_from_venv",
+            return_value="/v/bin/python",
+        ),
+        mock.patch("alomancy.cli.upgrade_hpc.run_ssh_command") as mock_run,
+    ):
+        _, success, reason = _upgrade_one_host("raven", profile, timeout=1.0)
+    assert not success and "can't share one environment" in reason
+    mock_run.assert_not_called()

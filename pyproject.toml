@@ -34,13 +34,8 @@ dependencies = [
     "expyre-wfl>=0.1.0",
     "mp_api>=0.40.0",
     "pymatgen>2024.2.20",
-    "mace-torch>=0.3.0",
     "sage_lib>=0.1.9.13",
     "polars>=0.20.0",
-    # sevenn >= 0.11 needs e3nn >= 0.5; mace-torch pins e3nn==0.4.4, and e3nn 0.6
-    # breaks MACE stage two (AveragedModel deepcopy of a jit-scripted function).
-    "sevenn>=0.10.4,<0.11",
-    "e3nn==0.4.4",
     "deduplicate-lib>=1.1",
     # Imported directly (report plots); already pulled in by ase.
     "scipy>=1.8",
@@ -50,6 +45,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# The MLIP backends: install exactly one per environment (training.trainer
+# checks at construction that its backend is installed). They can't share
+# one: mace-torch pins e3nn==0.4.4 (e3nn 0.6 breaks MACE stage two, an
+# AveragedModel deepcopy of a jit-scripted function), and sevenn >= 0.11
+# needs e3nn >= 0.5.
+mace = ["mace-torch>=0.3.16", "e3nn==0.4.4"]
+sevennet = ["sevenn>=0.13"]
+
 # An extra (not a dependency group) so Read the Docs can install it.
 docs = [
     "sphinx>=6.0",
@@ -61,6 +64,11 @@ docs = [
 # training.engine: torchsim (mlip/torchsim_engine.py). torch-sim needs
 # Python >= 3.12 and, through nvalchemi-toolkit-ops, torch >= 2.10.
 torchsim = ["torch-sim-atomistic>=0.6.2; python_version >= '3.12'"]
+
+[tool.uv]
+# One backend per environment: `uv sync --extra mace` (the default dev
+# environment) or `uv sync --extra sevennet`; both resolve in one uv.lock.
+conflicts = [[{ extra = "mace" }, { extra = "sevennet" }]]
 
 # Development-only dependencies (PEP 735). `uv sync` installs the `dev`
 # group by default; never part of the published package.

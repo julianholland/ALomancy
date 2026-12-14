@@ -9,6 +9,11 @@ from alomancy.configs.global_config import (
     EXPYRE_CONFIG,
     LEGACY_EXPYRE_CONFIG,
 )
+from alomancy.configs.hpc_profiles import (
+    BACKEND_EXTRAS,
+    install_spec,
+    profile_extras,
+)
 from alomancy.utils.remote_ssh import derive_python_from_venv, run_ssh_command
 
 # ---------------------------------------------------------------------------
@@ -130,8 +135,11 @@ def build_alomancy_profile(
     dft_code: str | None = None,
     dft_paths: dict | None = None,
     max_num_of_concurrent_jobs: int = 20,
+    extras: list[str] | None = None,
 ) -> dict:
-    """Build the dict for one ALomancy HPC profile entry."""
+    """Build the dict for one ALomancy HPC profile entry. *extras*: the
+    alomancy extras its venv is installed with (one MLIP backend,
+    optionally torchsim); default ``["mace"]``."""
     pre_cmds = [venv_cmd]
     if gpu and triton_cache:
         pre_cmds.append(f"export TRITON_CACHE_DIR={triton_cache}")
@@ -143,7 +151,9 @@ def build_alomancy_profile(
         "partitions": partitions,
         "node_info": node_info,
         "max_num_of_concurrent_jobs": max_num_of_concurrent_jobs,
+        "extras": list(extras) if extras is not None else ["mace"],
     }
+    profile_extras(profile)  # validated now, not at the first run
 
     if dft_paths:
         if dft_code == "qe":
@@ -230,10 +240,12 @@ def write_alomancy_hpc_config(
         safe_dump(config, f, default_flow_style=False, sort_keys=False)
 
 
-def run_remote_install(host: str, python_path: str, timeout: float = 300.0) -> None:
-    """Run ``pip install alomancy`` on the remote system over SSH."""
+def run_remote_install(
+    host: str, python_path: str, extras: list[str], timeout: float = 300.0
+) -> None:
+    """Run ``pip install 'alomancy[<extras>]'`` on the remote system over SSH."""
     success, stdout, stderr = run_ssh_command(
-        host, f"{python_path} -m pip install alomancy", timeout=timeout
+        host, f"{python_path} -m pip install {install_spec(extras)}", timeout=timeout
     )
     if not success:
         raise RuntimeError(stderr.strip() or stdout.strip() or "remote install failed")
@@ -437,6 +449,20 @@ def add_hpc_wizard() -> None:
     venv_cmd = _prompt(
         "Venv activation command, e.g. source /u/user/.venvs/alomancy/bin/activate"
     )
+    print(
+        "\nMLIP backend installed in this venv: mace / sevennet. They can't share "
+        "one venv (mace-torch pins e3nn 0.4.4, sevenn needs e3nn >= 0.5): for "
+        "both, make one profile with its own venv per backend."
+    )
+    backend = ""
+    while backend not in BACKEND_EXTRAS:
+        backend = _prompt("MLIP backend", default="mace").strip().lower()
+    extras = [backend]
+    if _yes_no(
+        "Also install torch-sim (training.engine: torchsim; Python >= 3.12)?",
+        default=False,
+    ):
+        extras.append("torchsim")
 
     triton_cache: str | None = None
     if gpu:
@@ -516,6 +542,7 @@ def add_hpc_wizard() -> None:
         dft_code=dft_code,
         dft_paths=dft_paths if dft_paths else None,
         max_num_of_concurrent_jobs=max_num_of_concurrent_jobs,
+        extras=extras,
     )
 
     # --- Write files (before remote install so a failed install doesn't lose answers) ---
@@ -535,17 +562,16 @@ def add_hpc_wizard() -> None:
             default=derived_python,
         ).strip()
         if python_path:
-            print(
-                f"  Running: ssh {ssh_host} '{python_path} -m pip install alomancy' …"
-            )
+            install_cmd = f"{python_path} -m pip install {install_spec(extras)}"
+            print(f"  Running on {ssh_host}: {install_cmd} …")
             try:
-                run_remote_install(ssh_host, python_path)
+                run_remote_install(ssh_host, python_path, extras)
                 print("  Done.")
             except Exception as exc:
                 print(f"  Remote install failed: {exc}")
                 print(
                     "  Please install manually by running:\n"
-                    f"    ssh {ssh_host} '{python_path} -m pip install alomancy'\n"
+                    f'    ssh {ssh_host} "{install_cmd}"\n'
                     "  Config files are already written — continuing setup."
                 )
 

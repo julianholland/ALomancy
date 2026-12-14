@@ -13,8 +13,14 @@ from alomancy.core.active_learning_workflow import (
     _GENERAL_KNOWN_KEYS,
     build_workflow,
 )
+from alomancy.mlip.base import installed_trainers
 
-_HPC = {"hpc_name": "x", "pre_cmds": [], "partitions": ["p"]}
+_HPC = {
+    "hpc_name": "x",
+    "pre_cmds": [],
+    "partitions": ["p"],
+    "extras": installed_trainers()[:1],
+}
 _BASE = {
     "general": {
         "al_workflow": "committee_uncertainty",
@@ -206,6 +212,7 @@ def test_workflow_logs_one_warning_per_misplaced_key(tmp_path, monkeypatch):
     config["structure_generation"]["num_of_md_starts"] = 20
     config["general"]["num_of_al_loop"] = 3
     config["training"]["name"] = "training"
+    config["training"]["trainer"] = installed_trainers()[0]
 
     records: list[logging.LogRecord] = []
     handler = logging.Handler()

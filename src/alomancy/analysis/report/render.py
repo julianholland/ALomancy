@@ -75,6 +75,7 @@ EVENT_DESCRIPTIONS = {
     "novelty_inexact": "novelty tolerance not exact",
     "novelty_selected": "novelty selection",
     "dft_summary": "DFT batch summary",
+    "hpc_profile_extras_assumed": "HPC profiles without extras (taken as MACE)",
 }
 
 
