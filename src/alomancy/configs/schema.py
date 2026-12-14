@@ -23,6 +23,12 @@ open), so it can't drift from what is read.
 from dataclasses import dataclass, field
 from typing import Any
 
+from alomancy.external_property_validation.config import (
+    CONFIG_KEY as _EXTERNAL_PROPERTY_VALIDATION_KEY,
+)
+from alomancy.external_property_validation.config import (
+    EXTERNAL_PROPERTY_VALIDATION_DEFAULTS,
+)
 from alomancy.registry import registered, resolve
 from alomancy.utils.remove_redundancy import REDUNDANCY_KWARGS_DEFAULTS
 
@@ -83,6 +89,18 @@ def config_schema(
         test_filter=OPEN,
         report_suggestions=OPEN,
     )
+    general_schema[_EXTERNAL_PROPERTY_VALIDATION_KEY] = {
+        **dict.fromkeys(EXTERNAL_PROPERTY_VALIDATION_DEFAULTS),
+        "relaxation": dict.fromkeys(
+            EXTERNAL_PROPERTY_VALIDATION_DEFAULTS["relaxation"]
+        ),
+        "d3_settings": dict.fromkeys(
+            EXTERNAL_PROPERTY_VALIDATION_DEFAULTS["d3_settings"]
+        ),
+        # {config_type: [property, ...]}: keys are the user's config_types;
+        # the properties are checked by the section's own validation.
+        "config_types": OPEN,
+    }
     unused[("general",)] = {}
     for name in registered("al_workflow"):
         cls = resolve("al_workflow", name).workflow_class

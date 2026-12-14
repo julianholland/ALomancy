@@ -1,0 +1,449 @@
+"""Run the external property validation: every configured QoI on every
+validated structure, with the best model and (committee_uncertainty) every
+fit of its loop, compared with the structures' reference records.
+
+Nothing here touches the database or submits anything: the workflow passes
+the structures in (structures.validation_structures) and the models run
+locally on ``device``.
+
+Output, in *out_dir*:
+
+- ``external_property_validation_summary.json``: per structure, every
+  model's raw results, the committee statistics, and the comparison of the
+  best model with each reference record;
+- ``external_property_validation_comparison.csv``: the comparisons as one
+  row per (structure, test, model variant, reference, key);
+- the plots of the best model's results.
+"""
+
+import json
+import logging
+import os
+import time
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import polars as pl
+from ase import Atoms
+
+from alomancy.external_property_validation.config import properties_for
+from alomancy.external_property_validation.dispersion import D3_SUFFIX, with_d3
+from alomancy.external_property_validation.models import (
+    ValidationModel,
+    validation_models,
+)
+from alomancy.external_property_validation.plots import plot_errors
+from alomancy.external_property_validation.references import (
+    comparable_records,
+    compare,
+)
+from alomancy.external_property_validation.relaxation import relax_structure
+from alomancy.external_property_validation.structures import (
+    NAME_KEY,
+    reference_records,
+)
+from alomancy.registry import resolve
+
+logger = logging.getLogger(__name__)
+
+SUMMARY_FILE = "external_property_validation_summary.json"
+COMPARISON_FILE = "external_property_validation_comparison.csv"
+_BEST = "best"
+
+
+def run_external_property_validation(
+    cfg: dict,
+    structures: list[Atoms],
+    *,
+    results_dir: Path,
+    out_dir: Path,
+    trainer: str,
+    training_config: dict,
+    seed: int,
+    al_loop: int | None = None,
+    plots: bool = True,
+) -> dict:
+    """Run every test of *cfg* (the resolved
+    general.external_property_validation) on *structures* and write the
+    summary and the comparison table to *out_dir*, and with *plots* the
+    best model's QoI plots (plots/<variant>/) and the error plots
+    (plots/errors/, see plots.plot_errors).
+    Returns the summary. A structure, model or test that fails is recorded
+    with its error and never stops the others."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    started = time.perf_counter()
+
+    models = validation_models(
+        Path(results_dir),
+        trainer,
+        training_config,
+        committee=cfg["committee_uncertainty"],
+    )
+    by_name = {str(a.info[NAME_KEY]): a for a in structures}
+    tests_by_structure = _tests_by_structure(cfg, structures)
+    d3_tests = {
+        name: [t for t in tests if _settings(cfg, by_name[name], t)["d3"]]
+        for name, tests in tests_by_structure.items()
+    }
+    d3_tests = {name: tests for name, tests in d3_tests.items() if tests}
+
+    per_model: dict[str, dict[str, dict]] = {}
+    for model in models:
+        per_model.update(
+            _validate_model(model, by_name, tests_by_structure, d3_tests, cfg, seed)
+        )
+
+    summary: dict[str, Any] = {
+        "al_loop": al_loop,
+        "models": [model.label for model in models],
+        "seed": seed,
+        "structures": {},
+    }
+    missing: list[str] = []
+    for name, test_names in tests_by_structure.items():
+        atoms = by_name[name]
+        entry = {
+            "config_type": atoms.info.get("config_type"),
+            "global_db_id": atoms.info.get("global_db_id"),
+            "formula": atoms.get_chemical_formula(),
+            "per_model": {
+                label: results[name]
+                for label, results in per_model.items()
+                if name in results
+            },
+            "aggregate": {},
+            "comparison": {},
+        }
+        variants = [_BEST, f"{_BEST}{D3_SUFFIX}"] if name in d3_tests else [_BEST]
+        for variant in variants:
+            entry["aggregate"][variant] = _aggregate(per_model, name, variant)
+        for test_name in test_names:
+            comparisons = _compare_test(atoms, test_name, entry, variants)
+            entry["comparison"][test_name] = comparisons
+            if not comparisons:
+                missing.append(f"{name}:{test_name}")
+        summary["structures"][name] = entry
+
+    if missing:
+        logger.warning(
+            "external property validation: no reference to compare with for "
+            "%d structure/test pair(s) (model values reported only): %s",
+            len(missing),
+            ", ".join(missing[:10]) + (" ..." if len(missing) > 10 else ""),
+            extra={
+                "event": "external_property_validation_no_reference",
+                "data": {"pairs": missing},
+            },
+        )
+
+    _write_json(summary, out_dir / SUMMARY_FILE)
+    table = comparison_table(summary)
+    table.write_csv(out_dir / COMPARISON_FILE)
+    if plots:
+        for variant in {_BEST, f"{_BEST}{D3_SUFFIX}"} & set(per_model):
+            _plot(per_model[variant], out_dir / "plots" / variant.replace("+", "_"))
+        try:
+            plot_errors(table, out_dir / "plots" / "errors")
+        except Exception as exc:
+            logger.warning(
+                "external property validation: error plots failed: %s",
+                exc,
+                extra={
+                    "event": "external_property_validation_plot_failed",
+                    "data": {"plot": "errors"},
+                },
+            )
+
+    logger.info(
+        "external property validation: %d model(s), %d structure(s) done in %.1f s",
+        len(models),
+        len(tests_by_structure),
+        time.perf_counter() - started,
+        extra={
+            "event": "external_property_validation_done",
+            "data": {
+                "models": summary["models"],
+                "structures": list(tests_by_structure),
+                "out_dir": str(out_dir),
+            },
+        },
+    )
+    return summary
+
+
+def comparison_table(summary: dict) -> pl.DataFrame:
+    """One row per (structure, test, model variant, reference, key) of a
+    summary's comparisons; list-valued keys (eigenvalues) give one row per
+    element, ``key[i]``."""
+    rows = []
+    for name, entry in summary["structures"].items():
+        for test_name, comparisons in entry["comparison"].items():
+            for comparison in comparisons:
+                for key, values in comparison["keys"].items():
+                    model, reference = values["model"], values["reference"]
+                    pairs = (
+                        [
+                            (f"{key}[{i}]", m, r)
+                            for i, (m, r) in enumerate(
+                                zip(model, reference, strict=True)
+                            )
+                        ]
+                        if isinstance(model, list)
+                        else [(key, model, reference)]
+                    )
+                    for row_key, m, r in pairs:
+                        rows.append(
+                            {
+                                "structure": name,
+                                "config_type": entry["config_type"],
+                                "test": test_name,
+                                "al_loop": summary.get("al_loop"),
+                                "model": comparison["model"],
+                                "source": comparison["source"],
+                                "level_of_theory": comparison["level_of_theory"],
+                                "key": row_key,
+                                "model_value": float(m),
+                                "reference_value": float(r),
+                                "error": float(m) - float(r),
+                                "relative_error": (float(m) - float(r)) / float(r)
+                                if float(r)
+                                else None,
+                                "committee_std": values.get("committee_std")
+                                if not isinstance(model, list)
+                                else None,
+                            }
+                        )
+    schema = {
+        "structure": pl.String,
+        "config_type": pl.String,
+        "test": pl.String,
+        "al_loop": pl.Int64,
+        "model": pl.String,
+        "source": pl.String,
+        "level_of_theory": pl.String,
+        "key": pl.String,
+        "model_value": pl.Float64,
+        "reference_value": pl.Float64,
+        "error": pl.Float64,
+        "relative_error": pl.Float64,
+        "committee_std": pl.Float64,
+    }
+    return pl.DataFrame(rows, schema=schema)
+
+
+def _write_json(summary: dict, path: Path) -> None:
+    """Write *summary* atomically: a crash never leaves half a JSON."""
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(summary, indent=2))
+    os.replace(tmp, path)
+
+
+def _settings(cfg: dict, atoms: Atoms, test_name: str) -> dict:
+    """The settings of *test_name* for *atoms*'s config_type."""
+    settings: dict = properties_for(cfg, atoms.info.get("config_type"))[test_name]
+    return settings
+
+
+def _tests_by_structure(cfg: dict, structures: list[Atoms]) -> dict[str, list[str]]:
+    """structure name -> the properties listed for its config_type
+    (structures with none are left out)."""
+    by_structure: dict[str, list[str]] = {}
+    for atoms in structures:
+        tests = list(properties_for(cfg, atoms.info.get("config_type")))
+        if tests:
+            by_structure[str(atoms.info[NAME_KEY])] = tests
+    return by_structure
+
+
+def _validate_model(
+    model: ValidationModel,
+    structures: dict[str, Atoms],
+    tests_by_structure: dict[str, list[str]],
+    d3_tests: dict[str, list[str]],
+    cfg: dict,
+    seed: int,
+) -> dict[str, dict[str, dict]]:
+    """Raw results of *model*, {label: {structure name: {"relaxed",
+    "tests", "seconds"}}}; with *d3_tests* ({structure name: properties
+    with d3}), also {label+D3: ...} for the model plus D3 on those. A structure that can't be
+    relaxed gets {"relaxed": False, "tests": {}, "error"}; a failed test
+    {"error": message}. Nothing is judged here."""
+    logger.info(
+        "external property validation: starting model %s",
+        model.label,
+        extra={
+            "event": "external_property_validation_model_start",
+            "data": {"model": model.label},
+        },
+    )
+    calc = model.spec.build(cfg["device"])
+    results: dict[str, dict[str, dict]] = {
+        model.label: _validate_with(
+            model.label, calc, structures, tests_by_structure, cfg, seed
+        )
+    }
+    if d3_tests:
+        label = f"{model.label}{D3_SUFFIX}"
+        results[label] = _validate_with(
+            label,
+            with_d3(calc, cfg["d3_settings"], cfg["device"]),
+            structures,
+            d3_tests,
+            cfg,
+            seed,
+        )
+    return results
+
+
+def _validate_with(
+    label: str,
+    calc: Any,
+    structures: dict[str, Atoms],
+    tests_by_structure: dict[str, list[str]],
+    cfg: dict,
+    seed: int,
+) -> dict[str, dict]:
+    results: dict[str, dict] = {}
+    for name, test_names in tests_by_structure.items():
+        try:
+            relaxed, converged = relax_structure(
+                structures[name], calc, cfg["relaxation"], cell=True
+            )
+        except Exception as exc:
+            logger.warning(
+                "external property validation: model %s could not relax %s: %s",
+                label,
+                name,
+                exc,
+                extra={
+                    "event": "external_property_validation_relax_failed",
+                    "data": {"model": label, "structure": name},
+                },
+            )
+            results[name] = {
+                "relaxed": False,
+                "tests": {},
+                "error": f"relaxation failed: {exc}",
+            }
+            continue
+
+        entry: dict[str, Any] = {"relaxed": converged, "tests": {}, "seconds": {}}
+        for test_name in test_names:
+            start = time.perf_counter()
+            try:
+                entry["tests"][test_name] = resolve(
+                    "external_property_qoi", test_name
+                ).run(
+                    relaxed,
+                    calc,
+                    _settings(cfg, structures[name], test_name),
+                    seed=seed,
+                    relaxation=cfg["relaxation"],
+                )
+            except Exception as exc:
+                logger.warning(
+                    "external property validation: %s on %s failed for model %s: %s",
+                    test_name,
+                    name,
+                    label,
+                    exc,
+                    extra={
+                        "event": "external_property_validation_test_failed",
+                        "data": {"model": label, "structure": name, "test": test_name},
+                    },
+                )
+                entry["tests"][test_name] = {"error": str(exc)}
+            entry["seconds"][test_name] = time.perf_counter() - start
+        results[name] = entry
+    return results
+
+
+def _is_scalar(value: Any) -> bool:
+    """A finite float (ints are counts such as n_atoms, bools flags: neither
+    is aggregated)."""
+    return isinstance(value, float) and bool(np.isfinite(value))
+
+
+def _aggregate(per_model: dict, name: str, variant: str) -> dict:
+    """{test: {key: {"best", "n", "mean", "std"}}}: the best model's value of
+    every finite float result and the committee statistics over the fits
+    (of the same variant: plain or +D3). mean/std need two fits."""
+    suffix = variant.removeprefix(_BEST)
+    fits = [
+        label
+        for label in per_model
+        if label != variant
+        and label.endswith(suffix)
+        and (suffix or not label.endswith(D3_SUFFIX))
+    ]
+    best_entry = per_model.get(variant, {}).get(name)
+    aggregate: dict = {}
+    if not best_entry:
+        return aggregate
+    for test_name, best_result in best_entry["tests"].items():
+        if "error" in best_result:
+            continue
+        for key, best_value in best_result.items():
+            if not _is_scalar(best_value):
+                continue
+            values = [
+                per_model[fit][name]["tests"].get(test_name, {}).get(key)
+                for fit in fits
+                if name in per_model[fit]
+            ]
+            values = [v for v in values if _is_scalar(v)]
+            stats: dict[str, Any] = {"best": best_value, "n": len(values)}
+            if len(values) >= 2:
+                stats["mean"] = float(np.mean(values))
+                stats["std"] = float(np.std(values, ddof=1))
+            aggregate.setdefault(test_name, {})[key] = stats
+    return aggregate
+
+
+def _compare_test(
+    atoms: Atoms, test_name: str, entry: dict, variants: list[str]
+) -> list[dict]:
+    """The best model (each variant) against every comparable reference
+    record of *test_name*."""
+    records = reference_records(atoms, test_name)
+    compared_keys = resolve("external_property_qoi", test_name).compared_keys
+    comparisons = []
+    for variant in variants:
+        result = entry["per_model"].get(variant, {}).get("tests", {}).get(test_name)
+        if not result or "error" in result:
+            continue
+        for record in comparable_records(
+            records, model_has_dispersion=variant.endswith(D3_SUFFIX)
+        ):
+            comparison = compare(
+                result,
+                record,
+                compared_keys,
+                entry["aggregate"].get(variant, {}).get(test_name),
+            )
+            if comparison["keys"]:
+                comparisons.append({"model": variant, **comparison})
+    return comparisons
+
+
+def _plot(results: dict, out_dir: Path) -> None:
+    """Plots of one model's successful tests. A failing plot is logged."""
+    for name, entry in results.items():
+        for test_name, result in entry["tests"].items():
+            if "error" in result:
+                continue
+            try:
+                resolve("external_property_qoi", test_name).plot(result, out_dir)
+            except Exception as exc:
+                logger.warning(
+                    "external property validation: plot of %s on %s failed: %s",
+                    test_name,
+                    name,
+                    exc,
+                    extra={
+                        "event": "external_property_validation_plot_failed",
+                        "data": {"structure": name, "test": test_name},
+                    },
+                )

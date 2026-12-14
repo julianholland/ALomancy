@@ -196,8 +196,46 @@ from alomancy.database.global_database import (
     _DEFAULT_DEDUP_CONFIG_TYPES,
     GlobalDatabase,
 )
+from alomancy.external_property_validation.config import (
+    CONFIG_KEY as _EXTERNAL_PROPERTY_VALIDATION_KEY,
+)
+from alomancy.external_property_validation.config import (
+    recalculate_pairs,
+    resolve_external_property_validation_config,
+    validate_external_property_validation_config,
+)
+from alomancy.external_property_validation.existing_data import (
+    stretch_frames_by_parent,
+)
+from alomancy.external_property_validation.plots import (
+    plot_errors_across_loops,
+    read_comparisons_across_loops,
+)
+from alomancy.external_property_validation.reference_dft import (
+    describe as _describe_reference_requests,
+)
+from alomancy.external_property_validation.reference_dft import (
+    fit_requests,
+    pending_requests,
+)
+from alomancy.external_property_validation.references import qoi_key, upsert_record
+from alomancy.external_property_validation.runner import (
+    COMPARISON_FILE as _EXTERNAL_PROPERTY_COMPARISON_FILE,
+)
+from alomancy.external_property_validation.runner import (
+    SUMMARY_FILE as _EXTERNAL_PROPERTY_SUMMARY_FILE,
+)
+from alomancy.external_property_validation.runner import (
+    run_external_property_validation,
+)
+from alomancy.external_property_validation.structures import (
+    attach_mp_references,
+    reference_records,
+    validation_structures,
+)
 from alomancy.high_accuracy_evaluation.bundles import resolve_bundle_settings
 from alomancy.high_accuracy_evaluation.high_accuracy_calc_interface import (
+    dft_input_digest,
     evaluation_done,
     read_initial_frames,
 )
@@ -332,6 +370,10 @@ _SUMMARY_HPC_COLUMNS = (
 _BEST_MODEL_STEM = "ALomancy_best_model"
 _STRUCTURE_GENERATION_NAME = "structure_generation"
 _HIGH_ACCURACY_EVALUATION_NAME = "high_accuracy_evaluation"
+# Phase name and results/<al_loop_n>/ directory of the external property
+# validation; results/<_QOI_REFERENCE_DIR>/ holds its reference DFT.
+_EXTERNAL_PROPERTY_VALIDATION_NAME = "external_property_validation"
+_QOI_REFERENCE_DIR = "qoi_reference"
 
 # structure_generation.num_of_structures_to_generate (the candidate pool a
 # generator produces) defaults to this many times general.
@@ -678,6 +720,7 @@ _GENERAL_KNOWN_KEYS = set(_GENERAL_KWARGS_DEFAULTS) | {
     "test_filter",
     "dataset_kwargs",
     "redundancy_kwargs",
+    _EXTERNAL_PROPERTY_VALIDATION_KEY,
 }
 
 
@@ -1136,6 +1179,22 @@ def _load_high_accuracy_results(
     return self._label_new_structures(ctx, labelled)
 
 
+def _load_external_property_validation(
+    self: "ActiveLearningWorkflow",  # noqa: ARG001 -- phase loader signature
+    ctx: LoopContext,
+    *_args: Any,
+    **_kwargs: Any,
+) -> dict:
+    """external_property_validation.done loader: the summary it wrote."""
+    path = (
+        ctx.workdir
+        / _EXTERNAL_PROPERTY_VALIDATION_NAME
+        / _EXTERNAL_PROPERTY_SUMMARY_FILE
+    )
+    summary: dict = json.loads(path.read_text())
+    return summary
+
+
 def _fit_dir(base_name: str, fit_idx: int) -> Path:
     """results/<loop>/training/fit_<i>: where fit *fit_idx* of a loop lives."""
     return Path("results", base_name, _TRAINING_NAME, f"fit_{fit_idx}")
@@ -1340,6 +1399,21 @@ class ActiveLearningWorkflow(ABC):
         self._validate_remote_dft_path_length(
             jobs_dict.get(_HIGH_ACCURACY_EVALUATION_NAME)
         )
+        self.external_property_validation = resolve_external_property_validation_config(
+            general_config.get(_EXTERNAL_PROPERTY_VALIDATION_KEY)
+        )
+        if self.external_property_validation["enabled"]:
+            validate_external_property_validation_config(
+                self.external_property_validation
+            )
+            if recalculate_pairs(
+                self.external_property_validation
+            ) and not jobs_dict.get(_HIGH_ACCURACY_EVALUATION_NAME):
+                raise ValueError(
+                    f"general.{_EXTERNAL_PROPERTY_VALIDATION_KEY}.recalculate "
+                    "computes QoI references with the high-accuracy evaluator: "
+                    "add a high_accuracy_evaluation section."
+                )
         # After setup_logging so the warnings reach the console/log file.
         self._warn_about_unread_keys()
         self.validate_settings()
@@ -2539,8 +2613,112 @@ class ActiveLearningWorkflow(ABC):
             )
             effective_start = self.start_loop
 
+        self._prepare_qoi_references()
         self._curate_dataset()
         return int(effective_start)
+
+    def _prepare_qoi_references(self) -> None:
+        """Before the first loop to run (every start, so a reference asked
+        for after a restart is computed then): store Materials Project
+        references on validated structures with an mp_id, then compute the
+        DFT references general.external_property_validation.recalculate
+        asks for. Both skip what is already stored."""
+        cfg = self.external_property_validation
+        if not cfg["enabled"]:
+            return
+        attach_mp_references(self.db, cfg)
+        if recalculate_pairs(cfg):
+            self._compute_qoi_references()
+
+    def _compute_qoi_references(self) -> None:
+        """DFT references of the recalculated QoIs: the frames of every
+        pending request (reference_dft.pending_requests) in one evaluator
+        submission, under results/qoi_reference_<digest>/ (the digest names
+        the requests, so a restart reuses the finished calculations). The
+        frames go to training (config_type qoi_<name>, with the starting
+        frames of their geometry optimisations), then each fit is stored as
+        a ``source: dft`` record on its structure."""
+        cfg = self.external_property_validation
+        level = self._evaluator_level_of_theory()
+        structures = validation_structures(
+            self.db, sorted({ct for ct, _ in recalculate_pairs(cfg)})
+        )
+        level_id = level.identity_id()
+        requests = pending_requests(
+            structures,
+            cfg,
+            seed=self.seed,
+            level_id=level_id,
+            candidates=stretch_frames_by_parent(self.db, structures, level_id=level_id),
+        )
+        if not requests:
+            logger.info(
+                "external property validation: every requested DFT reference "
+                "is already stored."
+            )
+            return
+        counts = _describe_reference_requests(requests)
+        logger.info(
+            "external property validation: computing DFT references (%s).",
+            "; ".join(
+                f"{qoi}: {c['structures']} structure(s), {c['frames']} frame(s) "
+                f"to label, {c['reused_frames']} reused from the database"
+                for qoi, c in counts.items()
+            ),
+            extra={
+                "event": "external_property_validation_reference_dft",
+                "data": counts,
+            },
+        )
+        to_label = [frame for r in requests for frame in r.frames]
+        labelled: list[Atoms] = []
+        if to_label:
+            # Named by what is sent to DFT (each frame's geometry and the
+            # level of theory), so a restart, or a request id changing for
+            # another reason (new stretch data), reuses finished DFT.
+            digest = hashlib.sha256(
+                ",".join(
+                    [level_id, *sorted(dft_input_digest(f) for f in to_label)]
+                ).encode()
+            ).hexdigest()[:8]
+            base_name = f"{_QOI_REFERENCE_DIR}_{digest}"
+            hae_config = self.jobs_dict[_HIGH_ACCURACY_EVALUATION_NAME]
+            labelled = _evaluator_orchestrate(
+                to_label,
+                {**hae_config, "fmax": cfg["reference_fmax"]},
+                base_name=base_name,
+                name=_HIGH_ACCURACY_EVALUATION_NAME,
+                hpc=hae_config["hpc"],
+                max_time=hae_config["max_time"],
+                allow_relaxation=True,
+            )
+            # Frames first: a record is stored only once its frames are, so
+            # a crash in between recomputes (from the cached DFT) rather
+            # than leaving a reference whose frames never reached training.
+            for frames in (labelled, read_initial_frames(base_name)):
+                if frames:
+                    self.db.add_structures(
+                        clean_structures(frames, config_type="", already_computed=True),
+                        split="train",
+                    )
+        updates: dict[int, dict] = {}
+        by_parent = {r.parent_id: r.parent for r in requests}
+        for parent_id, records in fit_requests(requests, labelled).items():
+            for qoi, record in records.items():
+                current = updates.get(parent_id, {}).get(qoi_key(qoi))
+                if current is None:
+                    current = reference_records(by_parent[parent_id], qoi)
+                updates.setdefault(parent_id, {})[qoi_key(qoi)] = upsert_record(
+                    current, record
+                )
+        if updates:
+            self.db.set_metadata_bulk(updates)
+        logger.info(
+            "external property validation: %d DFT reference(s) stored, %d "
+            "frame(s) added to training.",
+            sum(len(v) for v in updates.values()),
+            len(labelled),
+        )
 
     def _curate_dataset(self, base_name: str = _INITIALIZATION_NAME) -> None:
         """Train/test quality filters, (if configured) dataset curation,
@@ -3372,12 +3550,15 @@ class ActiveLearningWorkflow(ABC):
             "the best model is in results/best_model/.",
             ctx.loop,
         )
+        self.validate_external_properties(ctx)
         self._write_loop_report(ctx)
 
     def finish_loop(self, ctx: LoopContext) -> None:
         """End of a loop: train/test filters, curation and redundancy
-        removal on the grown database, then mark the loop done."""
+        removal on the grown database, the external property validation
+        (with running_for: every_loop), then mark the loop done."""
         self._curate_dataset(ctx.base_name)
+        self.validate_external_properties(ctx)
         self._mark_phase_done(ctx.base_name, "loop")
         self._write_loop_report(ctx)
         logger.debug(
@@ -3389,6 +3570,71 @@ class ActiveLearningWorkflow(ABC):
             from alomancy.analysis.timing_plots import timing_plots
 
             timing_plots(self.log_file, Path("results", "current_plots"))
+
+    def validate_external_properties(self, ctx: LoopContext) -> dict | None:
+        """The external property validation of this loop's best model, when
+        it is enabled and due (every loop, or only the final training).
+        Never fails the run: an error is logged
+        (``external_property_validation_failed``) and the phase stays
+        undone, so a restart tries again. Returns the summary, or None."""
+        cfg = self.external_property_validation
+        if not cfg["enabled"] or not (ctx.final or cfg["running_for"] == "every_loop"):
+            return None
+        try:
+            summary: dict = self._external_property_validation_phase(ctx)
+        except Exception as exc:
+            logger.warning(
+                "External property validation of %s failed: %s",
+                ctx.base_name,
+                exc,
+                exc_info=True,
+                extra={
+                    "event": "external_property_validation_failed",
+                    "data": {"al_loop": ctx.loop},
+                },
+            )
+            return None
+        return summary
+
+    @phase(_EXTERNAL_PROPERTY_VALIDATION_NAME, load=_load_external_property_validation)
+    def _external_property_validation_phase(self, ctx: LoopContext) -> dict:
+        cfg = self.external_property_validation
+        summary: dict = run_external_property_validation(
+            cfg,
+            validation_structures(self.db, list(cfg["config_types"])),
+            results_dir=Path("results"),
+            out_dir=ctx.workdir / _EXTERNAL_PROPERTY_VALIDATION_NAME,
+            trainer=self.training_config.get("trainer", "mace"),
+            training_config=self.training_config,
+            seed=self.seed,
+            al_loop=ctx.loop,
+            plots=self.plots,
+        )
+        if self.plots:
+            self._plot_qoi_errors_across_loops()
+        return summary
+
+    def _plot_qoi_errors_across_loops(self) -> None:
+        """Every loop's QoI errors against the loop number, in
+        results/current_plots/external_property_validation/ (drawn once two
+        loops have results). A failing plot is logged, never raised."""
+        try:
+            table = read_comparisons_across_loops(
+                Path("results"), _EXTERNAL_PROPERTY_COMPARISON_FILE
+            )
+            plot_errors_across_loops(
+                table,
+                Path("results", "current_plots", _EXTERNAL_PROPERTY_VALIDATION_NAME),
+            )
+        except Exception as exc:
+            logger.warning(
+                "external property validation: error plot across loops failed: %s",
+                exc,
+                extra={
+                    "event": "external_property_validation_plot_failed",
+                    "data": {"plot": "errors_across_loops"},
+                },
+            )
 
     def _write_loop_report(self, ctx: LoopContext) -> None:
         if self.report:

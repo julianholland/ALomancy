@@ -152,7 +152,7 @@ def tolerance_sweep(
     """{tolerance: structures kept} for *steps* tolerances from 0 to the
     largest distance from the first structure, where one is kept.
 
-    Counts are DistanceMatrix's (deduplicate_lib >= 0.1.3): structures in
+    Counts are DistanceMatrix's (deduplicate_lib >= 1.1): structures in
     order, each kept unless within the tolerance of one already kept -- the
     same rule the flagging uses. Starts at 0, so exact duplicates (distance
     0) are flagged from the first step above it. *distance_matrix*, a

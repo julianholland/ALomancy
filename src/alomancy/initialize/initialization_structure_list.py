@@ -7,6 +7,9 @@ from typing import TYPE_CHECKING
 from ase import Atoms
 from ase.io import write
 
+from alomancy.high_accuracy_evaluation.high_accuracy_calc_interface import (
+    dft_input_digest,
+)
 from alomancy.initialize.amorphize import (
     create_amorphous_atoms_list,
     create_amorphous_cluster_atoms_list,
@@ -561,13 +564,18 @@ def create_initialization_atoms_list(
     stretch_compress_atoms_list: list[Atoms] = []
     rattle_atoms_list: list[Atoms] = []
     for target in target_atoms_list:
-        stretch_compress_atoms_list.extend(
-            create_stretch_compress_atoms_list(
-                atoms=target,
-                max_lattice_deformation=max_lattice_deformation,
-                num_structures=num_of_stretch_compress_per_target,
-            )
+        stretched = create_stretch_compress_atoms_list(
+            atoms=target,
+            max_lattice_deformation=max_lattice_deformation,
+            num_structures=num_of_stretch_compress_per_target,
         )
+        # Link to the target (whose DFT result carries the same
+        # dft_input_digest): external_property_validation reuses the
+        # labelled frames in its EOS references (existing_data.py).
+        parent_digest = dft_input_digest(target)
+        for frame in stretched:
+            frame.info["parent_dft_input_digest"] = parent_digest
+        stretch_compress_atoms_list.extend(stretched)
         rattle_atoms_list.extend(
             create_rattle_atoms_list(
                 atoms=target,

@@ -11,6 +11,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Bundled small DFT single points** (`high_accuracy_evaluation.bundle_small_structures`, off by default). Single points of at most `max_atoms` atoms (default 3: isolated atoms, dimers, trimers) run one after another, up to `max_per_job` (default 20) per job, instead of one whole-node job each. Initialisation with 4 elements goes from 204 jobs to 11. Each structure keeps its own output directory, so restarts and salvage work per structure; one that fails is submitted again on restart. A bundle's walltime is the section's `max_time`. Remote reinstall needed.
 - **torch-sim engine** (`training.engine: "torchsim"`, default `"ase"`; extra `alomancy[torchsim]`, Python ≥ 3.12). Committee predictions, fit evaluation, MLIP relaxation and MD run the model on many structures per call, and all of a loop's MD runs share one GPU job instead of one job each. MACE and SevenNet both work; results match the ASE engine (MACE to 1e-10, SevenNet to float32 precision; relaxations reach the same minima). One structure or run that fails is retried alone and never costs the others. NPT uses torch-sim's anisotropic Langevin barostat, whose cell doesn't shear. Remote reinstall needed.
   - SevenNet runs through ALomancy's own adapter for sevenn 0.10: sevenn's torch-sim support needs sevenn ≥ 0.12.1 and e3nn ≥ 0.5, on which MACE neither loads its saved models nor trains (tested with e3nn 0.5.9 and 0.6.0), so the pins stay.
+- **External property validation** (`general.external_property_validation`, off by default). It computes properties with the trained model on database structures and compares them with reference values stored on those structures (`atoms.info["qoi_<property>"]`). This is separate from the energy and force errors on the test set.
+  - Set per config type: `config_types: {init_MP: [eos, {elastic_constants: {strain: 0.02}}]}`. A property is a name (all defaults) or `{name: {setting: value}}`, so each config type has its own settings.
+  - Properties: `eos` (V0, B0, B') and `elastic_constants` (the full C, Voigt/Reuss/Hill moduli, and the eigenvalues of C, which don't depend on cell orientation).
+  - Runs at the end of the final training, or after every loop (`running_for: every_loop`). The best model is used, and with `committee_uncertainty` every fit of its loop too, giving a mean and std.
+  - Output in `results/al_loop_<n>/external_property_validation/`: a JSON summary, a comparison CSV and plots, including the relative error and model-against-reference parity per property. With `every_loop`, `results/current_plots/external_property_validation/` shows each error against the loop. A failing validation is logged and never stops the run.
+  - References:
+    - Materials Project elastic constants are stored on `init_MP` structures, which now keep their `mp_id`. MP serves no EOS data.
+    - `recalculate: true` on a property computes its reference with the run's evaluator before the first loop. Its DFT frames lie between the model's evaluation points and join training as config_type `qoi_<property>`.
+    - EOS references reuse labelled stretch/compress frames of the same structure inside `volume_range`; with five or more, no DFT is run.
+    - Any `qoi_<property>` key on an imported structure is also used.
+  - `d3: true` on a property also reports the model with D3 added (torch-dftd, settings in `d3_settings`), compared with references whose level of theory includes dispersion.
+  - A worked example with demo plots is in `docs/examples.md`, "External Property Validation".
+  - Builds on the validation package of #104, which is renamed to `external_property_validation` and moved from a top-level `validation:` section into `general`.
+- Stretch/compress frames from initialization carry `parent_dft_input_digest`, linking them to the structure they were generated from.
+
+### Changed
+- Requires `ase>=3.23` (`ase.filters`).
+- New dependency: `torch-dftd>=0.5`. Local only, so no HPC reinstall is needed.
+- Requires `deduplicate-lib>=1.1`. Its tolerance search now takes the distance matrix to search as an argument; novelty selection passes its own, so its picks are unchanged. With 1.1 and the old ALomancy, novelty selection failed with a `TypeError`.
 
 ## [1.4.0] - 2026-12-01
 
