@@ -277,8 +277,46 @@
     <span class="n">_DEFAULT_DEDUP_CONFIG_TYPES</span><span class="p">,</span>
     <span class="n">GlobalDatabase</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.external_property_validation.config</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">CONFIG_KEY</span> <span class="k">as</span> <span class="n">_EXTERNAL_PROPERTY_VALIDATION_KEY</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.external_property_validation.config</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">recalculate_pairs</span><span class="p">,</span>
+    <span class="n">resolve_external_property_validation_config</span><span class="p">,</span>
+    <span class="n">validate_external_property_validation_config</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.external_property_validation.existing_data</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">stretch_frames_by_parent</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.external_property_validation.plots</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">plot_errors_across_loops</span><span class="p">,</span>
+    <span class="n">read_comparisons_across_loops</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.external_property_validation.reference_dft</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">describe</span> <span class="k">as</span> <span class="n">_describe_reference_requests</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.external_property_validation.reference_dft</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">fit_requests</span><span class="p">,</span>
+    <span class="n">pending_requests</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.external_property_validation.references</span><span class="w"> </span><span class="kn">import</span> <span class="n">qoi_key</span><span class="p">,</span> <span class="n">upsert_record</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.external_property_validation.runner</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">COMPARISON_FILE</span> <span class="k">as</span> <span class="n">_EXTERNAL_PROPERTY_COMPARISON_FILE</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.external_property_validation.runner</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">SUMMARY_FILE</span> <span class="k">as</span> <span class="n">_EXTERNAL_PROPERTY_SUMMARY_FILE</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.external_property_validation.runner</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">run_external_property_validation</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.external_property_validation.structures</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">attach_mp_references</span><span class="p">,</span>
+    <span class="n">reference_records</span><span class="p">,</span>
+    <span class="n">validation_structures</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.high_accuracy_evaluation.bundles</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_bundle_settings</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.high_accuracy_evaluation.high_accuracy_calc_interface</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">dft_input_digest</span><span class="p">,</span>
     <span class="n">evaluation_done</span><span class="p">,</span>
     <span class="n">read_initial_frames</span><span class="p">,</span>
 <span class="p">)</span>
@@ -413,6 +451,10 @@
 <span class="n">_BEST_MODEL_STEM</span> <span class="o">=</span> <span class="s2">"ALomancy_best_model"</span>
 <span class="n">_STRUCTURE_GENERATION_NAME</span> <span class="o">=</span> <span class="s2">"structure_generation"</span>
 <span class="n">_HIGH_ACCURACY_EVALUATION_NAME</span> <span class="o">=</span> <span class="s2">"high_accuracy_evaluation"</span>
+<span class="c1"># Phase name and results/&lt;al_loop_n&gt;/ directory of the external property</span>
+<span class="c1"># validation; results/&lt;_QOI_REFERENCE_DIR&gt;/ holds its reference DFT.</span>
+<span class="n">_EXTERNAL_PROPERTY_VALIDATION_NAME</span> <span class="o">=</span> <span class="s2">"external_property_validation"</span>
+<span class="n">_QOI_REFERENCE_DIR</span> <span class="o">=</span> <span class="s2">"qoi_reference"</span>
 
 <span class="c1"># structure_generation.num_of_structures_to_generate (the candidate pool a</span>
 <span class="c1"># generator produces) defaults to this many times general.</span>
@@ -759,6 +801,7 @@
     <span class="s2">"test_filter"</span><span class="p">,</span>
     <span class="s2">"dataset_kwargs"</span><span class="p">,</span>
     <span class="s2">"redundancy_kwargs"</span><span class="p">,</span>
+    <span class="n">_EXTERNAL_PROPERTY_VALIDATION_KEY</span><span class="p">,</span>
 <span class="p">}</span>
 
 
@@ -1217,6 +1260,22 @@
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_label_new_structures</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">labelled</span><span class="p">)</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_load_external_property_validation</span><span class="p">(</span>
+    <span class="bp">self</span><span class="p">:</span> <span class="s2">"ActiveLearningWorkflow"</span><span class="p">,</span>  <span class="c1"># noqa: ARG001 -- phase loader signature</span>
+    <span class="n">ctx</span><span class="p">:</span> <span class="n">LoopContext</span><span class="p">,</span>
+    <span class="o">*</span><span class="n">_args</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="o">**</span><span class="n">_kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""external_property_validation.done loader: the summary it wrote."""</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">ctx</span><span class="o">.</span><span class="n">workdir</span>
+        <span class="o">/</span> <span class="n">_EXTERNAL_PROPERTY_VALIDATION_NAME</span>
+        <span class="o">/</span> <span class="n">_EXTERNAL_PROPERTY_SUMMARY_FILE</span>
+    <span class="p">)</span>
+    <span class="n">summary</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span>
+    <span class="k">return</span> <span class="n">summary</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_fit_dir</span><span class="p">(</span><span class="n">base_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">fit_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""results/&lt;loop&gt;/training/fit_&lt;i&gt;: where fit *fit_idx* of a loop lives."""</span>
     <span class="k">return</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"results"</span><span class="p">,</span> <span class="n">base_name</span><span class="p">,</span> <span class="n">_TRAINING_NAME</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"fit_</span><span class="si">{</span><span class="n">fit_idx</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
@@ -1421,6 +1480,21 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_validate_remote_dft_path_length</span><span class="p">(</span>
             <span class="n">jobs_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_HIGH_ACCURACY_EVALUATION_NAME</span><span class="p">)</span>
         <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">external_property_validation</span> <span class="o">=</span> <span class="n">resolve_external_property_validation_config</span><span class="p">(</span>
+            <span class="n">general_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_EXTERNAL_PROPERTY_VALIDATION_KEY</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">external_property_validation</span><span class="p">[</span><span class="s2">"enabled"</span><span class="p">]:</span>
+            <span class="n">validate_external_property_validation_config</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">external_property_validation</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">recalculate_pairs</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">external_property_validation</span>
+            <span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">jobs_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_HIGH_ACCURACY_EVALUATION_NAME</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"general.</span><span class="si">{</span><span class="n">_EXTERNAL_PROPERTY_VALIDATION_KEY</span><span class="si">}</span><span class="s2">.recalculate "</span>
+                    <span class="s2">"computes QoI references with the high-accuracy evaluator: "</span>
+                    <span class="s2">"add a high_accuracy_evaluation section."</span>
+                <span class="p">)</span>
         <span class="c1"># After setup_logging so the warnings reach the console/log file.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_warn_about_unread_keys</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">validate_settings</span><span class="p">()</span>
@@ -2620,8 +2694,112 @@
             <span class="p">)</span>
             <span class="n">effective_start</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">start_loop</span>
 
+        <span class="bp">self</span><span class="o">.</span><span class="n">_prepare_qoi_references</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_curate_dataset</span><span class="p">()</span>
         <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">effective_start</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_prepare_qoi_references</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Before the first loop to run (every start, so a reference asked</span>
+<span class="sd">        for after a restart is computed then): store Materials Project</span>
+<span class="sd">        references on validated structures with an mp_id, then compute the</span>
+<span class="sd">        DFT references general.external_property_validation.recalculate</span>
+<span class="sd">        asks for. Both skip what is already stored."""</span>
+        <span class="n">cfg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">external_property_validation</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"enabled"</span><span class="p">]:</span>
+            <span class="k">return</span>
+        <span class="n">attach_mp_references</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">db</span><span class="p">,</span> <span class="n">cfg</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">recalculate_pairs</span><span class="p">(</span><span class="n">cfg</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_compute_qoi_references</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_compute_qoi_references</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""DFT references of the recalculated QoIs: the frames of every</span>
+<span class="sd">        pending request (reference_dft.pending_requests) in one evaluator</span>
+<span class="sd">        submission, under results/qoi_reference_&lt;digest&gt;/ (the digest names</span>
+<span class="sd">        the requests, so a restart reuses the finished calculations). The</span>
+<span class="sd">        frames go to training (config_type qoi_&lt;name&gt;, with the starting</span>
+<span class="sd">        frames of their geometry optimisations), then each fit is stored as</span>
+<span class="sd">        a ``source: dft`` record on its structure."""</span>
+        <span class="n">cfg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">external_property_validation</span>
+        <span class="n">level</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_evaluator_level_of_theory</span><span class="p">()</span>
+        <span class="n">structures</span> <span class="o">=</span> <span class="n">validation_structures</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">db</span><span class="p">,</span> <span class="nb">sorted</span><span class="p">({</span><span class="n">ct</span> <span class="k">for</span> <span class="n">ct</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">recalculate_pairs</span><span class="p">(</span><span class="n">cfg</span><span class="p">)})</span>
+        <span class="p">)</span>
+        <span class="n">level_id</span> <span class="o">=</span> <span class="n">level</span><span class="o">.</span><span class="n">identity_id</span><span class="p">()</span>
+        <span class="n">requests</span> <span class="o">=</span> <span class="n">pending_requests</span><span class="p">(</span>
+            <span class="n">structures</span><span class="p">,</span>
+            <span class="n">cfg</span><span class="p">,</span>
+            <span class="n">seed</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">seed</span><span class="p">,</span>
+            <span class="n">level_id</span><span class="o">=</span><span class="n">level_id</span><span class="p">,</span>
+            <span class="n">candidates</span><span class="o">=</span><span class="n">stretch_frames_by_parent</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">db</span><span class="p">,</span> <span class="n">structures</span><span class="p">,</span> <span class="n">level_id</span><span class="o">=</span><span class="n">level_id</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">requests</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                <span class="s2">"external property validation: every requested DFT reference "</span>
+                <span class="s2">"is already stored."</span>
+            <span class="p">)</span>
+            <span class="k">return</span>
+        <span class="n">counts</span> <span class="o">=</span> <span class="n">_describe_reference_requests</span><span class="p">(</span><span class="n">requests</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="s2">"external property validation: computing DFT references (</span><span class="si">%s</span><span class="s2">)."</span><span class="p">,</span>
+            <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">qoi</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'structures'</span><span class="p">]</span><span class="si">}</span><span class="s2"> structure(s), </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'frames'</span><span class="p">]</span><span class="si">}</span><span class="s2"> frame(s) "</span>
+                <span class="sa">f</span><span class="s2">"to label, </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">'reused_frames'</span><span class="p">]</span><span class="si">}</span><span class="s2"> reused from the database"</span>
+                <span class="k">for</span> <span class="n">qoi</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">counts</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="p">),</span>
+            <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"external_property_validation_reference_dft"</span><span class="p">,</span>
+                <span class="s2">"data"</span><span class="p">:</span> <span class="n">counts</span><span class="p">,</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+        <span class="n">to_label</span> <span class="o">=</span> <span class="p">[</span><span class="n">frame</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">requests</span> <span class="k">for</span> <span class="n">frame</span> <span class="ow">in</span> <span class="n">r</span><span class="o">.</span><span class="n">frames</span><span class="p">]</span>
+        <span class="n">labelled</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="n">to_label</span><span class="p">:</span>
+            <span class="c1"># Named by what is sent to DFT (each frame's geometry and the</span>
+            <span class="c1"># level of theory), so a restart, or a request id changing for</span>
+            <span class="c1"># another reason (new stretch data), reuses finished DFT.</span>
+            <span class="n">digest</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span>
+                <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+                    <span class="p">[</span><span class="n">level_id</span><span class="p">,</span> <span class="o">*</span><span class="nb">sorted</span><span class="p">(</span><span class="n">dft_input_digest</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">to_label</span><span class="p">)]</span>
+                <span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">8</span><span class="p">]</span>
+            <span class="n">base_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_QOI_REFERENCE_DIR</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">digest</span><span class="si">}</span><span class="s2">"</span>
+            <span class="n">hae_config</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">jobs_dict</span><span class="p">[</span><span class="n">_HIGH_ACCURACY_EVALUATION_NAME</span><span class="p">]</span>
+            <span class="n">labelled</span> <span class="o">=</span> <span class="n">_evaluator_orchestrate</span><span class="p">(</span>
+                <span class="n">to_label</span><span class="p">,</span>
+                <span class="p">{</span><span class="o">**</span><span class="n">hae_config</span><span class="p">,</span> <span class="s2">"fmax"</span><span class="p">:</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"reference_fmax"</span><span class="p">]},</span>
+                <span class="n">base_name</span><span class="o">=</span><span class="n">base_name</span><span class="p">,</span>
+                <span class="n">name</span><span class="o">=</span><span class="n">_HIGH_ACCURACY_EVALUATION_NAME</span><span class="p">,</span>
+                <span class="n">hpc</span><span class="o">=</span><span class="n">hae_config</span><span class="p">[</span><span class="s2">"hpc"</span><span class="p">],</span>
+                <span class="n">max_time</span><span class="o">=</span><span class="n">hae_config</span><span class="p">[</span><span class="s2">"max_time"</span><span class="p">],</span>
+                <span class="n">allow_relaxation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="c1"># Frames first: a record is stored only once its frames are, so</span>
+            <span class="c1"># a crash in between recomputes (from the cached DFT) rather</span>
+            <span class="c1"># than leaving a reference whose frames never reached training.</span>
+            <span class="k">for</span> <span class="n">frames</span> <span class="ow">in</span> <span class="p">(</span><span class="n">labelled</span><span class="p">,</span> <span class="n">read_initial_frames</span><span class="p">(</span><span class="n">base_name</span><span class="p">)):</span>
+                <span class="k">if</span> <span class="n">frames</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">add_structures</span><span class="p">(</span>
+                        <span class="n">clean_structures</span><span class="p">(</span><span class="n">frames</span><span class="p">,</span> <span class="n">config_type</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">already_computed</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+                        <span class="n">split</span><span class="o">=</span><span class="s2">"train"</span><span class="p">,</span>
+                    <span class="p">)</span>
+        <span class="n">updates</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">by_parent</span> <span class="o">=</span> <span class="p">{</span><span class="n">r</span><span class="o">.</span><span class="n">parent_id</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">parent</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">requests</span><span class="p">}</span>
+        <span class="k">for</span> <span class="n">parent_id</span><span class="p">,</span> <span class="n">records</span> <span class="ow">in</span> <span class="n">fit_requests</span><span class="p">(</span><span class="n">requests</span><span class="p">,</span> <span class="n">labelled</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">for</span> <span class="n">qoi</span><span class="p">,</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">records</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">current</span> <span class="o">=</span> <span class="n">updates</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">parent_id</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">qoi_key</span><span class="p">(</span><span class="n">qoi</span><span class="p">))</span>
+                <span class="k">if</span> <span class="n">current</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">current</span> <span class="o">=</span> <span class="n">reference_records</span><span class="p">(</span><span class="n">by_parent</span><span class="p">[</span><span class="n">parent_id</span><span class="p">],</span> <span class="n">qoi</span><span class="p">)</span>
+                <span class="n">updates</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">parent_id</span><span class="p">,</span> <span class="p">{})[</span><span class="n">qoi_key</span><span class="p">(</span><span class="n">qoi</span><span class="p">)]</span> <span class="o">=</span> <span class="n">upsert_record</span><span class="p">(</span>
+                    <span class="n">current</span><span class="p">,</span> <span class="n">record</span>
+                <span class="p">)</span>
+        <span class="k">if</span> <span class="n">updates</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">set_metadata_bulk</span><span class="p">(</span><span class="n">updates</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="s2">"external property validation: </span><span class="si">%d</span><span class="s2"> DFT reference(s) stored, </span><span class="si">%d</span><span class="s2"> "</span>
+            <span class="s2">"frame(s) added to training."</span><span class="p">,</span>
+            <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">updates</span><span class="o">.</span><span class="n">values</span><span class="p">()),</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">labelled</span><span class="p">),</span>
+        <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_curate_dataset</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">base_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">_INITIALIZATION_NAME</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Train/test quality filters, (if configured) dataset curation,</span>
@@ -3453,12 +3631,15 @@
             <span class="s2">"the best model is in results/best_model/."</span><span class="p">,</span>
             <span class="n">ctx</span><span class="o">.</span><span class="n">loop</span><span class="p">,</span>
         <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">validate_external_properties</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_write_loop_report</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">finish_loop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">LoopContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""End of a loop: train/test filters, curation and redundancy</span>
-<span class="sd">        removal on the grown database, then mark the loop done."""</span>
+<span class="sd">        removal on the grown database, the external property validation</span>
+<span class="sd">        (with running_for: every_loop), then mark the loop done."""</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_curate_dataset</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">base_name</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">validate_external_properties</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_mark_phase_done</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">base_name</span><span class="p">,</span> <span class="s2">"loop"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_write_loop_report</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
@@ -3470,6 +3651,71 @@
             <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.analysis.timing_plots</span><span class="w"> </span><span class="kn">import</span> <span class="n">timing_plots</span>
 
             <span class="n">timing_plots</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">log_file</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"results"</span><span class="p">,</span> <span class="s2">"current_plots"</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">validate_external_properties</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">LoopContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The external property validation of this loop's best model, when</span>
+<span class="sd">        it is enabled and due (every loop, or only the final training).</span>
+<span class="sd">        Never fails the run: an error is logged</span>
+<span class="sd">        (``external_property_validation_failed``) and the phase stays</span>
+<span class="sd">        undone, so a restart tries again. Returns the summary, or None."""</span>
+        <span class="n">cfg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">external_property_validation</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"enabled"</span><span class="p">]</span> <span class="ow">or</span> <span class="ow">not</span> <span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">final</span> <span class="ow">or</span> <span class="n">cfg</span><span class="p">[</span><span class="s2">"running_for"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"every_loop"</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">summary</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_external_property_validation_phase</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="s2">"External property validation of </span><span class="si">%s</span><span class="s2"> failed: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+                <span class="n">ctx</span><span class="o">.</span><span class="n">base_name</span><span class="p">,</span>
+                <span class="n">exc</span><span class="p">,</span>
+                <span class="n">exc_info</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+                    <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"external_property_validation_failed"</span><span class="p">,</span>
+                    <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"al_loop"</span><span class="p">:</span> <span class="n">ctx</span><span class="o">.</span><span class="n">loop</span><span class="p">},</span>
+                <span class="p">},</span>
+            <span class="p">)</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="n">summary</span>
+
+    <span class="nd">@phase</span><span class="p">(</span><span class="n">_EXTERNAL_PROPERTY_VALIDATION_NAME</span><span class="p">,</span> <span class="n">load</span><span class="o">=</span><span class="n">_load_external_property_validation</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_external_property_validation_phase</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">LoopContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+        <span class="n">cfg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">external_property_validation</span>
+        <span class="n">summary</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">run_external_property_validation</span><span class="p">(</span>
+            <span class="n">cfg</span><span class="p">,</span>
+            <span class="n">validation_structures</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">db</span><span class="p">,</span> <span class="nb">list</span><span class="p">(</span><span class="n">cfg</span><span class="p">[</span><span class="s2">"config_types"</span><span class="p">])),</span>
+            <span class="n">results_dir</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="s2">"results"</span><span class="p">),</span>
+            <span class="n">out_dir</span><span class="o">=</span><span class="n">ctx</span><span class="o">.</span><span class="n">workdir</span> <span class="o">/</span> <span class="n">_EXTERNAL_PROPERTY_VALIDATION_NAME</span><span class="p">,</span>
+            <span class="n">trainer</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">training_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"trainer"</span><span class="p">,</span> <span class="s2">"mace"</span><span class="p">),</span>
+            <span class="n">training_config</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">training_config</span><span class="p">,</span>
+            <span class="n">seed</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">seed</span><span class="p">,</span>
+            <span class="n">al_loop</span><span class="o">=</span><span class="n">ctx</span><span class="o">.</span><span class="n">loop</span><span class="p">,</span>
+            <span class="n">plots</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">plots</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">plots</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_plot_qoi_errors_across_loops</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">summary</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_plot_qoi_errors_across_loops</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Every loop's QoI errors against the loop number, in</span>
+<span class="sd">        results/current_plots/external_property_validation/ (drawn once two</span>
+<span class="sd">        loops have results). A failing plot is logged, never raised."""</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">table</span> <span class="o">=</span> <span class="n">read_comparisons_across_loops</span><span class="p">(</span>
+                <span class="n">Path</span><span class="p">(</span><span class="s2">"results"</span><span class="p">),</span> <span class="n">_EXTERNAL_PROPERTY_COMPARISON_FILE</span>
+            <span class="p">)</span>
+            <span class="n">plot_errors_across_loops</span><span class="p">(</span>
+                <span class="n">table</span><span class="p">,</span>
+                <span class="n">Path</span><span class="p">(</span><span class="s2">"results"</span><span class="p">,</span> <span class="s2">"current_plots"</span><span class="p">,</span> <span class="n">_EXTERNAL_PROPERTY_VALIDATION_NAME</span><span class="p">),</span>
+            <span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="s2">"external property validation: error plot across loops failed: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+                <span class="n">exc</span><span class="p">,</span>
+                <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+                    <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"external_property_validation_plot_failed"</span><span class="p">,</span>
+                    <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"plot"</span><span class="p">:</span> <span class="s2">"errors_across_loops"</span><span class="p">},</span>
+                <span class="p">},</span>
+            <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_write_loop_report</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">LoopContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">report</span><span class="p">:</span>

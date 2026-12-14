@@ -74,6 +74,13 @@
 <li class="toctree-l2"><a class="reference internal" href="#adding-a-new-backend">Adding a New Backend</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#starting-from-existing-data">Starting From Existing Data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#filtering-the-training-and-test-sets">Filtering the Training and Test Sets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#external-property-validation">External Property Validation</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#properties-and-their-settings">Properties and their settings</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#settings-of-the-whole-section">Settings of the whole section</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#references">References</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#example-pd-and-pt-from-materials-project-and-graphite">Example: Pd and Pt from Materials Project, and graphite</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="#model-predictions-in-the-globaldatabase">Model Predictions in the GlobalDatabase</a></li>
 </ul>
 </li>
@@ -1018,6 +1025,151 @@ database. <code class="docutils literal notranslate"><span class="pre">general.t
 <li><p><code class="docutils literal notranslate"><span class="pre">none</span></code>: no structure.</p></li>
 </ul>
 <p>The isolated atom’s moment is fixed to its ground state; dimers and trimers start magnetic and relax. Don’t set the codes’ own spin keywords (QE <code class="docutils literal notranslate"><span class="pre">nspin</span></code>, VASP <code class="docutils literal notranslate"><span class="pre">ISPIN</span></code>, FHI-aims <code class="docutils literal notranslate"><span class="pre">spin</span></code>, …): this setting owns them.</p>
+</section>
+<section id="external-property-validation">
+<h2>External Property Validation<a class="headerlink" href="#external-property-validation" title="Link to this heading"></a></h2>
+<p>The test-set errors show how well the model reproduces energies and forces. External property validation checks properties computed <em>with</em> the model, such as the equation of state (EOS) and elastic constants, against reference values stored on database structures. It is off by default and is set under <code class="docutils literal notranslate"><span class="pre">general</span></code>.</p>
+<p>For each config type you want to check, list the properties to validate on it. A property is either a name, which uses all of its defaults, or <code class="docutils literal notranslate"><span class="pre">{name:</span> <span class="pre">{setting:</span> <span class="pre">value}}</span></code> to change only what you list:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">general</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external_property_validation</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">config_types</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">init_MP</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">eos</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">elastic_constants</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">strain</span><span class="p">:</span><span class="w"> </span><span class="nv">0.02</span><span class="p p-Indicator">}}]</span>
+<span class="w">      </span><span class="nt">my_stuff</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">eos</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">n_steps</span><span class="p">:</span><span class="w"> </span><span class="nv">21</span><span class="p p-Indicator">}}]</span>
+</pre></div>
+</div>
+<p>Every structure of <code class="docutils literal notranslate"><span class="pre">init_MP</span></code> gets the EOS with default settings and elastic constants at ±2% strain. Every structure of <code class="docutils literal notranslate"><span class="pre">my_stuff</span></code> gets the EOS on 21 points. Starting frames of geometry optimisations and duplicates are skipped.</p>
+<section id="properties-and-their-settings">
+<h3>Properties and their settings<a class="headerlink" href="#properties-and-their-settings" title="Link to this heading"></a></h3>
+<p>Besides its own settings, every property takes two switches:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">recalculate</span></code> (default <code class="docutils literal notranslate"><span class="pre">false</span></code>): compute this property’s reference with the run’s DFT (<code class="docutils literal notranslate"><span class="pre">high_accuracy_evaluation</span></code>) before the first loop. Without it, references already on the structures are used (below).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">d3</span></code> (default <code class="docutils literal notranslate"><span class="pre">false</span></code>): also run the property with D3 dispersion added to the model, reported as <code class="docutils literal notranslate"><span class="pre">best+D3</span></code>. Use it for structures bound by dispersion, such as graphite.</p></li>
+</ul>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Property</p></th>
+<th class="head"><p>Setting</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">eos</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">volume_range</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">[0.9,</span> <span class="pre">1.1]</span></code></p></td>
+<td><p>volumes as fractions of the relaxed V0</p></td>
+</tr>
+<tr class="row-odd"><td><p></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">n_steps</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">9</span></code></p></td>
+<td><p>points on that range; odd and at least 5, so one sits on V0</p></td>
+</tr>
+<tr class="row-even"><td><p></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">eos_type</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">birchmurnaghan</span></code></p></td>
+<td><p>any ASE EOS form (<code class="docutils literal notranslate"><span class="pre">murnaghan</span></code>, <code class="docutils literal notranslate"><span class="pre">vinet</span></code>, …)</p></td>
+</tr>
+<tr class="row-odd"><td><p></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">n_random_windows</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">null</span></code></p></td>
+<td><p>also refit on this many random sub-ranges (reported, not compared)</p></td>
+</tr>
+<tr class="row-even"><td><p></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">random_seed_steps</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">null</span></code></p></td>
+<td><p>seed of those windows; <code class="docutils literal notranslate"><span class="pre">null</span></code> uses <code class="docutils literal notranslate"><span class="pre">general.seed</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">elastic_constants</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">strain</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.01</span></code></p></td>
+<td><p>largest strain (±), at most 0.05</p></td>
+</tr>
+<tr class="row-even"><td><p></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">n_points</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">5</span></code></p></td>
+<td><p>strains per Voigt direction, at least 3</p></td>
+</tr>
+<tr class="row-odd"><td><p></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">relax_ions</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>relax the atoms at each strain (no effect on one-atom cells)</p></td>
+</tr>
+</tbody>
+</table>
+<p>The EOS gives V0, B0 and B’. Elastic constants give the full C, the Voigt/Reuss/Hill bulk and shear moduli, Young’s modulus, Poisson’s ratio and the eigenvalues of C.</p>
+</section>
+<section id="settings-of-the-whole-section">
+<h3>Settings of the whole section<a class="headerlink" href="#settings-of-the-whole-section" title="Link to this heading"></a></h3>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">general</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external_property_validation</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">              </span><span class="c1"># off by default</span>
+<span class="w">    </span><span class="nt">running_for</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">final</span><span class="w">          </span><span class="c1"># final | every_loop</span>
+<span class="w">    </span><span class="nt">device</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cpu</span><span class="w">                 </span><span class="c1"># where the models run (locally)</span>
+<span class="w">    </span><span class="nt">committee_uncertainty</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w"> </span><span class="c1"># best model + every fit of its loop (mean, std)</span>
+<span class="w">    </span><span class="nt">config_types</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span><span class="w">            </span><span class="c1"># required when enabled: {config_type: [property, ...]}</span>
+<span class="w">    </span><span class="nt">reference_fmax</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.01</span><span class="w">        </span><span class="c1"># eV/Å, DFT ion relaxation of recalculated elastic frames</span>
+<span class="w">    </span><span class="nt">relaxation</span><span class="p">:</span><span class="w">                 </span><span class="c1"># model relaxation (cell + ions, symmetry kept) before each property</span>
+<span class="w">      </span><span class="nt">fmax</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.001</span><span class="w">               </span><span class="c1"># eV/Å</span>
+<span class="w">      </span><span class="nt">steps</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">400</span>
+<span class="w">      </span><span class="nt">optimizer</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">FIRE</span>
+<span class="w">    </span><span class="nt">d3_settings</span><span class="p">:</span><span class="w">                </span><span class="c1"># used by properties with d3: true</span>
+<span class="w">      </span><span class="nt">damping</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bj</span><span class="w">               </span><span class="c1"># zero | bj | zerom | bjm</span>
+<span class="w">      </span><span class="nt">xc</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pbe</span>
+<span class="w">      </span><span class="nt">cutoff</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">21.167</span><span class="w">            </span><span class="c1"># Å (40 Bohr)</span>
+</pre></div>
+</div>
+</section>
+<section id="references">
+<h3>References<a class="headerlink" href="#references" title="Link to this heading"></a></h3>
+<p>Each structure holds its references as <code class="docutils literal notranslate"><span class="pre">atoms.info[&quot;qoi_&lt;property&gt;&quot;]</span></code>, a list of records, each with a <code class="docutils literal notranslate"><span class="pre">source</span></code> and the level of theory it was computed at. A property is compared only where a reference exists. Without one, the model’s value is still reported and an <code class="docutils literal notranslate"><span class="pre">external_property_validation_no_reference</span></code> warning is logged.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">mp</span></code>: structures from <code class="docutils literal notranslate"><span class="pre">mp_kwargs</span></code> keep their <code class="docutils literal notranslate"><span class="pre">mp_id</span></code>, and their Materials Project elastic constants are stored at the start of the run (needs <code class="docutils literal notranslate"><span class="pre">MP_API_KEY</span></code>). MP gives the tensor in its own orientation, so the comparison uses the moduli and the eigenvalues of C, which don’t depend on orientation. MP serves no EOS data.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dft</span></code>: from <code class="docutils literal notranslate"><span class="pre">recalculate:</span> <span class="pre">true</span></code>. The DFT frames sit between the points the model is evaluated on, so the model is never validated on its own training data. They join the training set as config type <code class="docutils literal notranslate"><span class="pre">qoi_&lt;property&gt;</span></code>. A reference is not computed again unless its settings, the structure or the evaluator change.</p>
+<ul>
+<li><p>For <code class="docutils literal notranslate"><span class="pre">eos</span></code>, labelled stretch/compress frames of the same structure (from <code class="docutils literal notranslate"><span class="pre">stretch_compress_targets_kwargs</span></code>, at the evaluator’s level of theory) whose volume falls inside <code class="docutils literal notranslate"><span class="pre">volume_range</span></code> are reused, together with the structure itself. With five or more, no new DFT is run; otherwise they are fitted together with the new frames. The default ±20% stretch puts few points inside the range; <code class="docutils literal notranslate"><span class="pre">max_lattice_deformation:</span> <span class="pre">0.03</span></code> with five or more points per target does.</p></li>
+</ul>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">user</span></code>: any <code class="docutils literal notranslate"><span class="pre">qoi_&lt;property&gt;</span></code> key on an imported structure, e.g. <code class="docutils literal notranslate"><span class="pre">qoi_eos={&quot;bulk_modulus_GPa&quot;:</span> <span class="pre">170.0}</span></code> in an xyz file.</p></li>
+</ul>
+<p>The plain model is compared with references without dispersion, and the <code class="docutils literal notranslate"><span class="pre">+D3</span></code> model with references that include it.</p>
+</section>
+<section id="example-pd-and-pt-from-materials-project-and-graphite">
+<h3>Example: Pd and Pt from Materials Project, and graphite<a class="headerlink" href="#example-pd-and-pt-from-materials-project-and-graphite" title="Link to this heading"></a></h3>
+<p>A run on carbon and two metals. The metals come from Materials Project; the graphite structures are your own, under the config type <code class="docutils literal notranslate"><span class="pre">my_graphite</span></code>:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">general</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external_property_validation</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">running_for</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">every_loop</span>
+<span class="w">    </span><span class="nt">config_types</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">init_MP</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">eos</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">recalculate</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">}},</span><span class="w"> </span><span class="nv">elastic_constants</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">my_graphite</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">eos</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">recalculate</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> d3</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">}}]</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>Pd and Pt (<code class="docutils literal notranslate"><span class="pre">init_MP</span></code>)</strong>: the EOS reference is computed with your DFT before the first loop (about 10 single points each), and the elastic constants are compared with Materials Project’s.</p></li>
+<li><p><strong>Graphite (<code class="docutils literal notranslate"><span class="pre">my_graphite</span></code>)</strong>: training leaves dispersion out on purpose, so graphite’s interlayer binding is not in the model. Two comparisons show what the model learnt and what it would give with dispersion added:</p>
+<ul>
+<li><p>the plain model against the reference recomputed with your DFT, also without dispersion;</p></li>
+<li><p>the model with D3 against a dispersion-corrected reference you put on the structures as <code class="docutils literal notranslate"><span class="pre">qoi_eos</span></code> (a <code class="docutils literal notranslate"><span class="pre">user</span></code> record whose level of theory includes D3).</p></li>
+</ul>
+</li>
+<li><p><strong>Output</strong> after each loop, in <code class="docutils literal notranslate"><span class="pre">results/al_loop_&lt;n&gt;/external_property_validation/</span></code>:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">external_property_validation_summary.json</span></code>: every model’s results, the committee spread and the comparisons;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">external_property_validation_comparison.csv</span></code>: one row per compared value, with <code class="docutils literal notranslate"><span class="pre">al_loop</span></code>, the error and the relative error;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">plots/best/</span></code> (and <code class="docutils literal notranslate"><span class="pre">plots/best_D3/</span></code>): the best model’s EOS curves and stress-strain fits;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">plots/errors/qoi_error_&lt;property&gt;.png</span></code> and <code class="docutils literal notranslate"><span class="pre">qoi_parity_&lt;property&gt;.png</span></code>.</p></li>
+</ul>
+</li>
+<li><p>With <code class="docutils literal notranslate"><span class="pre">running_for:</span> <span class="pre">every_loop</span></code>, <code class="docutils literal notranslate"><span class="pre">results/current_plots/external_property_validation/qoi_error_vs_loop_&lt;property&gt;.png</span></code> follows each error across the loops. With <code class="docutils literal notranslate"><span class="pre">final</span></code>, only the last loop’s plots are made.</p></li>
+</ul>
+<p>All plots follow <code class="docutils literal notranslate"><span class="pre">general.plots</span></code>. A failing validation is logged (<code class="docutils literal notranslate"><span class="pre">external_property_validation_failed</span></code>) and never stops the run.</p>
+<p>The plots below were drawn with made-up numbers by the same plotting code (<code class="docutils literal notranslate"><span class="pre">docs/scripts/external_property_validation_demo.py</span></code>). The relative error of each EOS quantity, per structure and reference, in one loop; colour is the reference’s source, hatching marks the model with D3, and the error bars are the committee’s spread:</p>
+<p><img alt="EOS relative errors in one loop (made-up data)" src="_images/qoi_error_eos.png" /></p>
+<p>The same errors over five loops, with the committee spread as a band:</p>
+<p><img alt="EOS relative errors against the AL loop (made-up data)" src="_images/qoi_error_vs_loop_eos.png" /></p>
+</section>
 </section>
 <section id="model-predictions-in-the-globaldatabase">
 <h2>Model Predictions in the GlobalDatabase<a class="headerlink" href="#model-predictions-in-the-globaldatabase" title="Link to this heading"></a></h2>

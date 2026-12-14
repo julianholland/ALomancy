@@ -869,6 +869,108 @@ Separately, `high_accuracy_evaluation.force_ceiling` (default `100.0` eV/Å) con
 
 The isolated atom's moment is fixed to its ground state; dimers and trimers start magnetic and relax. Don't set the codes' own spin keywords (QE `nspin`, VASP `ISPIN`, FHI-aims `spin`, ...): this setting owns them.
 
+## External Property Validation
+
+The test-set errors show how well the model reproduces energies and forces. External property validation checks properties computed *with* the model, such as the equation of state (EOS) and elastic constants, against reference values stored on database structures. It is off by default and is set under `general`.
+
+For each config type you want to check, list the properties to validate on it. A property is either a name, which uses all of its defaults, or `{name: {setting: value}}` to change only what you list:
+
+```yaml
+general:
+  external_property_validation:
+    enabled: true
+    config_types:
+      init_MP: [eos, {elastic_constants: {strain: 0.02}}]
+      my_stuff: [{eos: {n_steps: 21}}]
+```
+
+Every structure of `init_MP` gets the EOS with default settings and elastic constants at ±2% strain. Every structure of `my_stuff` gets the EOS on 21 points. Starting frames of geometry optimisations and duplicates are skipped.
+
+### Properties and their settings
+
+Besides its own settings, every property takes two switches:
+- `recalculate` (default `false`): compute this property's reference with the run's DFT (`high_accuracy_evaluation`) before the first loop. Without it, references already on the structures are used (below).
+- `d3` (default `false`): also run the property with D3 dispersion added to the model, reported as `best+D3`. Use it for structures bound by dispersion, such as graphite.
+
+| Property | Setting | Default | Meaning |
+|---|---|---|---|
+| `eos` | `volume_range` | `[0.9, 1.1]` | volumes as fractions of the relaxed V0 |
+| | `n_steps` | `9` | points on that range; odd and at least 5, so one sits on V0 |
+| | `eos_type` | `birchmurnaghan` | any ASE EOS form (`murnaghan`, `vinet`, ...) |
+| | `n_random_windows` | `null` | also refit on this many random sub-ranges (reported, not compared) |
+| | `random_seed_steps` | `null` | seed of those windows; `null` uses `general.seed` |
+| `elastic_constants` | `strain` | `0.01` | largest strain (±), at most 0.05 |
+| | `n_points` | `5` | strains per Voigt direction, at least 3 |
+| | `relax_ions` | `true` | relax the atoms at each strain (no effect on one-atom cells) |
+
+The EOS gives V0, B0 and B'. Elastic constants give the full C, the Voigt/Reuss/Hill bulk and shear moduli, Young's modulus, Poisson's ratio and the eigenvalues of C.
+
+### Settings of the whole section
+
+```yaml
+general:
+  external_property_validation:
+    enabled: false              # off by default
+    running_for: final          # final | every_loop
+    device: cpu                 # where the models run (locally)
+    committee_uncertainty: true # best model + every fit of its loop (mean, std)
+    config_types: {}            # required when enabled: {config_type: [property, ...]}
+    reference_fmax: 0.01        # eV/Å, DFT ion relaxation of recalculated elastic frames
+    relaxation:                 # model relaxation (cell + ions, symmetry kept) before each property
+      fmax: 0.001               # eV/Å
+      steps: 400
+      optimizer: FIRE
+    d3_settings:                # used by properties with d3: true
+      damping: bj               # zero | bj | zerom | bjm
+      xc: pbe
+      cutoff: 21.167            # Å (40 Bohr)
+```
+
+### References
+
+Each structure holds its references as `atoms.info["qoi_<property>"]`, a list of records, each with a `source` and the level of theory it was computed at. A property is compared only where a reference exists. Without one, the model's value is still reported and an `external_property_validation_no_reference` warning is logged.
+- `mp`: structures from `mp_kwargs` keep their `mp_id`, and their Materials Project elastic constants are stored at the start of the run (needs `MP_API_KEY`). MP gives the tensor in its own orientation, so the comparison uses the moduli and the eigenvalues of C, which don't depend on orientation. MP serves no EOS data.
+- `dft`: from `recalculate: true`. The DFT frames sit between the points the model is evaluated on, so the model is never validated on its own training data. They join the training set as config type `qoi_<property>`. A reference is not computed again unless its settings, the structure or the evaluator change.
+  - For `eos`, labelled stretch/compress frames of the same structure (from `stretch_compress_targets_kwargs`, at the evaluator's level of theory) whose volume falls inside `volume_range` are reused, together with the structure itself. With five or more, no new DFT is run; otherwise they are fitted together with the new frames. The default ±20% stretch puts few points inside the range; `max_lattice_deformation: 0.03` with five or more points per target does.
+- `user`: any `qoi_<property>` key on an imported structure, e.g. `qoi_eos={"bulk_modulus_GPa": 170.0}` in an xyz file.
+
+The plain model is compared with references without dispersion, and the `+D3` model with references that include it.
+
+### Example: Pd and Pt from Materials Project, and graphite
+
+A run on carbon and two metals. The metals come from Materials Project; the graphite structures are your own, under the config type `my_graphite`:
+
+```yaml
+general:
+  external_property_validation:
+    enabled: true
+    running_for: every_loop
+    config_types:
+      init_MP: [{eos: {recalculate: true}}, elastic_constants]
+      my_graphite: [{eos: {recalculate: true, d3: true}}]
+```
+
+- **Pd and Pt (`init_MP`)**: the EOS reference is computed with your DFT before the first loop (about 10 single points each), and the elastic constants are compared with Materials Project's.
+- **Graphite (`my_graphite`)**: training leaves dispersion out on purpose, so graphite's interlayer binding is not in the model. Two comparisons show what the model learnt and what it would give with dispersion added:
+  - the plain model against the reference recomputed with your DFT, also without dispersion;
+  - the model with D3 against a dispersion-corrected reference you put on the structures as `qoi_eos` (a `user` record whose level of theory includes D3).
+- **Output** after each loop, in `results/al_loop_<n>/external_property_validation/`:
+  - `external_property_validation_summary.json`: every model's results, the committee spread and the comparisons;
+  - `external_property_validation_comparison.csv`: one row per compared value, with `al_loop`, the error and the relative error;
+  - `plots/best/` (and `plots/best_D3/`): the best model's EOS curves and stress-strain fits;
+  - `plots/errors/qoi_error_<property>.png` and `qoi_parity_<property>.png`.
+- With `running_for: every_loop`, `results/current_plots/external_property_validation/qoi_error_vs_loop_<property>.png` follows each error across the loops. With `final`, only the last loop's plots are made.
+
+All plots follow `general.plots`. A failing validation is logged (`external_property_validation_failed`) and never stops the run.
+
+The plots below were drawn with made-up numbers by the same plotting code (`docs/scripts/external_property_validation_demo.py`). The relative error of each EOS quantity, per structure and reference, in one loop; colour is the reference's source, hatching marks the model with D3, and the error bars are the committee's spread:
+
+![EOS relative errors in one loop (made-up data)](_static/external_property_validation/qoi_error_eos.png)
+
+The same errors over five loops, with the committee spread as a band:
+
+![EOS relative errors against the AL loop (made-up data)](_static/external_property_validation/qoi_error_vs_loop_eos.png)
+
 ## Model Predictions in the GlobalDatabase
 
 After each loop's training, every model is evaluated on its training, validation and test sets on the remote node, before the job returns, whichever trainer is configured. The predictions are written to `train_pred.xyz` / `valid_pred.xyz` / `test_pred.xyz` in each fit directory (`results/al_loop_N/training/fit_i/`) and synced back with the model files.
