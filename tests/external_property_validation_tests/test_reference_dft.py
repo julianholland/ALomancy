@@ -25,14 +25,22 @@ _LEVEL = LevelOfTheory(code="qe", method="PBE", dispersion="none")
 _SEED = 803
 
 
-def _cfg(**section):
+_RECALC = {"recalculate": True}
+
+
+def _cfg(recalculate=("eos", "elastic_constants")):
+    """eos and elastic constants on init_MP and init_crystal; the
+    *recalculate* ones recalculated on init_crystal only."""
     return resolve_external_property_validation_config(
         {
             "enabled": True,
-            "config_types": ["init_MP", "init_crystal"],
-            "recalculate": {"init_crystal": ["eos", "elastic_constants"]},
-            "test": {"eos": {}, "elastic_constants": {}},
-            **section,
+            "config_types": {
+                "init_MP": ["eos", "elastic_constants"],
+                "init_crystal": [
+                    {name: _RECALC if name in recalculate else {}}
+                    for name in ("eos", "elastic_constants")
+                ],
+            },
         }
     )
 
@@ -104,12 +112,13 @@ def test_requests_cover_recalculated_config_types_only():
 def test_request_id_follows_what_decides_the_result():
     cfg = _cfg()
     atoms = _structure("init_crystal", 1)
-    kwargs = cfg["test"]["eos"]
+    kwargs = cfg["config_types"]["init_crystal"]["eos"]
     base = rd.request_id("eos", kwargs, atoms, _SEED, "lot-a")
     assert base == rd.request_id("eos", kwargs, atoms.copy(), _SEED, "lot-a")
-    # config_types (which structures) doesn't change one structure's result
+    # recalculate/d3 (whether and how the model is compared) don't change the
+    # reference
     assert base == rd.request_id(
-        "eos", {**kwargs, "config_types": ["x"]}, atoms, _SEED, "lot-a"
+        "eos", {**kwargs, "recalculate": False, "d3": True}, atoms, _SEED, "lot-a"
     )
     assert base != rd.request_id("eos", {**kwargs, "n_steps": 7}, atoms, _SEED, "lot-a")
     assert base != rd.request_id("eos", kwargs, atoms, _SEED, "lot-b")
@@ -120,9 +129,11 @@ def test_request_id_follows_what_decides_the_result():
 
 @pytest.mark.unit
 def test_a_stored_record_of_the_same_request_is_not_recalculated():
-    cfg = _cfg(recalculate={"init_crystal": ["eos"]})
+    cfg = _cfg(recalculate=("eos",))
     atoms = _structure("init_crystal", 1)
-    rid = rd.request_id("eos", cfg["test"]["eos"], atoms, _SEED, "lot-a")
+    rid = rd.request_id(
+        "eos", cfg["config_types"]["init_crystal"]["eos"], atoms, _SEED, "lot-a"
+    )
     stale = make_record({"bulk_modulus_GPa": 1.0}, source="dft", level=_LEVEL)
     atoms.info["qoi_eos"] = [{**stale, "request_id": "qref-old"}]
     assert len(rd.pending_requests([atoms], cfg, seed=_SEED, level_id="lot-a")) == 1
@@ -159,7 +170,7 @@ def test_labelled_frames_give_dft_records_with_their_level_of_theory():
 
 @pytest.mark.unit
 def test_a_request_short_of_frames_gets_no_record_and_warns(warnings_seen):
-    cfg = _cfg(recalculate={"init_crystal": ["eos"]})
+    cfg = _cfg(recalculate=("eos",))
     (request,) = rd.pending_requests(
         [_structure("init_crystal", 1)], cfg, seed=_SEED, level_id="lot-a"
     )
@@ -171,7 +182,7 @@ def test_a_request_short_of_frames_gets_no_record_and_warns(warnings_seen):
 @pytest.mark.unit
 def test_frames_never_repeat_the_model_grid():
     """The reference volumes sit between the model's (same relative grid)."""
-    cfg = _cfg(recalculate={"init_crystal": ["eos"]})
+    cfg = _cfg(recalculate=("eos",))
     atoms = _structure("init_crystal", 1)
     (request,) = rd.pending_requests([atoms], cfg, seed=_SEED, level_id="lot-a")
     ratios = np.array([f.get_volume() / atoms.get_volume() for f in request.frames])
@@ -203,7 +214,7 @@ def _labelled_parent(gid=1, level=_LEVEL):
     return stamp_level_of_theory([parent], level)[0]
 
 
-_EOS_ONLY = {"recalculate": {"init_crystal": ["eos"]}}
+_EOS_ONLY = {"recalculate": ("eos",)}
 
 
 @pytest.mark.unit
@@ -310,7 +321,7 @@ def test_elastic_constants_reuse_nothing():
     parent = _labelled_parent()
     (request,) = rd.pending_requests(
         [parent],
-        _cfg(recalculate={"init_crystal": ["elastic_constants"]}),
+        _cfg(recalculate=("elastic_constants",)),
         seed=_SEED,
         level_id=_LEVEL.identity_id(),
         candidates={1: _scaled(parent, [0.95, 0.97, 1.03, 1.05])},

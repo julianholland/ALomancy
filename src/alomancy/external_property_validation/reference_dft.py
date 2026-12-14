@@ -1,6 +1,6 @@
 """QoI references computed with this run's high-accuracy evaluator (DFT).
 
-For every (config_type, qoi) in ``recalculate``, each validated structure
+For every property with ``recalculate: true``, each validated structure
 of that config_type gets a *request*: the QoI module's reference frames
 (on a grid offset from the model's; see qoi/__init__.py) to label with DFT. The
 labelled frames are fitted as the model's QoI is, the fit is stored as a
@@ -33,7 +33,11 @@ from typing import Any
 
 from ase import Atoms
 
-from alomancy.external_property_validation.config import recalculate_pairs
+from alomancy.external_property_validation.config import (
+    PROPERTY_OPTIONS,
+    properties_for,
+    recalculate_pairs,
+)
 from alomancy.external_property_validation.references import make_record
 from alomancy.external_property_validation.structures import (
     NAME_KEY,
@@ -87,7 +91,9 @@ def request_id(
 ) -> str:
     """What decides a request's result, hashed. *existing*: the reused
     frames, by DFT input digest (so new stretch data makes a new request)."""
-    settings = {k: v for k, v in kwargs.items() if k != "config_types"}
+    # recalculate/d3 decide whether and how the model is compared, not the
+    # reference itself.
+    settings = {k: v for k, v in kwargs.items() if k not in PROPERTY_OPTIONS}
     payload: dict[str, Any] = {
         "qoi": qoi,
         "settings": settings,
@@ -127,7 +133,7 @@ def pending_requests(
     candidates = candidates or {}
     requests = []
     for config_type, qoi in recalculate_pairs(cfg):
-        kwargs = cfg["test"][qoi]
+        kwargs = properties_for(cfg, config_type)[qoi]
         module = resolve("external_property_qoi", qoi)
         for parent in structures:
             if parent.info.get("config_type") != config_type:

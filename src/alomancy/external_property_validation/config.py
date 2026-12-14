@@ -1,12 +1,28 @@
 """Settings of ``general.external_property_validation``.
 
-External property validation compares quantities of interest (QoIs: EOS,
-elastic constants, ...) computed with the trained model against reference
-values stored on database structures (``atoms.info["qoi_<name>"]``). It is
-separate from the internal validation of energies and forces on the
-validation/test splits.
+External property validation compares quantities of interest (QoIs:
+"properties" in the config: EOS, elastic constants, ...) computed with the
+trained model against reference values stored on database structures
+(``atoms.info["qoi_<name>"]``). It is separate from the internal validation
+of energies and forces on the validation/test splits.
 
-``resolve_external_property_validation_config`` fills in the defaults;
+The section names, per config_type, the properties to validate and any
+setting that differs from the property's defaults::
+
+    external_property_validation:
+      enabled: true
+      config_types:
+        init_MP: [eos, {elastic_constants: {strain: 0.02}}]
+        graphite: [{eos: {recalculate: true, d3: true}}]
+
+A property is a name (all defaults) or ``{name: {setting: value}}``.
+Besides its own settings (TEST_DEFAULTS) every property takes
+``recalculate`` (compute its reference with this run's DFT; the frames go to
+training as config_type ``qoi_<name>``) and ``d3`` (also report the model
+with D3 added, settings in ``d3_settings``).
+
+``resolve_external_property_validation_config`` fills in the defaults, giving
+``config_types: {config_type: {property: settings}}``;
 ``validate_external_property_validation_config`` checks the result when the
 workflow is built (never at first use: the validation runs after a loop's
 training, hours in).
@@ -28,37 +44,41 @@ RELAX_OPTIMIZERS = ("BFGS", "FIRE", "LBFGS")
 DISPERSION_DAMPINGS = ("zero", "bj", "zerom", "bjm")
 
 # Blocks merged one level down (a user's partial block keeps the other defaults).
-_NESTED = ("relaxation", "dispersion")
+_NESTED = ("relaxation", "d3_settings")
+
+# Keys of the earlier layout, with where their setting went.
+_MOVED = {
+    "test": "list the properties per config_type: config_types: {init_MP: [eos]}",
+    "recalculate": "set it per property: config_types: {init_MP: [{eos: {recalculate: true}}]}",
+    "dispersion": "set d3 per property: config_types: {graphite: [{eos: {d3: true}}]}; "
+    "damping/xc/cutoff are under d3_settings",
+}
 
 EXTERNAL_PROPERTY_VALIDATION_DEFAULTS: dict[str, Any] = {
     "enabled": False,
     "running_for": "final",
     "device": "cpu",
     "committee_uncertainty": True,
-    # Structures to validate: every DB structure of these config_types.
-    "config_types": [],
-    # {config_type: [qoi, ...]}: compute the reference of these QoIs with
-    # this run's high-accuracy evaluator (DFT); the frames go to training
-    # as config_type "qoi_<name>".
-    "recalculate": {},
+    # {config_type: [property, ...]}: every DB structure of these
+    # config_types is validated on its properties.
+    "config_types": {},
     # fmax (eV/Angstrom) of the DFT geometry optimisations at fixed cell of
-    # reference frames (elastic constants with relax_ions).
+    # recalculated reference frames (elastic constants with relax_ions).
     "reference_fmax": 0.01,
-    # D3 added on top of the model for these config_types (torch-dftd):
-    # their QoIs are reported for the plain model and for model + D3.
-    "dispersion": {
-        "config_types": [],
+    # D3 added on top of the model for properties with d3: true (torch-dftd).
+    "d3_settings": {
         "damping": "bj",
         "xc": "pbe",
         "cutoff": 21.167,  # Angstrom (40 Bohr, as MACE's D3)
     },
     "relaxation": {"fmax": 1e-3, "steps": 400, "optimizer": "FIRE"},
-    "test": {},
 }
+
+# Options every property takes besides its own settings.
+PROPERTY_OPTIONS: dict[str, Any] = {"recalculate": False, "d3": False}
 
 TEST_DEFAULTS: dict[str, dict[str, Any]] = {
     "eos": {
-        "config_types": None,
         "volume_range": [0.9, 1.1],
         "n_steps": 9,
         "random_seed_steps": None,
@@ -66,7 +86,6 @@ TEST_DEFAULTS: dict[str, dict[str, Any]] = {
         "eos_type": "birchmurnaghan",
     },
     "elastic_constants": {
-        "config_types": None,
         "strain": 0.01,
         "n_points": 5,
         "relax_ions": True,
@@ -80,50 +99,56 @@ def resolve_external_property_validation_config(section: dict | None) -> dict:
     *section*.
 
     - an empty section (None or {}) gives the defaults (enabled: False);
-    - relaxation/dispersion are merged one level down;
-    - only the tests listed under ``test`` run, each on its TEST_DEFAULTS;
-    - a test's ``config_types`` left at None means every validated
-      config_type; a single name given as a string becomes a list.
+    - relaxation/d3_settings are merged one level down;
+    - config_types becomes {config_type: {property: settings}}, each
+      property's settings being TEST_DEFAULTS and PROPERTY_OPTIONS updated
+      with the user's. A config_type's properties may be a list (names or
+      one-key {name: settings} dicts) or a mapping {name: settings}. An
+      entry that is neither is kept as it is, for the validation to report.
     """
     cfg = copy.deepcopy(EXTERNAL_PROPERTY_VALIDATION_DEFAULTS)
     user = copy.deepcopy(section or {})
-
     for key in _NESTED:
         cfg[key].update(user.pop(key, None) or {})
-
-    user_tests = user.pop("test", None) or {}
-    cfg["test"] = {
-        name: {**copy.deepcopy(TEST_DEFAULTS.get(name, {})), **(kwargs or {})}
-        for name, kwargs in user_tests.items()
-    }
-
     cfg.update(user)
-    # "config_types:" / "recalculate:" with nothing under them are None in YAML.
-    cfg["config_types"] = _as_list(cfg["config_types"])
-    cfg["recalculate"] = cfg["recalculate"] or {}
-    if isinstance(cfg["recalculate"], dict):
-        cfg["recalculate"] = {
-            config_type: _as_list(qois)
-            for config_type, qois in cfg["recalculate"].items()
+    # "config_types:" with nothing under it is None in YAML.
+    raw = cfg["config_types"] or {}
+    if isinstance(raw, dict):
+        cfg["config_types"] = {
+            config_type: _resolve_properties(properties)
+            for config_type, properties in raw.items()
         }
-    cfg["dispersion"]["config_types"] = _as_list(cfg["dispersion"]["config_types"])
-
-    for kwargs in cfg["test"].values():
-        if kwargs.get("config_types") is None:
-            kwargs["config_types"] = list(cfg["config_types"])
-        else:
-            kwargs["config_types"] = _as_list(kwargs["config_types"])
     return cfg
 
 
-def _as_list(value: Any) -> Any:
-    """None -> [], a string -> [string]; anything else unchanged (checked
-    later)."""
-    if value is None:
-        return []
-    if isinstance(value, str):
-        return [value]
-    return value
+def _resolve_properties(properties: Any) -> Any:
+    """[eos, {elastic_constants: {strain: 0.02}}] (or the same as a mapping)
+    -> {eos: {...defaults}, elastic_constants: {...defaults, strain: 0.02}}.
+    Anything malformed is returned unchanged for the validation to report."""
+    if isinstance(properties, str):
+        properties = [properties]
+    if isinstance(properties, dict):
+        properties = [{name: settings} for name, settings in properties.items()]
+    if not isinstance(properties, list):
+        return properties
+    resolved: dict[str, Any] = {}
+    for item in properties:
+        settings: Any
+        if isinstance(item, str):
+            name, settings = item, {}
+        elif isinstance(item, dict) and len(item) == 1:
+            ((name, settings),) = item.items()
+            settings = settings or {}
+        else:
+            return properties
+        if name in resolved or not isinstance(settings, dict):
+            return properties
+        resolved[name] = {
+            **copy.deepcopy(TEST_DEFAULTS.get(name, {})),
+            **PROPERTY_OPTIONS,
+            **settings,
+        }
+    return resolved
 
 
 def _bad(path: str, msg: str) -> ValueError:
@@ -149,11 +174,6 @@ def _check_positive_int(path: str, x: Any, minimum: int = 1) -> None:
         raise _bad(path, f"must be an integer >= {minimum}, got {x!r}")
 
 
-def _check_str_list(path: str, x: Any) -> None:
-    if not isinstance(x, list) or not all(isinstance(v, str) and v for v in x):
-        raise _bad(path, f"must be a list of config_type names, got {x!r}")
-
-
 def _check_volume_range(path: str, x: Any) -> None:
     """[min, max] scaling of V/V0, with the equilibrium volume inside."""
     if not (
@@ -165,14 +185,15 @@ def _check_volume_range(path: str, x: Any) -> None:
         raise _bad(path, f"must satisfy 0 < min < 1 < max (V/V0), got {x!r}")
 
 
-def _check_test_kwargs(name: str, kw: dict) -> None:
-    """Per-test type and range checks on one resolved test block. Raises
-    ValueError naming the key."""
-    path = f"test.{name}"
-    known = set(TEST_DEFAULTS[name])
+def _check_test_kwargs(name: str, kw: dict, path: str) -> None:
+    """Type and range checks on one resolved property block (at *path*,
+    e.g. config_types.init_MP.eos). Raises ValueError naming the key."""
+    known = set(TEST_DEFAULTS[name]) | set(PROPERTY_OPTIONS)
     unknown = sorted(set(kw) - known)
     if unknown:
         raise _bad(path, f"unknown key(s) {unknown}; allowed: {sorted(known)}")
+    for option in PROPERTY_OPTIONS:
+        _check_bool(f"{path}.{option}", kw[option])
 
     if name == "eos":
         _check_volume_range(f"{path}.volume_range", kw["volume_range"])
@@ -216,6 +237,9 @@ def validate_external_property_validation_config(cfg: dict) -> None:
     """Check a resolved config; ValueError at the first problem. Called at
     workflow construction, only when the validation is enabled (never
     assert: python -O strips them)."""
+    for key, where in _MOVED.items():
+        if key in cfg:
+            raise _bad(key, f"no longer a key of this section; {where}")
     known = set(EXTERNAL_PROPERTY_VALIDATION_DEFAULTS)
     unknown = sorted(set(cfg) - known)
     if unknown:
@@ -248,104 +272,84 @@ def validate_external_property_validation_config(cfg: dict) -> None:
             f"must be one of {RELAX_OPTIMIZERS}, got {relax['optimizer']!r}",
         )
 
-    # --- config_types ---
-    _check_str_list("config_types", cfg["config_types"])
-    if not cfg["config_types"]:
-        raise _bad(
-            "config_types",
-            "the validation is enabled but no config_type is listed (e.g. [init_MP])",
-        )
-    validated = set(cfg["config_types"])
-
-    # --- test ---
-    if not cfg["test"]:
-        raise _bad("test", "the validation is enabled but no test is listed")
-    for name, kw in cfg["test"].items():
-        if name not in TEST_DEFAULTS:
-            raise _bad(
-                f"test.{name}", f"unknown test; available: {sorted(TEST_DEFAULTS)}"
-            )
-        _check_str_list(f"test.{name}.config_types", kw["config_types"])
-        missing = set(kw["config_types"]) - validated
-        if missing:
-            raise _bad(
-                f"test.{name}.config_types",
-                f"{sorted(missing)} not in general.{CONFIG_KEY}.config_types",
-            )
-        _check_test_kwargs(name, kw)
-
-    # --- recalculate ---
-    recalculate = cfg["recalculate"]
-    if not isinstance(recalculate, dict):
-        raise _bad(
-            "recalculate",
-            f"must map config_type -> [test, ...], got {recalculate!r}",
-        )
-    for config_type, qois in recalculate.items():
-        if config_type not in validated:
-            raise _bad(
-                f"recalculate.{config_type}",
-                f"not in general.{CONFIG_KEY}.config_types",
-            )
-        if not isinstance(qois, list) or not qois:
-            raise _bad(
-                f"recalculate.{config_type}",
-                f"must be a non-empty list of tests, got {qois!r}",
-            )
-        for qoi in qois:
-            if qoi not in cfg["test"]:
-                raise _bad(
-                    f"recalculate.{config_type}",
-                    f"{qoi!r} is not a listed test (its settings define the "
-                    f"reference grid); listed: {sorted(cfg['test'])}",
-                )
-            if config_type not in cfg["test"][qoi]["config_types"]:
-                raise _bad(
-                    f"recalculate.{config_type}",
-                    f"test {qoi!r} does not run on {config_type!r}",
-                )
-
     if not _is_number(cfg["reference_fmax"]) or cfg["reference_fmax"] <= 0:
         raise _bad(
             "reference_fmax", f"must be a number > 0, got {cfg['reference_fmax']!r}"
         )
 
-    # --- dispersion ---
-    dispersion = cfg["dispersion"]
+    # --- config_types: {config_type: {property: settings}} ---
+    config_types = cfg["config_types"]
+    if not isinstance(config_types, dict):
+        raise _bad(
+            "config_types",
+            "must map each config_type to its properties, e.g. "
+            f"{{init_MP: [eos, elastic_constants]}}; got {config_types!r}",
+        )
+    if not config_types:
+        raise _bad(
+            "config_types",
+            "the validation is enabled but no config_type is listed "
+            "(e.g. {init_MP: [eos]})",
+        )
+    for config_type, properties in config_types.items():
+        path = f"config_types.{config_type}"
+        if not isinstance(config_type, str) or not config_type:
+            raise _bad("config_types", f"{config_type!r} is not a config_type name")
+        if not isinstance(properties, dict):
+            raise _bad(
+                path,
+                "must list properties, each a name or {name: {setting: value}} "
+                f"(no name twice), e.g. [eos, {{elastic_constants: {{strain: 0.02}}}}]; "
+                f"got {properties!r}",
+            )
+        if not properties:
+            raise _bad(path, "lists no property")
+        for name, kw in properties.items():
+            if name not in TEST_DEFAULTS:
+                raise _bad(
+                    f"{path}.{name}",
+                    f"unknown property; available: {sorted(TEST_DEFAULTS)}",
+                )
+            _check_test_kwargs(name, kw, f"{path}.{name}")
+
+    d3 = cfg["d3_settings"]
     unknown = sorted(
-        set(dispersion) - set(EXTERNAL_PROPERTY_VALIDATION_DEFAULTS["dispersion"])
+        set(d3) - set(EXTERNAL_PROPERTY_VALIDATION_DEFAULTS["d3_settings"])
     )
     if unknown:
-        raise _bad("dispersion", f"unknown key(s) {unknown}")
-    _check_str_list("dispersion.config_types", dispersion["config_types"])
-    missing = set(dispersion["config_types"]) - validated
-    if missing:
+        raise _bad("d3_settings", f"unknown key(s) {unknown}")
+    if d3["damping"] not in DISPERSION_DAMPINGS:
         raise _bad(
-            "dispersion.config_types",
-            f"{sorted(missing)} not in general.{CONFIG_KEY}.config_types",
+            "d3_settings.damping",
+            f"must be one of {DISPERSION_DAMPINGS}, got {d3['damping']!r}",
         )
-    if dispersion["config_types"]:
-        if dispersion["damping"] not in DISPERSION_DAMPINGS:
-            raise _bad(
-                "dispersion.damping",
-                f"must be one of {DISPERSION_DAMPINGS}, got {dispersion['damping']!r}",
-            )
-        if not isinstance(dispersion["xc"], str):
-            raise _bad(
-                "dispersion.xc", f"must be a functional name, got {dispersion['xc']!r}"
-            )
-        if not _is_number(dispersion["cutoff"]) or dispersion["cutoff"] <= 0:
-            raise _bad(
-                "dispersion.cutoff",
-                f"must be a positive number (Angstrom), got {dispersion['cutoff']!r}",
-            )
+    if not isinstance(d3["xc"], str):
+        raise _bad("d3_settings.xc", f"must be a functional name, got {d3['xc']!r}")
+    if not _is_number(d3["cutoff"]) or d3["cutoff"] <= 0:
+        raise _bad(
+            "d3_settings.cutoff",
+            f"must be a positive number (Angstrom), got {d3['cutoff']!r}",
+        )
+
+
+def properties_for(cfg: dict, config_type: Any) -> dict[str, dict]:
+    """{property: settings} validated on structures of *config_type*
+    (empty when it isn't listed)."""
+    properties: dict[str, dict] = cfg["config_types"].get(config_type, {})
+    return properties
 
 
 def recalculate_pairs(cfg: dict) -> list[tuple[str, str]]:
-    """(config_type, qoi) pairs whose reference this run computes with DFT,
-    in config order."""
+    """(config_type, property) pairs whose reference this run computes with
+    DFT, in config order."""
     return [
-        (config_type, qoi)
-        for config_type, qois in cfg["recalculate"].items()
-        for qoi in qois
+        (config_type, name)
+        for config_type, properties in cfg["config_types"].items()
+        for name, kw in properties.items()
+        if kw["recalculate"]
     ]
+
+
+def config_types_with(cfg: dict, name: str) -> list[str]:
+    """The config_types *name* is validated on."""
+    return [ct for ct, properties in cfg["config_types"].items() if name in properties]

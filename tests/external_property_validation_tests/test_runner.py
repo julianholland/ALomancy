@@ -153,23 +153,18 @@ def _pd(gid: int = 0, config_type: str = "init_MP", a: float = 3.9, **info):
     return atoms
 
 
-def _cfg(*, committee: bool = False, **section) -> dict:
-    """The resolved section; eos on init_MP unless *section* says otherwise.
-    Fake tests (not in TEST_DEFAULTS) are added after resolving."""
-    tests = section.pop("test", {"eos": {}})
-    known = {k: v for k, v in tests.items() if k in ("eos", "elastic_constants")}
-    cfg = resolve_external_property_validation_config(
+def _cfg(*, committee: bool = False, config_types=None, **section) -> dict:
+    """The resolved section; eos on init_MP unless *config_types* says
+    otherwise. Resolving doesn't validate, so fake properties registered by
+    a test (not in TEST_DEFAULTS) resolve to their options only."""
+    return resolve_external_property_validation_config(
         {
             "enabled": True,
-            "config_types": ["init_MP"],
+            "config_types": config_types or {"init_MP": ["eos"]},
             "committee_uncertainty": committee,
-            "test": known,
             **section,
         }
     )
-    for name, kwargs in tests.items():
-        cfg["test"].setdefault(name, {"config_types": ["init_MP"], **kwargs})
-    return cfg
 
 
 def _run(tmp_path, cfg, structures, **kwargs):
@@ -192,12 +187,11 @@ def _run(tmp_path, cfg, structures, **kwargs):
 
 
 @pytest.mark.unit
-def test_tests_follow_config_types_and_untested_structures_are_dropped():
+def test_tests_follow_config_types_and_unlisted_structures_are_dropped():
     cfg = _cfg(
-        config_types=["init_MP", "init_crystal", "other"],
-        test={
-            "eos": {"config_types": ["init_MP", "init_crystal"]},
-            "elastic_constants": {"config_types": ["init_MP"]},
+        config_types={
+            "init_MP": ["eos", {"elastic_constants": {"strain": 0.02}}],
+            "init_crystal": ["eos"],
         },
     )
     structures = [_pd(0), _pd(1, "init_crystal"), _pd(2, "other")]
@@ -353,7 +347,7 @@ def test_model_that_fails_to_relax_is_recorded_and_left_out(tmp_path, events):
 
 @pytest.mark.unit
 def test_failing_test_is_recorded_and_the_others_run(tmp_path, fake_tests, events):
-    summary = _run(tmp_path, _cfg(test={"boom": {}, "eos": {}}), [_pd()])
+    summary = _run(tmp_path, _cfg(config_types={"init_MP": ["boom", "eos"]}), [_pd()])
     tests = summary["structures"]["Pd_init_MP_0"]["per_model"]["best"]["tests"]
     assert tests["boom"] == {"error": "test exploded"}
     assert "bulk_modulus_GPa" in tests["eos"]
@@ -362,7 +356,7 @@ def test_failing_test_is_recorded_and_the_others_run(tmp_path, fake_tests, event
 
 @pytest.mark.unit
 def test_failing_plot_does_not_stop_the_summary(tmp_path, fake_tests, events):
-    _run(tmp_path, _cfg(test={"no_plot": {}}), [_pd()])
+    _run(tmp_path, _cfg(config_types={"init_MP": ["no_plot"]}), [_pd()])
     assert (tmp_path / "out" / SUMMARY_FILE).is_file()
     assert "external_property_validation_plot_failed" in events
 
@@ -405,13 +399,14 @@ def test_dispersion_config_types_get_a_d3_variant(tmp_path):
     )
     other = _pd(1, "init_crystal")
     cfg = _cfg(
-        config_types=["init_MP", "init_crystal"],
-        dispersion={"config_types": ["init_MP"]},
+        config_types={"init_MP": [{"eos": {"d3": True}}], "init_crystal": ["eos"]}
     )
     summary = _run(tmp_path, cfg, [atoms, other])
 
     entry = summary["structures"]["Pd_init_MP_0"]
     assert set(entry["per_model"]) == {"best", "best+D3"}
+    # d3 is per property: init_crystal's eos doesn't set it
+    assert set(summary["structures"]["Pd_init_crystal_1"]["per_model"]) == {"best"}
     plain = entry["per_model"]["best"]["tests"]["eos"]["bulk_modulus_GPa"]
     d3 = entry["per_model"]["best+D3"]["tests"]["eos"]["bulk_modulus_GPa"]
     assert d3 != pytest.approx(plain, rel=1e-3)

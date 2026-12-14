@@ -200,6 +200,7 @@ from alomancy.external_property_validation.config import (
     CONFIG_KEY as _EXTERNAL_PROPERTY_VALIDATION_KEY,
 )
 from alomancy.external_property_validation.config import (
+    recalculate_pairs,
     resolve_external_property_validation_config,
     validate_external_property_validation_config,
 )
@@ -1405,9 +1406,9 @@ class ActiveLearningWorkflow(ABC):
             validate_external_property_validation_config(
                 self.external_property_validation
             )
-            if self.external_property_validation["recalculate"] and not jobs_dict.get(
-                _HIGH_ACCURACY_EVALUATION_NAME
-            ):
+            if recalculate_pairs(
+                self.external_property_validation
+            ) and not jobs_dict.get(_HIGH_ACCURACY_EVALUATION_NAME):
                 raise ValueError(
                     f"general.{_EXTERNAL_PROPERTY_VALIDATION_KEY}.recalculate "
                     "computes QoI references with the high-accuracy evaluator: "
@@ -2626,7 +2627,7 @@ class ActiveLearningWorkflow(ABC):
         if not cfg["enabled"]:
             return
         attach_mp_references(self.db, cfg)
-        if cfg["recalculate"]:
+        if recalculate_pairs(cfg):
             self._compute_qoi_references()
 
     def _compute_qoi_references(self) -> None:
@@ -2639,7 +2640,9 @@ class ActiveLearningWorkflow(ABC):
         a ``source: dft`` record on its structure."""
         cfg = self.external_property_validation
         level = self._evaluator_level_of_theory()
-        structures = validation_structures(self.db, sorted(cfg["recalculate"]))
+        structures = validation_structures(
+            self.db, sorted({ct for ct, _ in recalculate_pairs(cfg)})
+        )
         level_id = level.identity_id()
         requests = pending_requests(
             structures,
@@ -3598,7 +3601,7 @@ class ActiveLearningWorkflow(ABC):
         cfg = self.external_property_validation
         summary: dict = run_external_property_validation(
             cfg,
-            validation_structures(self.db, cfg["config_types"]),
+            validation_structures(self.db, list(cfg["config_types"])),
             results_dir=Path("results"),
             out_dir=ctx.workdir / _EXTERNAL_PROPERTY_VALIDATION_NAME,
             trainer=self.training_config.get("trainer", "mace"),

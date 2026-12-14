@@ -7,6 +7,7 @@ import os
 from ase import Atoms
 
 from alomancy.database.global_database import GlobalDatabase
+from alomancy.external_property_validation.config import config_types_with
 from alomancy.external_property_validation.references import (
     MP_FETCHERS,
     normalise_records,
@@ -56,9 +57,9 @@ def attach_mp_references(db: GlobalDatabase, cfg: dict) -> int:
     Without MP_API_KEY nothing is fetched (warning
     ``external_property_validation_mp_skipped``)."""
     wanted = {
-        qoi: set(kwargs["config_types"])
-        for qoi, kwargs in cfg["test"].items()
-        if qoi in MP_FETCHERS
+        qoi: set(config_types_with(cfg, qoi))
+        for qoi in MP_FETCHERS
+        if config_types_with(cfg, qoi)
     }
     if not wanted:
         return 0

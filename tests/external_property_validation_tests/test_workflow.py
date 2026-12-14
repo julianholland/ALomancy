@@ -35,9 +35,10 @@ from . import _trainers
 _LEVEL = LevelOfTheory(code="qe", method="PBE", dispersion="none")
 _SECTION = {
     "enabled": True,
-    "config_types": ["init_crystal"],
-    "test": {"eos": {}},
+    "config_types": {"init_crystal": ["eos"]},
 }
+# eos on init_crystal, its reference computed with the (EMT) evaluator.
+_RECALCULATE = {"config_types": {"init_crystal": [{"eos": {"recalculate": True}}]}}
 
 
 @pytest.fixture(autouse=True)
@@ -155,16 +156,21 @@ def test_section_under_general_builds_and_every_key_is_known(
 ):
     section = {
         **_SECTION,
-        "recalculate": {"init_crystal": ["eos"]},
-        "test": {"eos": {"n_steps": 7}, "elastic_constants": {"strain": 0.005}},
+        "config_types": {
+            "init_crystal": [
+                {"eos": {"n_steps": 7, "recalculate": True}},
+                {"elastic_constants": {"strain": 0.005, "d3": True}},
+            ],
+            "init_MP": ["eos"],
+        },
         "relaxation": {"fmax": 0.01},
+        "d3_settings": {"damping": "bj"},
+        "reference_fmax": 0.02,
     }
-    section["dispersion"] = {"damping": "bj"}
-    section["reference_fmax"] = 0.02
     wf = _workflow(minimal_jobs_dict, shared_db, section)
     cfg = wf.external_property_validation
-    assert cfg["test"]["eos"]["n_steps"] == 7
-    assert cfg["test"]["eos"]["config_types"] == ["init_crystal"]
+    assert cfg["config_types"]["init_crystal"]["eos"]["n_steps"] == 7
+    assert cfg["config_types"]["init_MP"]["eos"]["n_steps"] == 9
     assert _unread_keys(_jobs(minimal_jobs_dict, section)) == []
 
 
@@ -180,14 +186,23 @@ def test_a_top_level_validation_section_is_not_read(minimal_jobs_dict, shared_db
 @pytest.mark.unit
 def test_bad_section_fails_at_construction(minimal_jobs_dict, shared_db):
     with pytest.raises(
-        ValueError, match=r"general\.external_property_validation\.test"
+        ValueError,
+        match=r"general\.external_property_validation\.config_types\.init_crystal\.phonons",
     ):
-        _workflow(minimal_jobs_dict, shared_db, {**_SECTION, "test": {"phonons": {}}})
+        _workflow(
+            minimal_jobs_dict,
+            shared_db,
+            {**_SECTION, "config_types": {"init_crystal": ["phonons"]}},
+        )
 
 
 @pytest.mark.unit
 def test_disabled_section_is_not_checked(minimal_jobs_dict, shared_db):
-    _workflow(minimal_jobs_dict, shared_db, {"enabled": False, "test": {"nope": {}}})
+    _workflow(
+        minimal_jobs_dict,
+        shared_db,
+        {"enabled": False, "config_types": {"x": ["nope"]}},
+    )
 
 
 @pytest.mark.unit
@@ -196,7 +211,7 @@ def test_recalculate_needs_an_evaluator(minimal_jobs_dict, shared_db):
         _workflow(
             minimal_jobs_dict,
             shared_db,
-            {**_SECTION, "recalculate": {"init_crystal": ["eos"]}},
+            {**_SECTION, **_RECALCULATE},
             drop=("high_accuracy_evaluation",),
         )
 
@@ -241,7 +256,7 @@ def test_dft_references_go_to_training_and_onto_the_structure(
     wf = _workflow(
         minimal_jobs_dict,
         shared_db,
-        {**_SECTION, "recalculate": {"init_crystal": ["eos"]}, "reference_fmax": 0.02},
+        {**_SECTION, **_RECALCULATE, "reference_fmax": 0.02},
     )
     monkeypatch.setattr(wf, "_evaluator_level_of_theory", lambda: _LEVEL)
     shared_db.add_structures([_crystal()], split="train", skip_duplicates=False)
@@ -288,7 +303,7 @@ def test_stretch_data_in_range_replaces_the_dft(
     wf = _workflow(
         minimal_jobs_dict,
         shared_db,
-        {**_SECTION, "recalculate": {"init_crystal": ["eos"]}},
+        {**_SECTION, **_RECALCULATE},
     )
     monkeypatch.setattr(wf, "_evaluator_level_of_theory", lambda: _LEVEL)
     parent = bulk("Pd", "fcc", a=3.88)

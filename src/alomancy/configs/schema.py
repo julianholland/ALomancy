@@ -28,7 +28,6 @@ from alomancy.external_property_validation.config import (
 )
 from alomancy.external_property_validation.config import (
     EXTERNAL_PROPERTY_VALIDATION_DEFAULTS,
-    TEST_DEFAULTS,
 )
 from alomancy.registry import registered, resolve
 from alomancy.utils.remove_redundancy import REDUNDANCY_KWARGS_DEFAULTS
@@ -95,12 +94,12 @@ def config_schema(
         "relaxation": dict.fromkeys(
             EXTERNAL_PROPERTY_VALIDATION_DEFAULTS["relaxation"]
         ),
-        "dispersion": dict.fromkeys(
-            EXTERNAL_PROPERTY_VALIDATION_DEFAULTS["dispersion"]
+        "d3_settings": dict.fromkeys(
+            EXTERNAL_PROPERTY_VALIDATION_DEFAULTS["d3_settings"]
         ),
-        # {config_type: [test, ...]}: keys are the user's config_types.
-        "recalculate": OPEN,
-        "test": {name: dict.fromkeys(kw) for name, kw in TEST_DEFAULTS.items()},
+        # {config_type: [property, ...]}: keys are the user's config_types;
+        # the properties are checked by the section's own validation.
+        "config_types": OPEN,
     }
     unused[("general",)] = {}
     for name in registered("al_workflow"):

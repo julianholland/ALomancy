@@ -27,6 +27,7 @@ import numpy as np
 import polars as pl
 from ase import Atoms
 
+from alomancy.external_property_validation.config import properties_for
 from alomancy.external_property_validation.dispersion import D3_SUFFIX, with_d3
 from alomancy.external_property_validation.models import (
     ValidationModel,
@@ -82,16 +83,16 @@ def run_external_property_validation(
     )
     by_name = {str(a.info[NAME_KEY]): a for a in structures}
     tests_by_structure = _tests_by_structure(cfg, structures)
-    d3_names = {
-        name
-        for name, atoms in by_name.items()
-        if atoms.info.get("config_type") in cfg["dispersion"]["config_types"]
+    d3_tests = {
+        name: [t for t in tests if _settings(cfg, by_name[name], t)["d3"]]
+        for name, tests in tests_by_structure.items()
     }
+    d3_tests = {name: tests for name, tests in d3_tests.items() if tests}
 
     per_model: dict[str, dict[str, dict]] = {}
     for model in models:
         per_model.update(
-            _validate_model(model, by_name, tests_by_structure, d3_names, cfg, seed)
+            _validate_model(model, by_name, tests_by_structure, d3_tests, cfg, seed)
         )
 
     summary: dict[str, Any] = {
@@ -115,7 +116,7 @@ def run_external_property_validation(
             "aggregate": {},
             "comparison": {},
         }
-        variants = [_BEST, f"{_BEST}{D3_SUFFIX}"] if name in d3_names else [_BEST]
+        variants = [_BEST, f"{_BEST}{D3_SUFFIX}"] if name in d3_tests else [_BEST]
         for variant in variants:
             entry["aggregate"][variant] = _aggregate(per_model, name, variant)
         for test_name in test_names:
@@ -239,16 +240,18 @@ def _write_json(summary: dict, path: Path) -> None:
     os.replace(tmp, path)
 
 
+def _settings(cfg: dict, atoms: Atoms, test_name: str) -> dict:
+    """The settings of *test_name* for *atoms*'s config_type."""
+    settings: dict = properties_for(cfg, atoms.info.get("config_type"))[test_name]
+    return settings
+
+
 def _tests_by_structure(cfg: dict, structures: list[Atoms]) -> dict[str, list[str]]:
-    """structure name -> the tests that run on its config_type (structures
-    no test runs on are left out)."""
+    """structure name -> the properties listed for its config_type
+    (structures with none are left out)."""
     by_structure: dict[str, list[str]] = {}
     for atoms in structures:
-        tests = [
-            test_name
-            for test_name, kwargs in cfg["test"].items()
-            if atoms.info.get("config_type") in kwargs["config_types"]
-        ]
+        tests = list(properties_for(cfg, atoms.info.get("config_type")))
         if tests:
             by_structure[str(atoms.info[NAME_KEY])] = tests
     return by_structure
@@ -258,13 +261,13 @@ def _validate_model(
     model: ValidationModel,
     structures: dict[str, Atoms],
     tests_by_structure: dict[str, list[str]],
-    d3_names: set[str],
+    d3_tests: dict[str, list[str]],
     cfg: dict,
     seed: int,
 ) -> dict[str, dict[str, dict]]:
     """Raw results of *model*, {label: {structure name: {"relaxed",
-    "tests", "seconds"}}}; with structures in *d3_names*, also
-    {label+D3: ...} for the model plus D3. A structure that can't be
+    "tests", "seconds"}}}; with *d3_tests* ({structure name: properties
+    with d3}), also {label+D3: ...} for the model plus D3 on those. A structure that can't be
     relaxed gets {"relaxed": False, "tests": {}, "error"}; a failed test
     {"error": message}. Nothing is judged here."""
     logger.info(
@@ -281,12 +284,11 @@ def _validate_model(
             model.label, calc, structures, tests_by_structure, cfg, seed
         )
     }
-    d3_tests = {n: t for n, t in tests_by_structure.items() if n in d3_names}
     if d3_tests:
         label = f"{model.label}{D3_SUFFIX}"
         results[label] = _validate_with(
             label,
-            with_d3(calc, cfg["dispersion"], cfg["device"]),
+            with_d3(calc, cfg["d3_settings"], cfg["device"]),
             structures,
             d3_tests,
             cfg,
@@ -336,7 +338,7 @@ def _validate_with(
                 ).run(
                     relaxed,
                     calc,
-                    cfg["test"][test_name],
+                    _settings(cfg, structures[name], test_name),
                     seed=seed,
                     relaxation=cfg["relaxation"],
                 )

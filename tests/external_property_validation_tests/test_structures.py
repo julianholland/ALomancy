@@ -64,13 +64,14 @@ def warnings_seen() -> Iterator[list[str]]:
         al_logger.removeHandler(handler)
 
 
-def _cfg(**section):
+def _cfg(properties=("elastic_constants", "eos")):
     return resolve_external_property_validation_config(
         {
             "enabled": True,
-            "config_types": ["init_MP", "init_crystal"],
-            "test": {"elastic_constants": {}, "eos": {}},
-            **section,
+            "config_types": {
+                "init_MP": list(properties),
+                "init_crystal": list(properties),
+            },
         }
     )
 
@@ -142,7 +143,7 @@ def test_mp_references_need_a_listed_test(db, monkeypatch):
     monkeypatch.setenv("MP_API_KEY", "x")
     fetch, asked = _fake_mp({})
     monkeypatch.setitem(st.MP_FETCHERS, "elastic_constants", fetch)
-    assert st.attach_mp_references(db, _cfg(test={"eos": {}})) == 0
+    assert st.attach_mp_references(db, _cfg(properties=("eos",))) == 0
     assert asked == []
 
 
