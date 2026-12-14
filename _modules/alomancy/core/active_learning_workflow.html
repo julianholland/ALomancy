@@ -270,7 +270,11 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">ase</span><span class="w"> </span><span class="kn">import</span> <span class="n">Atoms</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ase.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">read</span><span class="p">,</span> <span class="n">write</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.configs.hpc_profiles</span><span class="w"> </span><span class="kn">import</span> <span class="n">format_table</span><span class="p">,</span> <span class="n">hpc_profile_row</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.configs.hpc_profiles</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">check_profile_has_backend</span><span class="p">,</span>
+    <span class="n">format_table</span><span class="p">,</span>
+    <span class="n">hpc_profile_row</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.configs.remote_info</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_remote_info</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.configs.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_config_keys</span><span class="p">,</span> <span class="n">format_misplaced</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.database.global_database</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -334,6 +338,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.mlip.base</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">ALomancyTrainer</span><span class="p">,</span>
     <span class="n">CalculatorSpec</span><span class="p">,</span>
+    <span class="n">check_trainer_installed</span><span class="p">,</span>
     <span class="n">get_trainer</span><span class="p">,</span>
     <span class="n">read_predictions</span><span class="p">,</span>
     <span class="n">run_training</span><span class="p">,</span>
@@ -343,10 +348,11 @@
     <span class="n">metrics_by_loop</span><span class="p">,</span>
     <span class="n">rank_committee</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.mlip.lammps_engine</span><span class="w"> </span><span class="kn">import</span> <span class="n">validate_lammps_engine</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.mlip.predict</span><span class="w"> </span><span class="kn">import</span> <span class="n">predict_with_model</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.mlip.torchsim_engine</span><span class="w"> </span><span class="kn">import</span> <span class="n">validate_engine</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">registered</span><span class="p">,</span> <span class="n">resolve</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.remote_submission</span><span class="w"> </span><span class="kn">import</span> <span class="n">progress</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.remote_submission</span><span class="w"> </span><span class="kn">import</span> <span class="n">progress</span><span class="p">,</span> <span class="n">reconnect</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.remote_submission.executor</span><span class="w"> </span><span class="kn">import</span> <span class="n">acquire_local_expyre_lock</span><span class="p">,</span> <span class="n">submit_n</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.remote_submission.submitters</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">ASE_OUTPUT_PREFIX</span><span class="p">,</span>
@@ -1471,9 +1477,22 @@
             <span class="p">)</span>
         <span class="c1"># training.engine: torchsim must be importable and supported by the</span>
         <span class="c1"># trainer now, not when the first prediction job runs.</span>
+        <span class="c1"># The trainer's backend must be installed here (each backend has its</span>
+        <span class="c1"># own install), and training.engine: torchsim importable and</span>
+        <span class="c1"># supported by the trainer, now, not when the first job runs.</span>
         <span class="n">training_config</span> <span class="o">=</span> <span class="n">jobs_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"training"</span><span class="p">)</span>
+        <span class="n">trainer_name</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">training_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"trainer"</span><span class="p">,</span> <span class="s2">"mace"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">training_config</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span>
+            <span class="k">else</span> <span class="s2">"mace"</span>
+        <span class="p">)</span>
+        <span class="n">check_trainer_installed</span><span class="p">(</span><span class="n">trainer_name</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">training_config</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-            <span class="n">validate_engine</span><span class="p">(</span><span class="n">training_config</span><span class="p">,</span> <span class="n">training_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"trainer"</span><span class="p">,</span> <span class="s2">"mace"</span><span class="p">))</span>
+            <span class="n">validate_engine</span><span class="p">(</span><span class="n">training_config</span><span class="p">,</span> <span class="n">trainer_name</span><span class="p">)</span>
+            <span class="n">validate_lammps_engine</span><span class="p">(</span>
+                <span class="n">training_config</span><span class="p">,</span> <span class="n">trainer_name</span><span class="p">,</span> <span class="n">jobs_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"structure_generation"</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_hpc_environments</span><span class="p">(</span><span class="n">jobs_dict</span><span class="p">,</span> <span class="n">trainer_name</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_validate_generator_kwargs</span><span class="p">(</span><span class="n">jobs_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"structure_generation"</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_validate_evaluator_kwargs</span><span class="p">(</span><span class="n">jobs_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_HIGH_ACCURACY_EVALUATION_NAME</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_validate_initialiser_kwargs</span><span class="p">(</span><span class="n">jobs_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_INITIALIZATION_NAME</span><span class="p">))</span>
@@ -1498,6 +1517,48 @@
         <span class="c1"># After setup_logging so the warnings reach the console/log file.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_warn_about_unread_keys</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">validate_settings</span><span class="p">()</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_check_hpc_environments</span><span class="p">(</span><span class="n">jobs_dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">trainer_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The HPC profiles of the phases that load the model remotely</span>
+<span class="sd">        (training, structure_generation) must be installed with the</span>
+<span class="sd">        trainer's backend, and torch-sim for training.engine: torchsim."""</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve</span>
+
+        <span class="n">trainer_extra</span> <span class="o">=</span> <span class="n">resolve</span><span class="p">(</span>
+            <span class="s2">"mlip_trainer"</span><span class="p">,</span> <span class="n">trainer_name</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">trainer_class</span><span class="o">.</span><span class="n">INSTALL_EXTRA</span>
+        <span class="n">training_config</span> <span class="o">=</span> <span class="n">jobs_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"training"</span><span class="p">)</span>
+        <span class="n">torchsim</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="nb">isinstance</span><span class="p">(</span><span class="n">training_config</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="n">training_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"engine"</span><span class="p">,</span> <span class="s2">"ase"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"torchsim"</span>
+        <span class="p">)</span>
+        <span class="n">warned</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">phase</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"training"</span><span class="p">,</span> <span class="s2">"structure_generation"</span><span class="p">):</span>
+            <span class="n">phase_dict</span> <span class="o">=</span> <span class="n">jobs_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">phase</span><span class="p">)</span>
+            <span class="n">hpc</span> <span class="o">=</span> <span class="n">phase_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"hpc"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">phase_dict</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">hpc</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+                <span class="k">continue</span>
+            <span class="n">name</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">hpc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"hpc_name"</span><span class="p">,</span> <span class="s2">"?"</span><span class="p">))</span>
+            <span class="k">if</span> <span class="s2">"extras"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">hpc</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">warned</span><span class="p">:</span>
+                <span class="c1"># A profile from before the backends were split: its venv</span>
+                <span class="c1"># was installed with MACE, so that's what it is taken to</span>
+                <span class="c1"># have. Said out loud, since nothing in it says so.</span>
+                <span class="n">warned</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                    <span class="s2">"HPC profile </span><span class="si">%r</span><span class="s2"> has no 'extras', so its environment is "</span>
+                    <span class="s2">"taken to be a MACE install ([mace], as every venv was "</span>
+                    <span class="s2">"before ALomancy 1.5). Set extras in "</span>
+                    <span class="s2">"~/.alomancy/hpc_config.yaml to what the venv has (e.g. "</span>
+                    <span class="s2">"[mace], [sevennet, torchsim]) and run 'alomancy "</span>
+                    <span class="s2">"upgrade-hpc'."</span><span class="p">,</span>
+                    <span class="n">name</span><span class="p">,</span>
+                    <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+                        <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"hpc_profile_extras_assumed"</span><span class="p">,</span>
+                        <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"hpc_name"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="s2">"assumed"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"mace"</span><span class="p">]},</span>
+                    <span class="p">},</span>
+                <span class="p">)</span>
+            <span class="n">check_profile_has_backend</span><span class="p">(</span><span class="n">hpc</span><span class="p">,</span> <span class="n">phase</span><span class="p">,</span> <span class="n">trainer_extra</span><span class="p">,</span> <span class="n">torchsim</span><span class="o">=</span><span class="n">torchsim</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_validate_generator_kwargs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sg_config</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Run the structure generator's own construction-time check</span>
@@ -1895,6 +1956,36 @@
             <span class="s2">"settings"</span><span class="p">:</span> <span class="n">settings</span><span class="p">,</span>
         <span class="p">}</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_recheck_lammps</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""With training.engine: lammps, rerun the structure_generation</span>
+<span class="sd">        profile's LAMMPS probe over ssh (a module or venv may have changed</span>
+<span class="sd">        since 'alomancy setup-lammps'): a run never finds out in its first</span>
+<span class="sd">        MD job."""</span>
+        <span class="n">training</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">jobs_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"training"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="k">if</span> <span class="n">training</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"engine"</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">"lammps"</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="n">hpc</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">jobs_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"structure_generation"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"hpc"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">hpc</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="k">return</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.cli.setup_lammps</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_probe</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.mlip.lammps_engine</span><span class="w"> </span><span class="kn">import</span> <span class="n">lammps_pre_cmds</span>
+
+        <span class="n">name</span> <span class="o">=</span> <span class="n">hpc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"hpc_name"</span><span class="p">,</span> <span class="s2">"?"</span><span class="p">)</span>
+        <span class="n">report</span><span class="p">,</span> <span class="n">problem</span> <span class="o">=</span> <span class="n">run_probe</span><span class="p">(</span><span class="n">hpc</span><span class="p">,</span> <span class="n">lammps_pre_cmds</span><span class="p">(</span><span class="n">hpc</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">report</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">report</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ok"</span><span class="p">):</span>
+            <span class="n">details</span> <span class="o">=</span> <span class="n">problem</span> <span class="ow">or</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"problems"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[])</span>  <span class="c1"># type: ignore[union-attr]</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"LAMMPS on HPC profile </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> no longer passes its probe: "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">details</span><span class="si">}</span><span class="s2">. Fix it, or rerun 'alomancy setup-lammps </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">'."</span>
+            <span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="s2">"LAMMPS on </span><span class="si">%s</span><span class="s2">: version </span><span class="si">%s</span><span class="s2">, KOKKOS </span><span class="si">%s</span><span class="s2">, ML-IAP for </span><span class="si">%s</span><span class="s2">."</span><span class="p">,</span>
+            <span class="n">name</span><span class="p">,</span>
+            <span class="n">report</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"version"</span><span class="p">),</span>
+            <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kokkos"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]),</span>
+            <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"backends"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]),</span>
+        <span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">pre_run_checks</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">acquire_local_expyre_lock</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">display_workflow_summary</span><span class="p">()</span>
@@ -1920,7 +2011,14 @@
             <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"ALOMANCY_TEST_MODE"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"1"</span>
             <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"ALOMANCY_MOCK_EXTERNAL"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"1"</span>
         <span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_recheck_lammps</span><span class="p">()</span>
             <span class="n">use_noninteractive_ssh</span><span class="p">()</span>
+            <span class="c1"># Before anything is submitted: the jobs an earlier process left</span>
+            <span class="c1"># queued, so a batch that submits them again is named.</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">reconnect</span><span class="o">.</span><span class="n">record_previous_jobs</span><span class="p">()</span>
+            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>  <span class="c1"># a diagnostic only; never fatal</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Could not read the previous run's jobs: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
         <span class="n">progress</span><span class="o">.</span><span class="n">TRACKER</span><span class="o">.</span><span class="n">set_run_info</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">panel_run_info</span><span class="p">())</span>
         <span class="n">progress</span><span class="o">.</span><span class="n">TRACKER</span><span class="o">.</span><span class="n">set_best_model</span><span class="p">(</span><span class="n">_read_best_model_metadata</span><span class="p">())</span>
 

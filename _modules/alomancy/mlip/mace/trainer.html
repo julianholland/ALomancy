@@ -129,9 +129,6 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ase.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">read</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">mace</span><span class="w"> </span><span class="kn">import</span> <span class="n">tools</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">mace.calculators</span><span class="w"> </span><span class="kn">import</span> <span class="n">MACECalculator</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">mace.cli.run_train</span><span class="w"> </span><span class="kn">import</span> <span class="n">run</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.mlip.base</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">ALomancyTrainer</span><span class="p">,</span>
@@ -139,6 +136,29 @@
     <span class="n">isolated_atom_reference_energies_by_z</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.training_schedule</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_epochs</span>
+
+<span class="c1"># MACE is imported only where it is used, so the schema, the registry and</span>
+<span class="c1"># get_trainer work in an install without MACE (alomancy[sevennet]). These</span>
+<span class="c1"># three are its entry points here (patched in the trainer tests).</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_mace_calculator</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">mace.calculators</span><span class="w"> </span><span class="kn">import</span> <span class="n">MACECalculator</span>
+
+    <span class="k">return</span> <span class="n">MACECalculator</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_mace_arg_parser</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">mace</span><span class="w"> </span><span class="kn">import</span> <span class="n">tools</span>
+
+    <span class="k">return</span> <span class="n">tools</span><span class="o">.</span><span class="n">build_default_arg_parser</span><span class="p">()</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_mace_run</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">mace.cli.run_train</span><span class="w"> </span><span class="kn">import</span> <span class="n">run</span>
+
+    <span class="n">run</span><span class="p">(</span><span class="n">args</span><span class="p">)</span>
+
 
 <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
@@ -202,16 +222,27 @@
 <span class="c1"># Stage two (SWA) starts at this fraction of the epochs.</span>
 <span class="n">_STAGE_TWO_FRACTION</span> <span class="o">=</span> <span class="mf">0.8</span>
 
-<span class="k">if</span> <span class="p">(</span>
-    <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="s2">"torch._native"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-    <span class="ow">and</span> <span class="s2">"TRITON_CACHE_DIR"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span>
-<span class="p">):</span>
-    <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
-        <span class="s2">"This PyTorch version uses triton for native GPU ops (torch._native). "</span>
-        <span class="s2">"On HPC nodes without python3-dev headers, triton kernel compilation will "</span>
-        <span class="s2">"fail at training time. Set TRITON_CACHE_DIR to a persistent path and "</span>
-        <span class="s2">"pre-warm the cache in an interactive GPU job. See CLAUDE.md for details."</span>
-    <span class="p">)</span>
+<span class="n">_TRITON_WARNED</span> <span class="o">=</span> <span class="kc">False</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_warn_triton_cache_once</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Warn, once per process and only when MACE is used, that triton</span>
+<span class="sd">    kernels need TRITON_CACHE_DIR on nodes without python3-dev."""</span>
+    <span class="k">global</span> <span class="n">_TRITON_WARNED</span>
+    <span class="k">if</span> <span class="n">_TRITON_WARNED</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="n">_TRITON_WARNED</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="s2">"torch._native"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="ow">and</span> <span class="s2">"TRITON_CACHE_DIR"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span>
+    <span class="p">):</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"This PyTorch version uses triton for native GPU ops (torch._native). "</span>
+            <span class="s2">"On HPC nodes without python3-dev headers, triton kernel compilation "</span>
+            <span class="s2">"will fail at training time. Set TRITON_CACHE_DIR to a persistent path "</span>
+            <span class="s2">"and pre-warm the cache in an interactive GPU job; see "</span>
+            <span class="s2">"docs/architecture/mlip.md (triton)."</span>
+        <span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_write_resolved_mace_epochs</span><span class="p">(</span>
@@ -408,6 +439,8 @@
 <span class="w">    </span><span class="sd">"""MACE backend (training.trainer: mace, settings in training.mace_kwargs)."""</span>
 
     <span class="n">NAME</span> <span class="o">=</span> <span class="s2">"mace"</span>
+    <span class="n">REQUIRES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"mace"</span><span class="p">,)</span>
+    <span class="n">INSTALL_EXTRA</span> <span class="o">=</span> <span class="s2">"mace"</span>
     <span class="n">KWARGS_KEY</span> <span class="o">=</span> <span class="s2">"mace_kwargs"</span>
     <span class="n">KWARGS_DEFAULTS</span> <span class="o">=</span> <span class="n">_MACE_KWARGS_DEFAULTS</span>
     <span class="n">ISOLATED_ATOM_ENERGIES_KWARG</span> <span class="o">=</span> <span class="s2">"E0s"</span>
@@ -416,6 +449,7 @@
 <span class="w">        </span><span class="sd">"""As ALomancyTrainer, plus the naive fine-tuning defaults merged</span>
 <span class="sd">        between the MACE defaults and the user's mace_kwargs when a</span>
 <span class="sd">        foundation model is fine-tuned without replay (module docstring)."""</span>
+        <span class="n">_warn_triton_cache_once</span><span class="p">()</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_user_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">KWARGS_KEY</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">naive_finetune</span> <span class="o">=</span> <span class="n">_is_naive_finetune</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_user_kwargs</span><span class="p">)</span>
@@ -482,7 +516,7 @@
             <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"device"</span><span class="p">)</span>
             <span class="ow">or</span> <span class="p">(</span><span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span> <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
         <span class="p">)</span>
-        <span class="k">return</span> <span class="n">MACECalculator</span><span class="p">(</span>
+        <span class="k">return</span> <span class="n">_mace_calculator</span><span class="p">(</span>
             <span class="n">model_paths</span><span class="o">=</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">model_path</span><span class="p">)],</span>
             <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span>
             <span class="n">default_dtype</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"default_dtype"</span><span class="p">,</span> <span class="s2">"float64"</span><span class="p">),</span>
@@ -516,6 +550,39 @@
                 <span class="n">compute_forces</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                 <span class="n">compute_stress</span><span class="o">=</span><span class="n">compute_stress</span><span class="p">,</span>
             <span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">torch</span><span class="o">.</span><span class="n">set_default_dtype</span><span class="p">(</span><span class="n">default_dtype</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="MaceTrainer.get_lammps_mliap_model">
+<a class="viewcode-back" href="../../../../api/mlip.html#alomancy.mlip.mace.trainer.MaceTrainer.get_lammps_mliap_model">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_lammps_mliap_model</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">model_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">cueq</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""MACE's own ML-IAP model (``LAMMPS_MLIAP_MACE``) on the uncompiled</span>
+<span class="sd">        stage-two model, as ``mace create_lammps_model --format mliap`` builds</span>
+<span class="sd">        it, in memory: in default_dtype, converted to cuEquivariance when</span>
+<span class="sd">        *cueq*, with ``lammps_mliap`` on. It moves itself to the GPU LAMMPS</span>
+<span class="sd">        hands it data on (KOKKOS); on a CPU-only KOKKOS build MACE wants</span>
+<span class="sd">        MACE_ALLOW_CPU=true, which the LAMMPS MD worker sets."""</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
+
+        <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">mace.calculators.lammps_mliap_mace</span><span class="w"> </span><span class="kn">import</span> <span class="n">LAMMPS_MLIAP_MACE</span>
+
+        <span class="n">default_dtype</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">get_default_dtype</span><span class="p">()</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">model</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">model_path</span><span class="p">),</span> <span class="n">map_location</span><span class="o">=</span><span class="s2">"cpu"</span><span class="p">,</span> <span class="n">weights_only</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"default_dtype"</span><span class="p">,</span> <span class="s2">"float64"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"float32"</span><span class="p">:</span>
+                <span class="n">model</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">float</span><span class="p">()</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">model</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">double</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">cueq</span><span class="p">:</span>
+                <span class="kn">from</span><span class="w"> </span><span class="nn">mace.cli.convert_e3nn_cueq</span><span class="w"> </span><span class="kn">import</span> <span class="n">run</span> <span class="k">as</span> <span class="n">e3nn_to_cueq</span>
+
+                <span class="n">model</span> <span class="o">=</span> <span class="n">e3nn_to_cueq</span><span class="p">(</span><span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">model</span><span class="p">))</span>
+            <span class="n">model</span><span class="o">.</span><span class="n">lammps_mliap</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="k">return</span> <span class="n">LAMMPS_MLIAP_MACE</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
         <span class="k">finally</span><span class="p">:</span>
             <span class="n">torch</span><span class="o">.</span><span class="n">set_default_dtype</span><span class="p">(</span><span class="n">default_dtype</span><span class="p">)</span></div>
 
@@ -643,7 +710,7 @@
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">mace_fit_params</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"  </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
 
-        <span class="n">parser</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">build_default_arg_parser</span><span class="p">()</span>
+        <span class="n">parser</span> <span class="o">=</span> <span class="n">_mace_arg_parser</span><span class="p">()</span>
         <span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">([</span><span class="s2">"--name"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">])</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">mace_fit_params</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="nb">setattr</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
@@ -651,7 +718,7 @@
         <span class="n">orig_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">()</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">os</span><span class="o">.</span><span class="n">chdir</span><span class="p">(</span><span class="n">fit_dir</span><span class="p">)</span>
-            <span class="n">run</span><span class="p">(</span><span class="n">args</span><span class="p">)</span>
+            <span class="n">_mace_run</span><span class="p">(</span><span class="n">args</span><span class="p">)</span>
         <span class="k">finally</span><span class="p">:</span>
             <span class="n">os</span><span class="o">.</span><span class="n">chdir</span><span class="p">(</span><span class="n">orig_dir</span><span class="p">)</span>
         <span class="n">model</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_path</span><span class="p">(</span><span class="n">fit_dir</span><span class="p">)</span>

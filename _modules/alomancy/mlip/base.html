@@ -264,6 +264,13 @@
 
     <span class="c1"># -- Overridable, with generic defaults ----------------------------------</span>
 
+    <span class="c1">#: Top-level packages the backend imports (checked at construction by</span>
+    <span class="c1">#: check_trainer_installed); a backend lives in its own install</span>
+    <span class="c1">#: (alomancy[mace], alomancy[sevennet]).</span>
+    <span class="n">REQUIRES</span><span class="p">:</span> <span class="n">ClassVar</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span> <span class="o">=</span> <span class="p">()</span>
+    <span class="c1">#: The extra that installs REQUIRES (``pip install 'alomancy[&lt;extra&gt;]'``).</span>
+    <span class="n">INSTALL_EXTRA</span><span class="p">:</span> <span class="n">ClassVar</span><span class="p">[</span><span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+
     <span class="c1">#: training.torchsim_kwargs.dtype values this trainer's torch-sim model</span>
     <span class="c1">#: supports (checked at construction by torchsim_engine.validate_engine).</span>
     <span class="n">TORCHSIM_DTYPES</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"float32"</span><span class="p">,</span> <span class="s2">"float64"</span><span class="p">)</span>
@@ -286,6 +293,23 @@
         <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"The </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">NAME</span><span class="si">!r}</span><span class="s2"> trainer has no torch-sim model; "</span>
             <span class="s2">"use training.engine: ase."</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="ALomancyTrainer.get_lammps_mliap_model">
+<a class="viewcode-back" href="../../../api/mlip.html#alomancy.mlip.base.ALomancyTrainer.get_lammps_mliap_model">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_lammps_mliap_model</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">model_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">cueq</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The backend's own LAMMPS ML-IAP model object (an ``MLIAPUnified``)</span>
+<span class="sd">        for a trained model, for ``lammps.mliap.load_unified``</span>
+<span class="sd">        (``training.engine: lammps``, ``mlip/lammps_engine.py``). It must</span>
+<span class="sd">        name its elements in ``element_types``. *cueq*: cuEquivariance</span>
+<span class="sd">        kernels. Backends without one keep this default, and choosing the</span>
+<span class="sd">        engine for them raises at construction."""</span>
+        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"The </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">NAME</span><span class="si">!r}</span><span class="s2"> trainer has no LAMMPS ML-IAP model; "</span>
+            <span class="s2">"use training.engine: ase or torchsim."</span>
         <span class="p">)</span></div>
 
 
@@ -666,10 +690,24 @@
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">engine</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""training.engine of the trainer config ("ase" or "torchsim")."""</span>
+<span class="w">        </span><span class="sd">"""training.engine of the trainer config ("ase", "torchsim" or</span>
+<span class="sd">        "lammps")."""</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.mlip.torchsim_engine</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_engine</span>
 
         <span class="k">return</span> <span class="n">resolve_engine</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">trainer_config</span><span class="p">)</span>
+
+<div class="viewcode-block" id="CalculatorSpec.build_lammps_mliap">
+<a class="viewcode-back" href="../../../api/mlip.html#alomancy.mlip.base.CalculatorSpec.build_lammps_mliap">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">build_lammps_mliap</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The model's LAMMPS ML-IAP object, on the node, with</span>
+<span class="sd">        training.lammps_kwargs.cueq."""</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.mlip.lammps_engine</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_lammps_kwargs</span>
+
+        <span class="n">trainer</span> <span class="o">=</span> <span class="n">get_trainer</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">trainer</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">trainer_config</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">trainer</span><span class="o">.</span><span class="n">get_lammps_mliap_model</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">model_path</span><span class="p">,</span> <span class="n">cueq</span><span class="o">=</span><span class="n">resolve_lammps_kwargs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">trainer_config</span><span class="p">)[</span><span class="s2">"cueq"</span><span class="p">]</span>
+        <span class="p">)</span></div>
+
 
 <div class="viewcode-block" id="CalculatorSpec.build_torchsim">
 <a class="viewcode-back" href="../../../api/mlip.html#alomancy.mlip.base.CalculatorSpec.build_torchsim">[docs]</a>
@@ -696,6 +734,64 @@
 
     <span class="n">trainer_class</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">ALomancyTrainer</span><span class="p">]</span> <span class="o">=</span> <span class="n">resolve</span><span class="p">(</span><span class="s2">"mlip_trainer"</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">trainer_class</span>
     <span class="k">return</span> <span class="n">trainer_class</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">fit_name</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_installed</span><span class="p">(</span><span class="n">package</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether *package* is a real installed package. A directory of that</span>
+<span class="sd">    name on sys.path without an __init__.py (a source checkout next to the</span>
+<span class="sd">    working directory, say) is a namespace package with no origin: not an</span>
+<span class="sd">    install."""</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">importlib.util</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">spec</span> <span class="o">=</span> <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="n">package</span><span class="p">)</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">ImportError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">return</span> <span class="n">spec</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">spec</span><span class="o">.</span><span class="n">origin</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">"namespace"</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="installed_trainers">
+<a class="viewcode-back" href="../../../api/mlip.html#alomancy.mlip.base.installed_trainers">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">installed_trainers</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The registered trainers whose REQUIRES are installed here, in</span>
+<span class="sd">    registration order (MACE first)."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">registered</span><span class="p">,</span> <span class="n">resolve</span>
+
+    <span class="k">return</span> <span class="p">[</span>
+        <span class="n">name</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">registered</span><span class="p">(</span><span class="s2">"mlip_trainer"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">all</span><span class="p">(</span>
+            <span class="n">_is_installed</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">resolve</span><span class="p">(</span><span class="s2">"mlip_trainer"</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">trainer_class</span><span class="o">.</span><span class="n">REQUIRES</span>
+        <span class="p">)</span>
+    <span class="p">]</span></div>
+
+
+
+<div class="viewcode-block" id="check_trainer_installed">
+<a class="viewcode-back" href="../../../api/mlip.html#alomancy.mlip.base.check_trainer_installed">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_trainer_installed</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Raise ValueError naming the install command when the packages the</span>
+<span class="sd">    *name* trainer needs (its REQUIRES) are missing. Called at workflow</span>
+<span class="sd">    construction: a run never starts on a backend that can't train."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve</span>
+
+    <span class="n">trainer_class</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">ALomancyTrainer</span><span class="p">]</span> <span class="o">=</span> <span class="n">resolve</span><span class="p">(</span><span class="s2">"mlip_trainer"</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">trainer_class</span>
+    <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">trainer_class</span><span class="o">.</span><span class="n">REQUIRES</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_installed</span><span class="p">(</span><span class="n">p</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+        <span class="n">extra</span> <span class="o">=</span> <span class="n">trainer_class</span><span class="o">.</span><span class="n">INSTALL_EXTRA</span>
+        <span class="n">how</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"pip install 'alomancy[</span><span class="si">{</span><span class="n">extra</span><span class="si">}</span><span class="s2">]'"</span>
+            <span class="k">if</span> <span class="n">extra</span>
+            <span class="k">else</span> <span class="sa">f</span><span class="s2">"install </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">missing</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"training.trainer: </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> needs </span><span class="si">{</span><span class="n">missing</span><span class="si">}</span><span class="s2">, which this Python "</span>
+            <span class="sa">f</span><span class="s2">"environment doesn't have. Each backend lives in its own install: "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">how</span><span class="si">}</span><span class="s2"> (in a separate environment from other backends), or choose "</span>
+            <span class="sa">f</span><span class="s2">"a trainer this environment has: </span><span class="si">{</span><span class="n">installed_trainers</span><span class="p">()</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'none'</span><span class="si">}</span><span class="s2">."</span>
+        <span class="p">)</span></div>
 
 
 

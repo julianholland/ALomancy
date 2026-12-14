@@ -96,21 +96,30 @@
 <h1>Installation<a class="headerlink" href="#installation" title="Link to this heading"></a></h1>
 <section id="from-pypi-recommended">
 <h2>From PyPI (Recommended)<a class="headerlink" href="#from-pypi-recommended" title="Link to this heading"></a></h2>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>alomancy
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'alomancy[mace]'</span><span class="w">       </span><span class="c1"># MACE</span>
+pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'alomancy[sevennet]'</span><span class="w">   </span><span class="c1"># SevenNet</span>
 </pre></div>
 </div>
+<p>Pick one MLIP backend per environment: MACE needs e3nn 0.4.4 and SevenNet
+(sevenn ≥ 0.13) needs e3nn ≥ 0.5, so they can’t be installed together. For
+both, make two environments. Add <code class="docutils literal notranslate"><span class="pre">torchsim</span></code> for the torch-sim engine
+(<code class="docutils literal notranslate"><span class="pre">'alomancy[mace,torchsim]'</span></code>, Python ≥ 3.12). A run checks at start-up that
+its <code class="docutils literal notranslate"><span class="pre">training.trainer</span></code> is installed and names the command if not.</p>
 </section>
 <section id="from-source">
 <h2>From Source<a class="headerlink" href="#from-source" title="Link to this heading"></a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/julianholland/ALomancy.git
 <span class="nb">cd</span><span class="w"> </span>ALomancy
-uv<span class="w"> </span>sync<span class="w">            </span><span class="c1"># creates .venv with alomancy (editable) + the dev tools</span>
+uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>mace<span class="w">   </span><span class="c1"># .venv with alomancy (editable), MACE and the dev tools</span>
+<span class="c1"># SevenNet, in another environment:</span>
+<span class="c1"># UV_PROJECT_ENVIRONMENT=.venv-sevennet uv sync --extra sevennet</span>
 </pre></div>
 </div>
-<p>Without uv: <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">-e</span> <span class="pre">.</span></code> (add <code class="docutils literal notranslate"><span class="pre">pytest</span> <span class="pre">ruff</span> <span class="pre">mypy</span> <span class="pre">pre-commit</span></code> yourself;
+<p>Without uv: <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">-e</span> <span class="pre">'.[mace]'</span></code> (add <code class="docutils literal notranslate"><span class="pre">pytest</span> <span class="pre">ruff</span> <span class="pre">mypy</span> <span class="pre">pre-commit</span></code> yourself;
 the dev tools are a uv dependency group, not a pip extra).</p>
 <blockquote>
-<div><p><strong>Upgrading:</strong> reinstall locally (<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">sync</span></code>, or <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">-U</span> <span class="pre">alomancy</span></code>)
+<div><p><strong>Upgrading:</strong> reinstall locally (<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">sync</span> <span class="pre">--extra</span> <span class="pre">mace</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">-U</span> <span class="pre">'alomancy[mace]'</span></code>)
 so the <code class="docutils literal notranslate"><span class="pre">alomancy-rsh</span></code> helper exists: background ssh goes through it, so a
 dropped ssh connection fails at once instead of hanging on a hidden
 password prompt. <code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">upgrade-hpc</span></code> updates the HPC side.</p>
@@ -122,7 +131,7 @@ password prompt. <code class="docutils literal notranslate"><span class="pre">al
 <li><p>Python 3.10+</p></li>
 <li><p><a class="reference external" href="https://wiki.fysik.dtu.dk/ase/">ASE</a> — Atomic Simulation Environment</p></li>
 <li><p><a class="reference external" href="https://github.com/libAtoms/ExPyRe">expyre-wfl</a> — Remote HPC job execution (pip package: expyre-wfl)</p></li>
-<li><p><a class="reference external" href="https://github.com/ACEsuit/mace">MACE</a> — Machine Learning Accelerated Computational Engine (pip package: mace-torch)</p></li>
+<li><p>One MLIP backend: <a class="reference external" href="https://github.com/ACEsuit/mace">MACE</a> (extra <code class="docutils literal notranslate"><span class="pre">mace</span></code>: mace-torch, e3nn 0.4.4) or <a class="reference external" href="https://github.com/MDIL-SNU/SevenNet">SevenNet</a> (extra <code class="docutils literal notranslate"><span class="pre">sevennet</span></code>: sevenn ≥ 0.13)</p></li>
 <li><p><a class="reference external" href="https://github.com/sage-lib/sage-lib">sage-lib</a> — Hybrid HDF5+SQLite structure database (GlobalDatabase backend)</p></li>
 <li><p><a class="reference external" href="https://github.com/materialsproject/api">mp-api</a> — Materials Project API for fetching reference structures</p></li>
 <li><p>numpy, polars, matplotlib, tqdm, pyyaml, pymatgen</p></li>
@@ -137,7 +146,7 @@ password prompt. <code class="docutils literal notranslate"><span class="pre">al
 <p>The wizard configures:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">~/.expyre/config.json</span></code> — ExPyRe scheduler entry (Slurm, partitions, scratch directory)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">~/.alomancy/hpc_config.yaml</span></code> — ALomancy HPC profile (venv, DFT paths, node info)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">~/.alomancy/hpc_config.yaml</span></code> — ALomancy HPC profile (venv and its <code class="docutils literal notranslate"><span class="pre">extras</span></code>, i.e. the MLIP backend installed there, DFT paths, node info)</p></li>
 </ul>
 <p>Run it once per HPC system (or profile). See <a class="reference internal" href="examples.html"><span class="std std-doc">Examples</span></a> for a full walkthrough.</p>
 <section id="clearing-local-expyre-state">

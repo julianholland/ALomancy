@@ -648,8 +648,18 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">submit</span><span class="p">(</span><span class="n">indices</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">nonlocal</span> <span class="n">remote_info</span>
         <span class="k">if</span> <span class="n">remote_info</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">job_hpc</span> <span class="o">=</span> <span class="n">hpc</span>
+            <span class="k">if</span> <span class="n">calculator_spec</span><span class="o">.</span><span class="n">engine</span> <span class="o">==</span> <span class="s2">"lammps"</span><span class="p">:</span>
+                <span class="c1"># The profile's LAMMPS setup (module loads, library paths)</span>
+                <span class="c1"># after its own pre_cmds (venv).</span>
+                <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.mlip.lammps_engine</span><span class="w"> </span><span class="kn">import</span> <span class="n">lammps_pre_cmds</span>
+
+                <span class="n">job_hpc</span> <span class="o">=</span> <span class="p">{</span>
+                    <span class="o">**</span><span class="n">hpc</span><span class="p">,</span>
+                    <span class="s2">"pre_cmds"</span><span class="p">:</span> <span class="p">[</span><span class="o">*</span><span class="p">(</span><span class="n">hpc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"pre_cmds"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]),</span> <span class="o">*</span><span class="n">lammps_pre_cmds</span><span class="p">(</span><span class="n">hpc</span><span class="p">)],</span>
+                <span class="p">}</span>
             <span class="n">remote_info</span> <span class="o">=</span> <span class="n">get_remote_info</span><span class="p">(</span>
-                <span class="p">{</span><span class="s2">"hpc"</span><span class="p">:</span> <span class="n">hpc</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="s2">"max_time"</span><span class="p">:</span> <span class="n">max_time</span><span class="p">},</span>
+                <span class="p">{</span><span class="s2">"hpc"</span><span class="p">:</span> <span class="n">job_hpc</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="s2">"max_time"</span><span class="p">:</span> <span class="n">max_time</span><span class="p">},</span>
                 <span class="n">input_files</span><span class="o">=</span><span class="p">[</span><span class="n">calculator_spec</span><span class="o">.</span><span class="n">model_path</span><span class="p">],</span>
             <span class="p">)</span>
         <span class="c1"># run_md (unchanged, shared with the old production path) still</span>
@@ -709,7 +719,15 @@
             <span class="p">}</span>
             <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">indices</span>
         <span class="p">]</span>
-        <span class="n">submit_n</span><span class="p">(</span><span class="n">_run_md_with_spec</span><span class="p">,</span> <span class="n">job_configs</span><span class="p">,</span> <span class="n">remote_info</span><span class="p">)</span>
+        <span class="n">worker</span> <span class="o">=</span> <span class="n">_run_md_with_spec</span>
+        <span class="k">if</span> <span class="n">calculator_spec</span><span class="o">.</span><span class="n">engine</span> <span class="o">==</span> <span class="s2">"lammps"</span><span class="p">:</span>
+            <span class="c1"># One LAMMPS run per seed, as ASE's (lammps_md.py).</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.structure_generation.md.lammps_md</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+                <span class="n">run_md_lammps_with_spec</span><span class="p">,</span>
+            <span class="p">)</span>
+
+            <span class="n">worker</span> <span class="o">=</span> <span class="n">run_md_lammps_with_spec</span>
+        <span class="n">submit_n</span><span class="p">(</span><span class="n">worker</span><span class="p">,</span> <span class="n">job_configs</span><span class="p">,</span> <span class="n">remote_info</span><span class="p">)</span>
 
     <span class="c1"># First pass: every run with no output directory yet (a fresh start, or</span>
     <span class="c1"># runs never submitted before an interruption).</span>
