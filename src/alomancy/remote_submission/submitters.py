@@ -111,6 +111,7 @@ def ase_remote_submitter(
     bundles: list[list[int]] | None = None,
     bundle_function: Callable | None = None,
     bundle_resources: Any = None,
+    slots: list[tuple[int, int]] | None = None,
 ) -> None:
     """Submit one job per structure in input_atoms_list to a shared
     RemoteJobExecutor pool (bounded by remote_info.max_num_of_concurrent_jobs).
@@ -132,6 +133,14 @@ def ase_remote_submitter(
     with *bundle_resources* (expyre Resources) as the job's resources. Every
     structure, bundled or not, keeps the output directory
     ``ase_output_<its index>``, registered as its job's output.
+
+    slots: the ``(batch, slot)`` of each structure (its output directory
+    ``batch_<batch>/ase_output_<slot>`` and its job-name index), default
+    ``(batch, its position)``. A restart passes the places the structures
+    had when they were first submitted (high_accuracy_calc_interface's batch
+    manifests), so every job is the same as before and ExPyRe reconnects to
+    the one still queued instead of submitting it again; one submission can
+    mix such structures with ones placed in a new batch.
     """
     if per_structure_function is not None and len(per_structure_function) != len(
         input_atoms_list
@@ -143,17 +152,37 @@ def ase_remote_submitter(
     bundles = [list(b) for b in bundles or [] if b]
     if bundles and (bundle_function is None or bundle_resources is None):
         raise ValueError("bundles need bundle_function and bundle_resources.")
+    if slots is not None and (
+        len(slots) != len(input_atoms_list) or len(set(slots)) != len(slots)
+    ):
+        raise ValueError(
+            "slots must give each structure in input_atoms_list its own "
+            "(batch, slot) "
+            f"({len(slots)} slot(s), {len(set(slots))} distinct, for "
+            f"{len(input_atoms_list)} structure(s))"
+        )
     bundled = {i for b in bundles for i in b}
     if len(bundled) != sum(len(b) for b in bundles) or not bundled <= set(
         range(len(input_atoms_list))
     ):
         raise ValueError(f"bundles must be disjoint structure indices: {bundles}")
 
-    ase_dir = Path("results", base_name, "high_accuracy_evaluation", f"batch_{batch}")
+    eval_dir = Path("results", base_name, "high_accuracy_evaluation")
+    ase_dir = eval_dir / f"batch_{batch}"
     remote_rundir = expyre_remote_rundir(remote_info.sys_name)
 
+    def place(i: int) -> tuple[int, int]:
+        return slots[i] if slots is not None else (batch, i)
+
+    def slot(i: int) -> int:
+        return place(i)[1]
+
+    def default_item(i: int) -> str:
+        return "{}_{}".format(*place(i))
+
     def out_dir_of(i: int) -> str:
-        return str(Path(f"{ase_dir}/{ASE_OUTPUT_PREFIX}_{i}"))
+        b, s = place(i)
+        return str(eval_dir / f"batch_{b}" / f"{ASE_OUTPUT_PREFIX}_{s}")
 
     def function_of(i: int) -> Callable | None:
         return (
@@ -185,16 +214,16 @@ def ase_remote_submitter(
             },
             # The structure this job labels, for the loop report's retry
             # bookkeeping (analysis/report/current_events.py).
-            "item": f"structure_{atoms.info.get('job_id', f'{batch}_{i}')}",
+            "item": f"structure_{atoms.info.get('job_id', default_item(i))}",
         }
         if per_structure_function is not None:
             job_config["function"] = job_function
         if job_function is not None:
-            job_config["job_name"] = dft_job_name(job_function, i)
+            job_config["job_name"] = dft_job_name(job_function, slot(i))
             check_path(job_config["job_name"], out_dir)
-        if bundles:
-            # Job positions no longer match structure indices, so each job
-            # names its own output instead of common_output_pattern.
+        if bundles or slots is not None:
+            # Job positions no longer match output slots, so each job names
+            # its own output instead of common_output_pattern.
             job_config["output_files"] = [out_dir]
         job_configs.append(job_config)
 
@@ -209,7 +238,7 @@ def ase_remote_submitter(
                 f"Every structure in a bundle must use one single-point function; "
                 f"bundle {bundle} doesn't."
             )
-        job_name = bundle_job_name(sp_function, bundle[0], len(bundle))
+        job_name = bundle_job_name(sp_function, slot(bundle[0]), len(bundle))
         out_dirs = [out_dir_of(i) for i in bundle]
         for out_dir in out_dirs:
             check_path(job_name, out_dir)
@@ -222,10 +251,10 @@ def ase_remote_submitter(
                     "sp_function": sp_function,
                     **(function_kwargs or {}),
                 },
-                "item": f"structure_bundle_{batch}_{bundle[0]}",
+                "item": f"structure_bundle_{default_item(bundle[0])}",
                 # Each structure's own item, as its single job would name it.
                 "items": [
-                    f"structure_{input_atoms_list[i].info.get('job_id', f'{batch}_{i}')}"
+                    f"structure_{input_atoms_list[i].info.get('job_id', default_item(i))}"
                     for i in bundle
                 ],
                 "job_name": job_name,
@@ -242,13 +271,16 @@ def ase_remote_submitter(
             len(input_atoms_list) - len(bundled),
         )
 
-    ase_dir.mkdir(exist_ok=True, parents=True)
+    for b in {place(i)[0] for i in range(len(input_atoms_list))} | {batch}:
+        (eval_dir / f"batch_{b}").mkdir(exist_ok=True, parents=True)
     executor = RemoteJobExecutor(remote_info)
 
     executor.run_and_wait(
         function=(function or _noop),
         job_configs=job_configs,
         common_output_pattern=(
-            None if bundles else str(Path(ase_dir, ASE_OUTPUT_PREFIX + "_{job_id}"))
+            None
+            if bundles or slots is not None
+            else str(Path(ase_dir, ASE_OUTPUT_PREFIX + "_{job_id}"))
         ),
     )

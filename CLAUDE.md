@@ -6,8 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 # Install in development mode (required before anything else): alomancy
-# editable + the `dev` dependency group (pytest, ruff, mypy, pre-commit), from uv.lock
-uv sync
+# editable + the `dev` dependency group (pytest, ruff, mypy, pre-commit) + one
+# MLIP backend, from uv.lock. The backends conflict (e3nn), so SevenNet needs
+# its own environment: UV_PROJECT_ENVIRONMENT=<dir> uv sync --extra sevennet
+uv sync --extra mace --extra torchsim
 # After editing dependencies in pyproject.toml: re-lock and commit uv.lock
 # (CI runs `uv sync --locked`)
 uv lock
@@ -48,7 +50,7 @@ ALomancy runs active learning (AL) for machine-learned interatomic potentials (M
 | `core/` (skeletons, `@phase`, start_from, splits, curation, retries, ranking, best model) | `docs/architecture/core_workflow.md` |
 | `configs/` (loading, HPC profiles, unread-key check, registry) | `docs/architecture/configuration.md` |
 | `remote_submission/` (executor, live panels in `progress.py`), `configs/remote_info.py`, ExPyRe isolation, ssh (`utils/ssh_master.py`, `utils/rsh.py`), Slurm | `docs/architecture/remote_submission.md` |
-| `mlip/` (trainer base, MACE, SevenNet, evaluation, predictions, torch-sim engine) | `docs/architecture/mlip.md` |
+| `mlip/` (trainer base, MACE, SevenNet, evaluation, predictions, torch-sim and LAMMPS engines) | `docs/architecture/mlip.md` |
 | `structure_generation/` (MD, EZGA, seeds, uncertainty selection) | `docs/architecture/structure_generation.md` |
 | `high_accuracy_evaluation/`, `utils/dft_utils.py` (QE, VASP, FHI-aims, ORCA, GO/SP, parallel resources, level of theory, adding an evaluator) | `docs/architecture/high_accuracy_evaluation.md` |
 | `database/` (sage_lib storage, ids, predictions, extxyz pitfalls) | `docs/architecture/database.md` |
@@ -72,7 +74,7 @@ When a change alters what one of these files says, update it in the same change.
 - **Polars, never pandas** (pandas isn't a dependency). **No interactive plotting**: create, save, `plt.close(fig)`; never `plt.show()`.
 - **Logging only**, no `print()` in `src/`; give a warning the report should count an event code (`docs/architecture/reports_and_plots.md`). Don't change message text the timing plot parses.
 - **Provenance**: `config_type` says where a structure came from; the loop number goes in `atoms.info["al_loop"]`, never in the config_type. `general.seed` (default 803) seeds every random choice.
-- **Dependencies**: mace-torch pins `e3nn==0.4.4`, so `sevenn` stays `<0.11` (`docs/architecture/mlip.md`; MACE fails on e3nn 0.5/0.6, tested). torch-sim is the optional `torchsim` extra (Python ≥ 3.12); SevenNet reaches it through ALomancy's own adapter (`mlip/sevennet/torchsim_model.py`), not `sevenn.torchsim`.
+- **Dependencies**: MACE and SevenNet are conflicting extras, one per environment (mace-torch pins `e3nn==0.4.4`; MACE fails on e3nn 0.5/0.6, tested; SevenNet is sevenn ≥ 0.13 on e3nn 0.6). Shared code never imports a backend at module level; a trainer declares its packages in `REQUIRES`, checked at construction, and tests of one backend skip without it (`docs/architecture/mlip.md`, "Separate installs per backend"). torch-sim is the optional `torchsim` extra (Python ≥ 3.12); SevenNet reaches it through `sevenn.torchsim`. The LAMMPS engine needs no Python dependency here: LAMMPS is built on the cluster and checked by `alomancy setup-lammps` (`docs/architecture/mlip.md`, "LAMMPS engine"); its tests skip without a local build.
 
 ## Test conventions
 

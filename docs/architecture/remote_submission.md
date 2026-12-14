@@ -93,6 +93,22 @@ MD, MLIP relaxation and prediction delete nothing at the end; DFT codes remove t
 
 **`cleanup_jobs`** wipes the local and remote stage dirs of `succeeded` jobs (under the ssh lock) and calls `mark_processed()` only on terminal jobs. A job still ongoing after resume retries ran out is left alone: `processed` is excluded from expyre's restart reattachment, so marking it would orphan a job that may still finish.
 
+## Reconnecting after a restart
+
+**A restart reconnects to its jobs only if it submits exactly the same job.** ExPyRe names a job `<name>_<hash>_<suffix>`, the hash covering the function, every pickled argument and the input files (names and contents). With `try_restart_from_prev` (the default) a new `ExPyRe(...)` with a matching hash reattaches to a job in status `created`/`submitted`/`started`/`succeeded`/`died` instead of submitting (`processed` is excluded; see `cleanup_jobs` below). Anything that changes a job between the first run and the restart submits it again next to the queued one. That happened twice before these fixes:
+- good_c, 3 Nov 2026: 44 MD jobs. `md_wfl.generate` submitted the seeds it had just selected from the DB, a restart the ones it read back from `md_seeds.xyz`. An extxyz round trip drops empty values (`REF_energy: ()`), reformats floats and reorders keys, so every pickle differed.
+- yun_an, 3 Nov 2026: 100 GO jobs on raven. The restart found `batch_0` unfinished and submitted the same structures as `batch_1`, so every `out_dir` differed.
+
+The fixes:
+- **`canonical_args`** (`remote_submission/canonical.py`), called by `RemoteJobExecutor.submit_job` on every job's kwargs: each `ase.Atoms` inside dicts, lists and tuples becomes its extxyz round trip (after `drop_unwritable_info`), so a structure from the DB and the same structure read from a file pickle identically. The round trip is idempotent and drops the calculator (workers attach their own). It is used only when faithful (`_unfaithful`): extxyz reads strings that look like numbers or booleans as such (`"T"` → True, `"0_5"` → 5), `None` as True, and keeps only `FixAtoms`/`FixCartesian`. Such a structure is submitted unchanged; its job can't be reconnected to, and the unmatched-job warning names a resulting duplicate.
+- **DFT batch manifests** (`high_accuracy_calc_interface._batch_and_slots`): a batch writes `batch_<k>/submitted.json`, the `dft_input_digest` of the structure in each of its output slots. A restart puts each structure still to label back at its slot in any batch's manifest (latest first) whose `ase_output_<slot>` doesn't exist yet: outputs reach it only when the job succeeds or fails and is salvaged, so a missing folder means queued, running or lost, and a new attempt never lands among a failed one's files. The rest (new structures, failed slots, batches from before manifests) go to a new batch. `ase_remote_submitter(..., slots=[(batch, slot), ...])` takes the place of each structure, so one submission mixes both.
+- **A reattached job that turns out dead is resubmitted once**, whatever `resubmit_killed_jobs` says (`_run_single_job`, `job.recreated`): a job killed while the run was down still reads `submitted` in the DB, and before reconnecting worked the restart would have submitted it fresh.
+- **Unmatched jobs are named, not cancelled** (`remote_submission/reconnect.py`): `pre_run_checks` snapshots the jobs the previous process left ongoing (`record_previous_jobs`), `submit_job` notes every job ExPyRe reattached (`job.recreated`), and `submit_multiple_jobs` warns (event `orphaned_jobs`, with the scheduler ids) when a batch creates new jobs under a name whose previous-run jobs it didn't reconnect to.
+
+Training inputs are files (`split_train.xyz` etc.), written from the DB on every run; nothing writes into the training structures between a fit's submission and the end of the training phase (`_store_predictions_and_cleanup` runs once at the end), so they stay byte-identical. yun_an's apparent training duplicate (18 → 21 Oct) wasn't one: the first batch was never submitted (no system, no scheduler id).
+
+Tests: `tests/remote_submission_tests/test_restart_reconnect.py` computes ExPyRe's hash the way ExPyRe itself does (its `ExPyRe.__init__`), at job creation, for a first run and a restart of MD, DFT (all queued, and some finished) and committee prediction.
+
 ## Thread and process safety
 
 | Mechanism | Guards | Why |

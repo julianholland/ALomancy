@@ -36,6 +36,17 @@ With `training.engine: "torchsim"`, `generate` submits all pending runs as one j
 - **`md_frame`** is the production step, as in `run_md`; `traj_interval` frames (also tagged `md_frame`) are production step 0 and every multiple after a step, as ASE's observers.
 - **Random numbers**: one generator per batch, seeded from the seeds' `md_seed` (else `job_id`) with `np.random.SeedSequence`; reproducible per batch, not per seed.
 
+## MD in LAMMPS (`structure_generation/md/lammps_md.py`)
+
+With `training.engine: "lammps"`, `generate` submits one job per seed as with ASE (same `item`, replacement round, salvage), running `run_md_lammps_with_spec` instead of `_run_md_with_spec`. The job's pre_cmds are the profile's own followed by its `lammps.pre_cmds`. On the node `kokkos_args` picks `-k on g 1` with a GPU and `-k on t 1` without (then setting `MACE_ALLOW_CPU`), the trainer builds its ML-IAP object (`CalculatorSpec.build_lammps_mliap`), and `run_md_lammps` runs `run_md`'s settings with `run_md`'s files.
+
+- **Setup** (`_open_lammps`): the Python `lammps` module, `activate_mliappy_kokkos`, the seed's cell as LAMMPS's rotated triclinic box (ASE's `Prism`, `region prism` + `create_atoms`, no data file), one atom type per element in order of first appearance, `load_unified_kokkos(model)`, `pair_style mliap unified EXISTS 0`, `pair_coeff * * <elements>`. Non-periodic axes are shrink-wrapped (`s`). A seed LAMMPS can't take (an element outside the model fails at `pair_coeff`) records nothing, so `generate` replaces it.
+- **Dynamics**: NVT is `fix nve` + `fix langevin` with damp = 1/friction converted from ASE time to ps (1/friction/`units.fs`/1000); NPT is `fix langevin` at T_tau = 50 dt + `fix nph tri` at P_tau = 20 T_tau (`LangevinBAOAB`'s defaults), pressure GPa × 10⁴ bar; the cell shears, as ASE's. Equilibration (NVT Langevin) ends with `reset_timestep 0`. Langevin seeds come from `md_seed` (Marsaglia's generator takes at most 900000000).
+- **Frames**: the run goes in segments between snapshot and `traj_interval` steps (`run N pre no post no`). Each frame is read back by atom id, rotated back with the Prism (positions, and the current cell from `extract_box`), so it is the seed's atoms in the seed's order and orientation. Stops as `run_md`: non-finite force, a component above 1000 eV/Å, or a LAMMPS exception; frames so far are kept.
+- **Exit**: `_finalize_kokkos_at_exit` registers `lammps_kokkos_finalize` with `atexit` once per process. Left to C++ static destructors, Kokkos finalized after the CUDA runtime had unloaded and the process aborted on exit (`cudaErrorCudartUnloading`, A100). Not called earlier: no LAMMPS instance can be made after it.
+- **Numbers in commands** go through `_num` (`repr(float(x))`): numpy 2's repr of a float is `np.float64(...)`, which LAMMPS rejects.
+- **Tests** (`tests/struc_gen_tests/test_lammps_md.py`, skipped without a LAMMPS that passes the probe): `single_point` (`run 0`) against each backend's ASE calculator on an orthorhombic and a triclinic cell (MACE to 1e-8 eV/atom, SevenNet to float32), NVT/NPT files and cells, an unknown element, and the thermostat holding 500 K. They pass on a CPU build (KOKKOS OpenMP, PYTHON, ML-IAP) with the tiny 2-layer MACE, so the ghost exchange between message-passing layers works without a GPU.
+
 ## EZGA (`structure_generation/ezga/generate_structures.py`)
 
 `generator: "ezga"` replaces candidate generation only; the bond filter, committee scoring and selection still apply to its output.

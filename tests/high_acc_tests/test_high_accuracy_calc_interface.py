@@ -41,13 +41,15 @@ def _atoms(symbol="H"):
     return a
 
 
-def _fake_submit(*, base_name, input_atoms_list, batch, **_kwargs):
+def _fake_submit(*, base_name, input_atoms_list, batch, slots=None, **_kwargs):
     """Stand-in for ase_remote_submitter that writes one completed result
-    per submitted structure, where the real submitter's jobs would."""
+    per submitted structure, where the real submitter's jobs would (its
+    slot)."""
     for i, atoms in enumerate(input_atoms_list):
+        b, slot = slots[i] if slots is not None else (batch, i)
         d = Path(
-            f"results/{base_name}/high_accuracy_evaluation/batch_{batch}",
-            f"{ASE_OUTPUT_PREFIX}_{i}",
+            f"results/{base_name}/high_accuracy_evaluation/batch_{b}",
+            f"{ASE_OUTPUT_PREFIX}_{slot}",
         )
         d.mkdir(parents=True, exist_ok=True)
         ase_write(str(d / "high_accuracy_evaluation.xyz"), atoms, format="extxyz")

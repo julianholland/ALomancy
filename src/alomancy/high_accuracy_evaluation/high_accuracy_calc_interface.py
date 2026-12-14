@@ -33,6 +33,7 @@ only needs to gate whether to call it at all.
 
 import copy
 import hashlib
+import json
 import logging
 from datetime import datetime
 from pathlib import Path
@@ -110,6 +111,66 @@ def dft_input_digest(atoms: Atoms) -> str:
         h.update(" ".join(f"{x:.8f}" for x in array.ravel()).encode())
     h.update(np.ascontiguousarray(atoms.pbc).tobytes())
     return h.hexdigest()
+
+
+#: Each batch directory's list of what it was submitted with: the
+#: dft_input_digest of the structure in every output slot, in slot order.
+BATCH_MANIFEST = "submitted.json"
+
+
+def _write_batch_manifest(batch_dir: Path, digests: list[str]) -> None:
+    batch_dir.mkdir(parents=True, exist_ok=True)
+    (batch_dir / BATCH_MANIFEST).write_text(json.dumps({"digests": digests}))
+
+
+def _batch_and_slots(
+    eval_dir: Path, structures: list[Atoms]
+) -> tuple[int, list[tuple[int, int]], list[str]]:
+    """Where to submit each of *structures*: ``(new_batch, places,
+    new_digests)``, *places* giving each structure's ``(batch, slot)`` and
+    *new_digests* the manifest of ``batch_<new_batch>`` (empty if nothing
+    goes there).
+
+    A restart while a batch's jobs are still queued finds those structures
+    unfinished. Submitted to a new ``batch_<k+1>`` they would get new output
+    directories, hence new ExPyRe job ids, and be submitted a second time
+    next to the queued ones (yun_an, 3 Nov 2026: 100 GO jobs on raven
+    twice). So a structure listed in a batch's manifest goes back to its
+    slot there: the same job, which ExPyRe reconnects to. Only if that
+    slot's output directory doesn't exist yet: outputs reach it only when a
+    job succeeds (then the structure isn't pending) or fails and is
+    salvaged, and a new attempt must not land among a failed one's files.
+    Everything else (new structures, failed slots, batches written before
+    manifests existed) goes to a new batch, numbered after the existing
+    ones, in order."""
+    numbers = sorted(
+        int(p.name.removeprefix("batch_"))
+        for p in eval_dir.glob("batch_*")
+        if p.is_dir() and p.name.removeprefix("batch_").isdigit()
+    )
+    new_batch = sum(1 for _ in eval_dir.glob("batch_*"))
+    # digest -> free (batch, slot)s, latest batch first.
+    free: dict[str, list[tuple[int, int]]] = {}
+    for number in reversed(numbers):
+        batch_dir = eval_dir / f"batch_{number}"
+        try:
+            submitted = json.loads((batch_dir / BATCH_MANIFEST).read_text())["digests"]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        for slot, digest in enumerate(submitted):
+            if not (batch_dir / f"{ASE_OUTPUT_PREFIX}_{slot}").exists():
+                free.setdefault(digest, []).append((number, slot))
+    places: list[tuple[int, int]] = []
+    new_digests: list[str] = []
+    for atoms in structures:
+        digest = atoms.info.get(DFT_INPUT_DIGEST_KEY, "")
+        candidates = free.get(digest)
+        if candidates:
+            places.append(candidates.pop(0))
+        else:
+            places.append((new_batch, len(new_digests)))
+            new_digests.append(digest)
+    return new_batch, places, new_digests
 
 
 def _still_to_evaluate(structures: list[Atoms], found: list[Path]) -> list[Atoms]:
@@ -385,13 +446,34 @@ def high_accuracy_evaluation(
     # structures that already survived the bond-distance filter.
     structures = wrap_structures_into_cell(structures)
 
-    current_batches = sum(1 for _ in eval_dir.glob("batch_*"))
+    existing_batches = sum(1 for _ in eval_dir.glob("batch_*"))
+    current_batches, places, new_digests = _batch_and_slots(eval_dir, structures)
+    # The plain layout (everything new, in order) needs no explicit slots.
+    slots: list[tuple[int, int]] | None = (
+        None
+        if places == [(current_batches, i) for i in range(len(structures))]
+        else places
+    )
 
     logger.info(
         "Structures to process: %d (existing batch dirs: %d)",
         len(structures),
-        current_batches,
+        existing_batches,
     )
+    n_back = sum(1 for b, _ in places if b != current_batches)
+    if n_back:
+        logger.info(
+            "%d of %d structure(s) to process go back to the output slots they "
+            "were first submitted in (the batches' %s), so jobs still queued "
+            "from that submission are reconnected to; %d go to batch %d.",
+            n_back,
+            len(structures),
+            BATCH_MANIFEST,
+            len(new_digests),
+            current_batches,
+        )
+    if new_digests:
+        _write_batch_manifest(eval_dir / f"batch_{current_batches}", new_digests)
 
     bundle_settings = resolve_bundle_settings(config)
     bundles = (
@@ -450,6 +532,7 @@ def high_accuracy_evaluation(
                 batch=current_batches,
                 function_kwargs=function_kwargs,
                 max_output_dir_len=entry.max_output_dir_len,
+                slots=slots,
                 **bundle_kwargs,
             )
         else:
@@ -464,6 +547,7 @@ def high_accuracy_evaluation(
                 batch=current_batches,
                 function_kwargs=function_kwargs,
                 max_output_dir_len=entry.max_output_dir_len,
+                slots=slots,
             )
 
     high_accuracy_structures = []

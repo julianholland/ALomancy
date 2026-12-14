@@ -189,7 +189,11 @@ import polars as pl
 from ase import Atoms
 from ase.io import read, write
 
-from alomancy.configs.hpc_profiles import format_table, hpc_profile_row
+from alomancy.configs.hpc_profiles import (
+    check_profile_has_backend,
+    format_table,
+    hpc_profile_row,
+)
 from alomancy.configs.remote_info import get_remote_info
 from alomancy.configs.schema import check_config_keys, format_misplaced
 from alomancy.database.global_database import (
@@ -253,6 +257,7 @@ from alomancy.high_accuracy_evaluation.level_of_theory import (
 from alomancy.mlip.base import (
     ALomancyTrainer,
     CalculatorSpec,
+    check_trainer_installed,
     get_trainer,
     read_predictions,
     run_training,
@@ -262,10 +267,11 @@ from alomancy.mlip.evaluation import (
     metrics_by_loop,
     rank_committee,
 )
+from alomancy.mlip.lammps_engine import validate_lammps_engine
 from alomancy.mlip.predict import predict_with_model
 from alomancy.mlip.torchsim_engine import validate_engine
 from alomancy.registry import registered, resolve
-from alomancy.remote_submission import progress
+from alomancy.remote_submission import progress, reconnect
 from alomancy.remote_submission.executor import acquire_local_expyre_lock, submit_n
 from alomancy.remote_submission.submitters import (
     ASE_OUTPUT_PREFIX,
@@ -1390,9 +1396,22 @@ class ActiveLearningWorkflow(ABC):
             )
         # training.engine: torchsim must be importable and supported by the
         # trainer now, not when the first prediction job runs.
+        # The trainer's backend must be installed here (each backend has its
+        # own install), and training.engine: torchsim importable and
+        # supported by the trainer, now, not when the first job runs.
         training_config = jobs_dict.get("training")
+        trainer_name = (
+            training_config.get("trainer", "mace")
+            if isinstance(training_config, dict)
+            else "mace"
+        )
+        check_trainer_installed(trainer_name)
         if isinstance(training_config, dict):
-            validate_engine(training_config, training_config.get("trainer", "mace"))
+            validate_engine(training_config, trainer_name)
+            validate_lammps_engine(
+                training_config, trainer_name, jobs_dict.get("structure_generation")
+            )
+        self._check_hpc_environments(jobs_dict, trainer_name)
         self._validate_generator_kwargs(jobs_dict.get("structure_generation"))
         self._validate_evaluator_kwargs(jobs_dict.get(_HIGH_ACCURACY_EVALUATION_NAME))
         self._validate_initialiser_kwargs(jobs_dict.get(_INITIALIZATION_NAME))
@@ -1417,6 +1436,48 @@ class ActiveLearningWorkflow(ABC):
         # After setup_logging so the warnings reach the console/log file.
         self._warn_about_unread_keys()
         self.validate_settings()
+
+    @staticmethod
+    def _check_hpc_environments(jobs_dict: dict, trainer_name: str) -> None:
+        """The HPC profiles of the phases that load the model remotely
+        (training, structure_generation) must be installed with the
+        trainer's backend, and torch-sim for training.engine: torchsim."""
+        from alomancy.registry import resolve
+
+        trainer_extra = resolve(
+            "mlip_trainer", trainer_name
+        ).trainer_class.INSTALL_EXTRA
+        training_config = jobs_dict.get("training")
+        torchsim = (
+            isinstance(training_config, dict)
+            and training_config.get("engine", "ase") == "torchsim"
+        )
+        warned: set[str] = set()
+        for phase in ("training", "structure_generation"):
+            phase_dict = jobs_dict.get(phase)
+            hpc = phase_dict.get("hpc") if isinstance(phase_dict, dict) else None
+            if not isinstance(hpc, dict):
+                continue
+            name = str(hpc.get("hpc_name", "?"))
+            if "extras" not in hpc and name not in warned:
+                # A profile from before the backends were split: its venv
+                # was installed with MACE, so that's what it is taken to
+                # have. Said out loud, since nothing in it says so.
+                warned.add(name)
+                logger.warning(
+                    "HPC profile %r has no 'extras', so its environment is "
+                    "taken to be a MACE install ([mace], as every venv was "
+                    "before ALomancy 1.5). Set extras in "
+                    "~/.alomancy/hpc_config.yaml to what the venv has (e.g. "
+                    "[mace], [sevennet, torchsim]) and run 'alomancy "
+                    "upgrade-hpc'.",
+                    name,
+                    extra={
+                        "event": "hpc_profile_extras_assumed",
+                        "data": {"hpc_name": name, "assumed": ["mace"]},
+                    },
+                )
+            check_profile_has_backend(hpc, phase, trainer_extra, torchsim=torchsim)
 
     def _validate_generator_kwargs(self, sg_config: Any) -> None:
         """Run the structure generator's own construction-time check
@@ -1814,6 +1875,36 @@ class ActiveLearningWorkflow(ABC):
             "settings": settings,
         }
 
+    def _recheck_lammps(self) -> None:
+        """With training.engine: lammps, rerun the structure_generation
+        profile's LAMMPS probe over ssh (a module or venv may have changed
+        since 'alomancy setup-lammps'): a run never finds out in its first
+        MD job."""
+        training = self.jobs_dict.get("training") or {}
+        if training.get("engine") != "lammps":
+            return
+        hpc = (self.jobs_dict.get("structure_generation") or {}).get("hpc")
+        if not isinstance(hpc, dict):
+            return
+        from alomancy.cli.setup_lammps import run_probe
+        from alomancy.mlip.lammps_engine import lammps_pre_cmds
+
+        name = hpc.get("hpc_name", "?")
+        report, problem = run_probe(hpc, lammps_pre_cmds(hpc))
+        if report is None or not report.get("ok"):
+            details = problem or "; ".join(report.get("problems") or [])  # type: ignore[union-attr]
+            raise RuntimeError(
+                f"LAMMPS on HPC profile {name!r} no longer passes its probe: "
+                f"{details}. Fix it, or rerun 'alomancy setup-lammps {name}'."
+            )
+        logger.info(
+            "LAMMPS on %s: version %s, KOKKOS %s, ML-IAP for %s.",
+            name,
+            report.get("version"),
+            ", ".join(report.get("kokkos") or []),
+            ", ".join(report.get("backends") or []),
+        )
+
     def pre_run_checks(self) -> None:
         acquire_local_expyre_lock()
         self.display_workflow_summary()
@@ -1839,7 +1930,14 @@ class ActiveLearningWorkflow(ABC):
             os.getenv("ALOMANCY_TEST_MODE") == "1"
             or os.getenv("ALOMANCY_MOCK_EXTERNAL") == "1"
         ):
+            self._recheck_lammps()
             use_noninteractive_ssh()
+            # Before anything is submitted: the jobs an earlier process left
+            # queued, so a batch that submits them again is named.
+            try:
+                reconnect.record_previous_jobs()
+            except Exception as error:  # a diagnostic only; never fatal
+                logger.debug("Could not read the previous run's jobs: %s", error)
         progress.TRACKER.set_run_info(self.panel_run_info())
         progress.TRACKER.set_best_model(_read_best_model_metadata())
 

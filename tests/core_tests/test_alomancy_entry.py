@@ -10,6 +10,7 @@ import yaml
 from alomancy.core.committee_uncertainty_workflow import CommitteeUncertaintyWorkflow
 from alomancy.core.entry import ALomancy
 from alomancy.core.random_selection_workflow import RandomSelectionWorkflow
+from alomancy.mlip.base import installed_trainers
 
 
 @pytest.fixture
@@ -82,7 +83,8 @@ def test_repr_names_skeleton_and_modules(config):
     config["general"]["al_workflow"] = "random_selection"
     text = repr(ALomancy(config))
     assert "random_selection" in text
-    assert "'mace'" in text and "'md'" in text and "'qe'" in text
+    assert f"'{installed_trainers()[0]}'" in text
+    assert "'md'" in text and "'qe'" in text
 
 
 @pytest.mark.unit

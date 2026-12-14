@@ -177,7 +177,7 @@ class TestReadExistingResult:
 class TestGetCalculator:
     @pytest.mark.unit
     def test_builds_mace_calculator_with_given_device_and_dtype(self):
-        with patch("alomancy.mlip.mace.trainer.MACECalculator") as mock_cls:
+        with patch("alomancy.mlip.mace.trainer._mace_calculator") as mock_cls:
             mock_cls.return_value = MagicMock()
             MaceTrainer({"device": "cpu", "default_dtype": "float32"}).get_calculator(
                 "model.pt"
@@ -188,7 +188,7 @@ class TestGetCalculator:
 
     @pytest.mark.unit
     def test_defaults_dtype_to_float64(self):
-        with patch("alomancy.mlip.mace.trainer.MACECalculator") as mock_cls:
+        with patch("alomancy.mlip.mace.trainer._mace_calculator") as mock_cls:
             mock_cls.return_value = MagicMock()
             MaceTrainer({"device": "cpu"}).get_calculator("model.pt")
         assert mock_cls.call_args.kwargs["default_dtype"] == "float64"
@@ -217,15 +217,15 @@ class TestTrain:
                 (Path.cwd() / "committee_stagetwo_compiled.model").write_bytes(b"c")
 
         with (
-            patch("alomancy.mlip.mace.trainer.run", side_effect=fake_run) as mock_run,
-            patch("alomancy.mlip.mace.trainer.MACECalculator") as mock_calc_cls,
-            patch("alomancy.mlip.mace.trainer.tools") as mock_tools,
+            patch(
+                "alomancy.mlip.mace.trainer._mace_run", side_effect=fake_run
+            ) as mock_run,
+            patch("alomancy.mlip.mace.trainer._mace_calculator") as mock_calc_cls,
+            patch("alomancy.mlip.mace.trainer._mace_arg_parser") as mock_parser,
         ):
             mock_calc_cls.return_value = MagicMock()
             # A real, empty Namespace so unset attributes genuinely don't exist.
-            mock_tools.build_default_arg_parser.return_value.parse_args.return_value = (
-                argparse.Namespace()
-            )
+            mock_parser.return_value.parse_args.return_value = argparse.Namespace()
             monkeypatch.setattr(Atoms, "get_potential_energy", lambda self: 1.0)
             monkeypatch.setattr(
                 Atoms, "get_forces", lambda self: np.zeros((1, 3)), raising=False
@@ -257,12 +257,10 @@ class TestTrain:
         _write_structures(tmp_path / "train.xyz", 2)
         _write_structures(tmp_path / "test.xyz", 1)
         with (
-            patch("alomancy.mlip.mace.trainer.run"),
-            patch("alomancy.mlip.mace.trainer.tools") as mock_tools,
+            patch("alomancy.mlip.mace.trainer._mace_run"),
+            patch("alomancy.mlip.mace.trainer._mace_arg_parser") as mock_parser,
         ):
-            mock_tools.build_default_arg_parser.return_value.parse_args.return_value = (
-                argparse.Namespace()
-            )
+            mock_parser.return_value.parse_args.return_value = argparse.Namespace()
             result = _trainer({"max_num_epochs": 5}).train(
                 "train.xyz", None, "test.xyz", 803, fit_dir=_FIT_DIR
             )
@@ -417,12 +415,10 @@ class TestTrain:
             captured["max_num_epochs"] = args.max_num_epochs
 
         with (
-            patch("alomancy.mlip.mace.trainer.run", side_effect=fake_run),
-            patch("alomancy.mlip.mace.trainer.tools") as mock_tools,
+            patch("alomancy.mlip.mace.trainer._mace_run", side_effect=fake_run),
+            patch("alomancy.mlip.mace.trainer._mace_arg_parser") as mock_parser,
         ):
-            mock_tools.build_default_arg_parser.return_value.parse_args.return_value = (
-                argparse.Namespace()
-            )
+            mock_parser.return_value.parse_args.return_value = argparse.Namespace()
             _trainer({"batch_size": 1, "max_num_epochs": "dynamic"}).train(
                 "train.xyz", "valid.xyz", "test.xyz", 803, fit_dir=_FIT_DIR
             )
@@ -449,12 +445,10 @@ class TestMultiheadFineTuning:
             captured.update(vars(args))
 
         with (
-            patch("alomancy.mlip.mace.trainer.run", side_effect=fake_run),
-            patch("alomancy.mlip.mace.trainer.tools") as mock_tools,
+            patch("alomancy.mlip.mace.trainer._mace_run", side_effect=fake_run),
+            patch("alomancy.mlip.mace.trainer._mace_arg_parser") as mock_parser,
         ):
-            mock_tools.build_default_arg_parser.return_value.parse_args.return_value = (
-                argparse.Namespace()
-            )
+            mock_parser.return_value.parse_args.return_value = argparse.Namespace()
             if "elements" in kw:  # train() requires E0s for every element
                 kw.setdefault(
                     "isolated_atom_energies", dict.fromkeys(kw["elements"], -1.0)
@@ -708,7 +702,8 @@ class TestMaceE0sArg:
         ],
     )
     def test_accepted_by_mace_parser(self, e0s):
-        from mace.tools.scripts_utils import get_atomic_energies
+        scripts_utils = pytest.importorskip("mace.tools.scripts_utils")
+        get_atomic_energies = scripts_utils.get_atomic_energies
 
         parsed = get_atomic_energies(_mace_e0s_arg(e0s), None, None)
         assert parsed == {6: -155.1, 1: -13.6}

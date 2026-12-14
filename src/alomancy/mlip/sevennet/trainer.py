@@ -41,7 +41,6 @@ are built in memory, so there is no ``sevenn_data/``.
 
 import json
 import logging
-import os
 import random
 from copy import deepcopy
 from pathlib import Path
@@ -60,12 +59,6 @@ from alomancy.mlip.base import (
 from alomancy.utils.training_schedule import resolve_epochs
 
 logger = logging.getLogger(__name__)
-
-# e3nn 0.4.4 (pinned by mace-torch, so also what SevenNet runs on here)
-# torch.load()s its own constants file, which fails under torch>=2.6's
-# weights_only default. MACE sets the same variable on import; SevenNet
-# alone (no MACE import first) would otherwise fail to import at all.
-os.environ.setdefault("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", "1")
 
 # Defaults for training.sevennet_kwargs, section by section (merged under the
 # user's settings per section). Taken from SevenNet's example input.yaml,
@@ -245,6 +238,8 @@ class SevenNetTrainer(ALomancyTrainer):
     """SevenNet backend (training.trainer: sevennet, settings in training.sevennet_kwargs)."""
 
     NAME = "sevennet"
+    REQUIRES = ("sevenn",)
+    INSTALL_EXTRA = "sevennet"
     KWARGS_KEY = "sevennet_kwargs"
     KWARGS_DEFAULTS = _SEVENNET_KWARGS_DEFAULTS
     ISOLATED_ATOM_ENERGIES_KWARG = _REFERENCE_ENERGIES_KEY
@@ -317,24 +312,39 @@ class SevenNetTrainer(ALomancyTrainer):
         dtype: str | None = None,
         compute_stress: bool = False,
     ) -> Any:
-        """ALomancy's own torch-sim adapter for sevenn 0.10 (sevenn's
-        sevenn.torchsim needs sevenn >= 0.12.1, which the e3nn pin rules
-        out; torchsim_model.py). SevenNet models are float32."""
+        """SevenNet's own torch-sim model (``sevenn.torchsim.SevenNetModel``,
+        sevenn >= 0.12.1), which loads the slim checkpoint train() keeps.
+        SevenNet models are float32. It always computes stress; the engine
+        keeps it only where it was asked for and the cell is periodic."""
         if dtype is not None and dtype not in self.TORCHSIM_DTYPES:
             raise ValueError(
                 "SevenNet models are float32; training.torchsim_kwargs.dtype "
                 f"{dtype!r} is not supported for them."
             )
-        from alomancy.mlip.sevennet.torchsim_model import SevenNet010TorchSimModel
+        from sevenn.torchsim import SevenNetModel
+
         from alomancy.mlip.torchsim_engine import torch_device
 
-        return SevenNet010TorchSimModel(
-            model_path,
+        model = SevenNetModel(
+            model=str(model_path),
             device=torch_device(
                 device or _resolve_device(self.kwargs["train"]["device"])
             ),
-            compute_stress=compute_stress,
         )
+        # The flag the engine sets per call (_static_batch); sevenn reads
+        # none, so this only keeps the model like the others.
+        model._compute_stress = compute_stress
+        return model
+
+    def get_lammps_mliap_model(
+        self, model_path: str | Path, *, cueq: bool = False
+    ) -> Any:
+        """SevenNet's own ML-IAP model (``sevenn.mliap.SevenNetMLIAPWrapper``)
+        on the slim checkpoint; it builds the network on the first force
+        call, on CUDA when there is one."""
+        from sevenn.mliap import SevenNetMLIAPWrapper
+
+        return SevenNetMLIAPWrapper(str(model_path), use_cueq=cueq)
 
     def report_section(self, stats: dict, **kwargs: Any) -> Any:
         from alomancy.analysis.report.sections import trainer_section

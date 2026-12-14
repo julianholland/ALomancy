@@ -166,6 +166,13 @@ class ALomancyTrainer(ABC):
 
     # -- Overridable, with generic defaults ----------------------------------
 
+    #: Top-level packages the backend imports (checked at construction by
+    #: check_trainer_installed); a backend lives in its own install
+    #: (alomancy[mace], alomancy[sevennet]).
+    REQUIRES: ClassVar[tuple[str, ...]] = ()
+    #: The extra that installs REQUIRES (``pip install 'alomancy[<extra>]'``).
+    INSTALL_EXTRA: ClassVar[str | None] = None
+
     #: training.torchsim_kwargs.dtype values this trainer's torch-sim model
     #: supports (checked at construction by torchsim_engine.validate_engine).
     TORCHSIM_DTYPES: tuple[str, ...] = ("float32", "float64")
@@ -186,6 +193,20 @@ class ALomancyTrainer(ABC):
         raise NotImplementedError(
             f"The {self.NAME!r} trainer has no torch-sim model; "
             "use training.engine: ase."
+        )
+
+    def get_lammps_mliap_model(
+        self, model_path: str | Path, *, cueq: bool = False
+    ) -> Any:
+        """The backend's own LAMMPS ML-IAP model object (an ``MLIAPUnified``)
+        for a trained model, for ``lammps.mliap.load_unified``
+        (``training.engine: lammps``, ``mlip/lammps_engine.py``). It must
+        name its elements in ``element_types``. *cueq*: cuEquivariance
+        kernels. Backends without one keep this default, and choosing the
+        engine for them raises at construction."""
+        raise NotImplementedError(
+            f"The {self.NAME!r} trainer has no LAMMPS ML-IAP model; "
+            "use training.engine: ase or torchsim."
         )
 
     def deployable_model_path(self, fit_dir: Path) -> Path | None:
@@ -523,10 +544,21 @@ class CalculatorSpec:
 
     @property
     def engine(self) -> str:
-        """training.engine of the trainer config ("ase" or "torchsim")."""
+        """training.engine of the trainer config ("ase", "torchsim" or
+        "lammps")."""
         from alomancy.mlip.torchsim_engine import resolve_engine
 
         return resolve_engine(self.trainer_config)
+
+    def build_lammps_mliap(self) -> Any:
+        """The model's LAMMPS ML-IAP object, on the node, with
+        training.lammps_kwargs.cueq."""
+        from alomancy.mlip.lammps_engine import resolve_lammps_kwargs
+
+        trainer = get_trainer(self.trainer, self.trainer_config)
+        return trainer.get_lammps_mliap_model(
+            self.model_path, cueq=resolve_lammps_kwargs(self.trainer_config)["cueq"]
+        )
 
     def build_torchsim(self, *, compute_stress: bool = False) -> Any:
         """The model's torch-sim ModelInterface, on the node, with
@@ -547,6 +579,58 @@ def get_trainer(name: str, config: dict, fit_name: str = "training") -> ALomancy
 
     trainer_class: type[ALomancyTrainer] = resolve("mlip_trainer", name).trainer_class
     return trainer_class(config, name=fit_name)
+
+
+def _is_installed(package: str) -> bool:
+    """Whether *package* is a real installed package. A directory of that
+    name on sys.path without an __init__.py (a source checkout next to the
+    working directory, say) is a namespace package with no origin: not an
+    install."""
+    import importlib.util
+
+    try:
+        spec = importlib.util.find_spec(package)
+    except (ImportError, ValueError):
+        return False
+    return spec is not None and spec.origin not in (None, "namespace")
+
+
+def installed_trainers() -> list[str]:
+    """The registered trainers whose REQUIRES are installed here, in
+    registration order (MACE first)."""
+    from alomancy.registry import registered, resolve
+
+    return [
+        name
+        for name in registered("mlip_trainer")
+        if all(
+            _is_installed(p)
+            for p in resolve("mlip_trainer", name).trainer_class.REQUIRES
+        )
+    ]
+
+
+def check_trainer_installed(name: str) -> None:
+    """Raise ValueError naming the install command when the packages the
+    *name* trainer needs (its REQUIRES) are missing. Called at workflow
+    construction: a run never starts on a backend that can't train."""
+    from alomancy.registry import resolve
+
+    trainer_class: type[ALomancyTrainer] = resolve("mlip_trainer", name).trainer_class
+    missing = [p for p in trainer_class.REQUIRES if not _is_installed(p)]
+    if missing:
+        extra = trainer_class.INSTALL_EXTRA
+        how = (
+            f"pip install 'alomancy[{extra}]'"
+            if extra
+            else f"install {', '.join(missing)}"
+        )
+        raise ValueError(
+            f"training.trainer: {name!r} needs {missing}, which this Python "
+            f"environment doesn't have. Each backend lives in its own install: "
+            f"{how} (in a separate environment from other backends), or choose "
+            f"a trainer this environment has: {installed_trainers() or 'none'}."
+        )
 
 
 def run_training(

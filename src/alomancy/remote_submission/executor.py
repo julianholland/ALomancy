@@ -16,7 +16,8 @@ from typing import Any, Union, cast
 from expyre.func import ExPyRe, ExPyReJobDiedError, ExPyReTimeoutError
 
 from alomancy.configs.remote_info import RemoteInfo
-from alomancy.remote_submission import progress
+from alomancy.remote_submission import progress, reconnect
+from alomancy.remote_submission.canonical import canonical_args
 from alomancy.utils import ssh_master
 from alomancy.utils.rsh import is_ssh_auth_failure
 
@@ -681,7 +682,10 @@ class RemoteJobExecutor:
             input_files=final_input_files,
             output_files=final_output_files,
             function=function,
-            kwargs=function_kwargs,
+            # The same bytes on a first run and on a restart, so ExPyRe's
+            # id hash matches and it reconnects to jobs still queued
+            # (remote_submission/canonical.py).
+            kwargs=canonical_args(function_kwargs),
             **expyre_kwargs,
         )
 
@@ -691,6 +695,9 @@ class RemoteJobExecutor:
         job._alomancy_items = list(items) if items else None
         job._alomancy_resources = resources
         job._alomancy_loop = progress.loop_from_paths(final_output_files)
+        # ExPyRe keeps the name only in its DB and inside job.id.
+        job._alomancy_name = job_name or self.remote_info.job_name
+        reconnect.note_job(job)
         self.jobs.append(job)
         return job
 
@@ -738,6 +745,10 @@ class RemoteJobExecutor:
             )
             jobs.append(job)
 
+        # Jobs of the previous run this batch submitted again instead of
+        # reconnecting to (remote_submission/reconnect.py): warned, not
+        # cancelled.
+        reconnect.warn_unmatched(jobs)
         return jobs
 
     def _run_single_job(self, index: int, job: ExPyRe) -> tuple[int, Any]:
@@ -845,13 +856,23 @@ class RemoteJobExecutor:
             try:
                 result, stdout, stderr = _start_and_wait(force_rerun=False)
             except ExPyReJobDiedError:
-                if not resubmit_killed_jobs:
+                # A job ExPyRe reattached to on a restart (job.recreated) may
+                # have died while nothing was watching it (killed at its
+                # time limit, a node failure, cancelled while queued). A
+                # restart used to submit it fresh, because its id never
+                # matched; reconnecting must not be worse than that, so it
+                # gets one fresh attempt whatever resubmit_killed_jobs says.
+                reattached = bool(getattr(job, "recreated", False))
+                if not (resubmit_killed_jobs or reattached):
                     raise
                 logger.warning(
                     "Job %d died (no _succeeded/_error file; remote job is "
-                    "gone). resubmit_killed_jobs is enabled -- submitting "
-                    "one fresh replacement instead of giving up.",
+                    "gone). %s -- submitting one fresh replacement instead of "
+                    "giving up.",
                     index + 1,
+                    "It was reattached to from the previous run"
+                    if reattached
+                    else "resubmit_killed_jobs is enabled",
                     extra={"event": "job_resubmitted", "data": _item_data(job)},
                 )
                 # Salvage whatever the dead attempt already produced BEFORE

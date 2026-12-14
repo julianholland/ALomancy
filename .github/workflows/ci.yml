@@ -20,8 +20,9 @@ jobs:
           python-version: "3.10"
           enable-cache: true
 
+      # mypy sees the MACE backend; ruff needs neither.
       - name: Install dependencies
-        run: uv sync --locked
+        run: uv sync --locked --extra mace
 
       - name: Lint with ruff
         run: uv run ruff check src tests
@@ -38,9 +39,12 @@ jobs:
     needs: lint  # Run tests after linting passes
     strategy:
       fail-fast: false
-      # Pull requests: one Linux job. Pushes and releases: the full matrix.
+      # One environment per MLIP backend (the mace and sevennet extras
+      # conflict); the tests of the other backend skip. Pull requests: one
+      # Linux job per backend. Pushes and releases: the OS/Python matrix for
+      # MACE, plus SevenNet on the oldest and newest Python and on macOS.
       matrix:
-        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"os":"ubuntu-latest","python-version":"3.12"}]' || '[{"os":"ubuntu-latest","python-version":"3.10"},{"os":"ubuntu-latest","python-version":"3.11"},{"os":"ubuntu-latest","python-version":"3.12"},{"os":"macos-latest","python-version":"3.10"},{"os":"macos-latest","python-version":"3.12"}]') }}
+        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"os":"ubuntu-latest","python-version":"3.12","backend":"mace"},{"os":"ubuntu-latest","python-version":"3.12","backend":"sevennet"}]' || '[{"os":"ubuntu-latest","python-version":"3.10","backend":"mace"},{"os":"ubuntu-latest","python-version":"3.11","backend":"mace"},{"os":"ubuntu-latest","python-version":"3.12","backend":"mace"},{"os":"macos-latest","python-version":"3.10","backend":"mace"},{"os":"macos-latest","python-version":"3.12","backend":"mace"},{"os":"ubuntu-latest","python-version":"3.10","backend":"sevennet"},{"os":"ubuntu-latest","python-version":"3.12","backend":"sevennet"},{"os":"macos-latest","python-version":"3.12","backend":"sevennet"}]') }}
 
     steps:
     - uses: actions/checkout@v4
@@ -51,20 +55,25 @@ jobs:
         python-version: ${{ matrix.python-version }}
         enable-cache: true
 
-    - name: Install dependencies
-      run: uv sync --locked
+    # torchsim is a no-op below Python 3.12 (its marker).
+    - name: Install dependencies (${{ matrix.backend }})
+      run: uv sync --locked --extra ${{ matrix.backend }} --extra torchsim
 
     # The whole suite, slow tests included, in parallel. Linux runners get
     # tests/conftest.py's tmpfs temp dir (SQLite fsyncs are the main cost).
+    # Coverage is required of the MACE job only: a SevenNet job skips the
+    # MACE backend's tests. --no-sync: test exactly the environment the step
+    # above installed.
     - name: Test with pytest
       run: |
-        uv run pytest -n auto --cov=alomancy --cov-report=xml --cov-report=term --cov-fail-under=80 tests/
+        uv run --no-sync pytest -n auto --cov=alomancy --cov-report=xml --cov-report=term \
+          --cov-fail-under=${{ matrix.backend == 'mace' && '80' || '0' }} tests/
       env:
         ALOMANCY_TEST_MODE: "1"
         ALOMANCY_MOCK_EXTERNAL: "1"
 
     - name: Upload coverage to Codecov
-      if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+      if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12' && matrix.backend == 'mace'
       uses: codecov/codecov-action@v5
       with:
         token: ${{ secrets.CODECOV_TOKEN }}

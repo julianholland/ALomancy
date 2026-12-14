@@ -550,7 +550,7 @@ class TestRunRemoteInstall:
             "alomancy.cli.add_hpc.run_ssh_command",
             return_value=(True, "Successfully installed alomancy\n", ""),
         ):
-            run_remote_install("raven", "/venv/bin/python")
+            run_remote_install("raven", "/venv/bin/python", ["mace"])
 
     @pytest.mark.unit
     def test_failure_raises_runtime_error(self):
@@ -565,7 +565,7 @@ class TestRunRemoteInstall:
             ),
             pytest.raises(RuntimeError, match="permission denied"),
         ):
-            run_remote_install("raven", "/venv/bin/python")
+            run_remote_install("raven", "/venv/bin/python", ["mace"])
 
     @pytest.mark.unit
     def test_timeout_forwarded(self):
@@ -577,7 +577,8 @@ class TestRunRemoteInstall:
             "alomancy.cli.add_hpc.run_ssh_command",
             return_value=(True, "ok", ""),
         ) as mock_run:
-            run_remote_install("raven", "/venv/bin/python", timeout=42.0)
+            run_remote_install("raven", "/venv/bin/python", ["sevennet"], timeout=42.0)
 
-        _args, kwargs = mock_run.call_args
+        args, kwargs = mock_run.call_args
         assert kwargs["timeout"] == 42.0
+        assert args[1] == "/venv/bin/python -m pip install 'alomancy[sevennet]'"

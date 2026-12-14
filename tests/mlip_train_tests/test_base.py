@@ -431,3 +431,74 @@ def test_read_predictions_recovers_energies_lost_by_older_files(
     (warning,) = [r for r in records if r.levelno == logging.WARNING]
     assert warning.event == "predictions_recovered"
     assert "3 of 3" in warning.getMessage()
+
+
+# --------------------------------------------------------------------------
+# A backend's install (REQUIRES), checked at workflow construction
+# --------------------------------------------------------------------------
+
+
+class _NeedsPackageTrainer(EMTTrainer):
+    """EMT, declared as needing the package ``alomancy_fake_backend``."""
+
+    REQUIRES: ClassVar[tuple[str, ...]] = ("alomancy_fake_backend",)
+    INSTALL_EXTRA: ClassVar[str | None] = "fake"
+
+
+@pytest.fixture
+def needs_package_registered():
+    register(
+        "mlip_trainer", "needs_package", __name__, trainer_class="_NeedsPackageTrainer"
+    )
+    yield
+    del _REGISTRY["mlip_trainer"]["needs_package"]
+
+
+@pytest.mark.unit
+def test_a_missing_backend_raises_with_its_install_command(needs_package_registered):
+    with pytest.raises(ValueError) as raised:
+        base.check_trainer_installed("needs_package")
+    message = str(raised.value)
+    assert "['alomancy_fake_backend']" in message
+    assert "pip install 'alomancy[fake]'" in message
+    assert "needs_package" not in base.installed_trainers()
+
+
+@pytest.mark.unit
+def test_an_installed_backend_passes(needs_package_registered, tmp_path, monkeypatch):
+    package = tmp_path / "alomancy_fake_backend"
+    package.mkdir()
+    (package / "__init__.py").write_text("")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    base.check_trainer_installed("needs_package")
+    assert "needs_package" in base.installed_trainers()
+
+
+@pytest.mark.unit
+def test_a_bare_directory_of_that_name_is_not_an_install(
+    needs_package_registered, tmp_path, monkeypatch
+):
+    """A source checkout next to the working directory (no __init__.py at
+    its top) imports as an empty namespace package: not the backend."""
+    (tmp_path / "alomancy_fake_backend").mkdir()
+    monkeypatch.syspath_prepend(str(tmp_path))
+    with pytest.raises(ValueError, match="alomancy_fake_backend"):
+        base.check_trainer_installed("needs_package")
+
+
+@pytest.mark.unit
+def test_a_trainer_without_requirements_is_always_installed(emt_registered):
+    base.check_trainer_installed("emt_test")
+    assert "emt_test" in base.installed_trainers()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("name", "package"), [("mace", "mace"), ("sevennet", "sevenn")]
+)
+def test_the_backends_declare_their_packages(name, package):
+    from alomancy.registry import resolve
+
+    trainer_class = resolve("mlip_trainer", name).trainer_class
+    assert (package,) == trainer_class.REQUIRES
+    assert name == trainer_class.INSTALL_EXTRA

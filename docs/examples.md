@@ -71,6 +71,10 @@ GPU SBATCH options (press Enter to skip each):
   (This name goes in your run YAML: hpc: '<profile_name>')
 Profile name [raven_gpu]:
 Venv activation command, e.g. source /u/user/.venvs/alomancy/bin/activate: source /u/jholl/.venvs/alomancy/bin/activate
+
+MLIP backend installed in this venv: mace / sevennet. They can't share one venv (mace-torch pins e3nn 0.4.4, sevenn needs e3nn >= 0.5): for both, make one profile with its own venv per backend.
+MLIP backend [mace]:
+Also install torch-sim (training.engine: torchsim; Python >= 3.12)? [y/N]: n
 TRITON_CACHE_DIR path for GPU PyTorch JIT cache, or Enter to skip: /u/jholl/.triton_cache
 
 Which partition(s) will this profile use? (comma-separated) [gpubig]:
@@ -93,7 +97,7 @@ DFT code [none]:
 --- Remote Installation ---
 Install alomancy on this system now? [y/N]: y
 Python executable path on remote [/u/jholl/.venvs/alomancy/bin/python]:
-  Running: ssh raven '/u/jholl/.venvs/alomancy/bin/python -m pip install alomancy' …
+  Running on raven: /u/jholl/.venvs/alomancy/bin/python -m pip install 'alomancy[mace]' …
   Done.
 
 Setup complete! Use 'raven_gpu' in your run YAML:
@@ -122,7 +126,15 @@ raven_gpu:
     threads_per_rank: 1
     max_mem_per_node: 120GB
   max_num_of_concurrent_jobs: 20
+  extras: [mace]   # what the venv is installed with; [sevennet] for SevenNet
 ```
+
+`extras` says which MLIP backend the venv has (one of `mace`, `sevennet`,
+plus `torchsim` if wanted). A run checks that its training and
+structure_generation profiles have its trainer's backend, and
+`alomancy upgrade-hpc` installs `alomancy[<extras>]`. A profile written
+before ALomancy 1.5 has no `extras` and counts as `[mace]`. To run both
+backends on one cluster, make two profiles, each with its own venv.
 
 And this entry to `~/.expyre/config.json`:
 
@@ -253,7 +265,7 @@ high_accuracy_evaluation:
           num_of_structures: 4                         # random densities in range
   ```
 
-- **training**: Trains the interatomic potential(s) the workflow needs (a committee for `committee_uncertainty`, one model for `random_selection` and `novelty_selection`). `trainer` selects the registered `mlip_trainer` backend: `"mace"` (default) or `"sevennet"`. Backend-specific settings go under `mace_kwargs` / `sevennet_kwargs` (SevenNet's own `model`/`train`/`data` input sections; requires `sevenn` on the training nodes). Complete, tested configs for each workflow and backend are in `examples/configs/`. `engine: "torchsim"` (default `"ase"`) runs the trained model with [torch-sim](https://github.com/TorchSim/torch-sim) instead of ASE: committee predictions, fit evaluation, MLIP relaxation and MD then handle many structures per model call, and all MD runs of a loop go to one GPU job. It works with both trainers, needs Python ≥ 3.12 and the `torchsim` extra (`pip install 'alomancy[torchsim]'`, on the HPC too), and is set with `torchsim_kwargs: {max_atoms_per_batch: 2048}` (atoms per model call; raise it on large GPUs). Results match the ASE engine (MACE exactly, SevenNet to float32 precision); MD trajectories differ in their random numbers, and NPT keeps the cell from shearing (see `docs/architecture/structure_generation.md`).
+- **training**: Trains the interatomic potential(s) the workflow needs (a committee for `committee_uncertainty`, one model for `random_selection` and `novelty_selection`). `trainer` selects the registered `mlip_trainer` backend: `"mace"` (default) or `"sevennet"`. Backend-specific settings go under `mace_kwargs` / `sevennet_kwargs` (SevenNet's own `model`/`train`/`data` input sections; requires `sevenn` on the training nodes). Complete, tested configs for each workflow and backend are in `examples/configs/`. `engine: "torchsim"` (default `"ase"`) runs the trained model with [torch-sim](https://github.com/TorchSim/torch-sim) instead of ASE: committee predictions, fit evaluation, MLIP relaxation and MD then handle many structures per model call, and all MD runs of a loop go to one GPU job. It works with both trainers, needs Python ≥ 3.12 and the `torchsim` extra (`pip install 'alomancy[torchsim]'`, on the HPC too), and is set with `torchsim_kwargs: {max_atoms_per_batch: 2048}` (atoms per model call; raise it on large GPUs). Results match the ASE engine (MACE exactly, SevenNet to float32 precision); MD trajectories differ in their random numbers, and NPT keeps the cell from shearing (see `docs/architecture/structure_generation.md`). `engine: "lammps"` runs only the MD in LAMMPS through ML-IAP (MACE and SevenNet; prediction, evaluation and relaxation stay on ASE), one GPU job per seed as with ASE; run `alomancy setup-lammps <profile>` first for the structure_generation profile, which checks (or helps build) a LAMMPS with KOKKOS, PYTHON and ML-IAP there. `lammps_kwargs: {cueq: true}` uses cuEquivariance kernels when the cluster's venv has them. LAMMPS takes the same `md_kwargs` as ASE (no LAMMPS commands of its own); a complete config is `examples/configs/committee_mace_lammps.yaml`.
 
 - **structure_generation**: Generates candidate structures for labeling. `num_of_structures_to_generate` (default 10 × `general.num_of_structures_per_loop`) is the size of the candidate pool; it must be at least `num_of_structures_per_loop` (error) and should be at least twice it (warning). `generator` selects the registered `structure_generator` backend (`"md"`, the default, or `"ezga"` for genetic-algorithm search, configured as in [Exploring with EZGA and HiSE](ezga.md)); uncertainty is measured as force standard deviation across the committee. MD parameters (`steps`, `temperature`, `timestep_fs`, `friction`, `ensemble`, `pressure`) go under `md_kwargs`:
 

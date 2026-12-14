@@ -147,7 +147,9 @@ def tiny_mace(tmp_path_factory) -> str:
     whole-model file the way MACE saves trained models."""
     import torch
     from e3nn import o3
-    from mace import modules
+
+    # MACE tests: skipped in an install without MACE (alomancy[sevennet]).
+    modules = pytest.importorskip("mace.modules")
 
     default = torch.get_default_dtype()
     torch.set_default_dtype(torch.float64)
@@ -527,3 +529,119 @@ def test_thermostat_holds_the_temperature(tiny_mace, tmp_path):
         frames = read(Path(out_dir, "structure_generation.xyz"), ":")[5:]
         temps += [a.get_kinetic_energy() / (1.5 * units.kB * len(a)) for a in frames]
     assert 300 < np.mean(temps) < 700
+
+
+# --- SevenNet: sevenn's own torch-sim model (sevenn >= 0.13) -----------------
+
+
+@pytest.fixture(scope="session")
+def tiny_sevennet(tmp_path_factory) -> str:
+    """A 1-layer SevenNet for Cu and O, trained 2 epochs by the trainer,
+    so the file is the slim checkpoint train() keeps."""
+    pytest.importorskip("sevenn.torchsim")  # sevenn >= 0.12.1 (alomancy[sevennet])
+    root = tmp_path_factory.mktemp("tiny_sevennet")
+    rng = np.random.default_rng(3)
+    frames = []
+    for i in range(6):
+        a = bulk("Cu", "fcc", a=3.61, cubic=True)
+        a[0].symbol = "O"
+        a.rattle(0.05, seed=i)
+        a.info["REF_energy"] = float(rng.normal(-10.0, 0.1))
+        a.arrays["REF_forces"] = rng.normal(0.0, 0.1, (len(a), 3))
+        a.info["REF_stress"] = rng.normal(0.0, 0.01, 6)
+        a.info["config_type"] = "bulk"
+        frames.append(a)
+    paths = {}
+    for tag, part in (
+        ("train", frames[:4]),
+        ("valid", frames[4:5]),
+        ("test", frames[5:]),
+    ):
+        paths[tag] = str(root / f"{tag}.xyz")
+        write(paths[tag], part, format="extxyz")
+    trainer = get_trainer(
+        "sevennet",
+        {
+            "sevennet_kwargs": {
+                "model": {"channel": 4, "lmax": 1, "num_convolution_layer": 1},
+                "train": {"epoch": 2, "device": "cpu", "is_train_stress": True},
+            }
+        },
+    )
+    model = trainer.train(
+        paths["train"],
+        paths["valid"],
+        paths["test"],
+        803,
+        fit_dir=root / "fit",
+        elements=["Cu", "O"],
+        isolated_atom_energies={"Cu": -0.1, "O": -0.2},
+    )
+    assert model is not None
+    return model
+
+
+_SEVENNET_CONFIG = {"sevennet_kwargs": {"train": {"device": "cpu"}}}
+
+
+@pytest.mark.unit
+@pytest.mark.slow  # trains the tiny model once per session
+@needs_torchsim
+def test_sevennet_static_prediction_matches_the_ase_calculator(tiny_sevennet):
+    """sevenn builds its graphs with torch-sim's neighbour list, not the
+    calculator's: the two must still agree (float32), stress sign included."""
+    from alomancy.mlip.torchsim_engine import static_predict
+
+    trainer = get_trainer("sevennet", _SEVENNET_CONFIG)
+    calc = trainer.get_calculator(tiny_sevennet, device="cpu")
+    model = trainer.get_torchsim_model(tiny_sevennet, device="cpu")
+    structures = _structures()
+    results = static_predict(model, structures, 20, with_stress=True)
+    for atoms, result in zip(structures, results, strict=True):
+        ref = atoms.copy()
+        ref.calc = calc
+        assert result["energy"] == pytest.approx(ref.get_potential_energy(), abs=1e-4)
+        np.testing.assert_allclose(result["forces"], ref.get_forces(), atol=1e-5)
+        if all(atoms.pbc):
+            np.testing.assert_allclose(result["stress"], ref.get_stress(), atol=1e-6)
+        else:
+            assert "stress" not in result  # no cell volume, no stress
+
+
+@pytest.mark.unit
+@pytest.mark.slow
+@needs_torchsim
+def test_sevennet_structure_it_cannot_do_costs_only_itself(tiny_sevennet):
+    from alomancy.mlip.torchsim_engine import static_predict
+
+    model = get_trainer("sevennet", _SEVENNET_CONFIG).get_torchsim_model(
+        tiny_sevennet, device="cpu"
+    )
+    structures = _structures()
+    structures[2][0].symbol = "Pt"  # not in the model
+    results = static_predict(model, structures, 100)
+    assert isinstance(results[2], Exception)
+    assert all(isinstance(r, dict) for i, r in enumerate(results) if i != 2)
+
+
+@pytest.mark.unit
+@pytest.mark.slow
+@needs_torchsim
+@pytest.mark.parametrize("ensemble", ["nvt", "npt"])
+def test_sevennet_batched_md_runs(tiny_sevennet, tmp_path, ensemble):
+    """Batched MD through the torch-sim engine with SevenNet (NPT runs on
+    its stress): every run writes its frames, and the barostat moves the
+    cell."""
+    from alomancy.structure_generation.md.torchsim_md import run_md_batched
+
+    seeds = _seeds()
+    out_dirs = [str(tmp_path / f"md_output_{i}") for i in range(3)]
+    config = {**_SEVENNET_CONFIG, "engine": "torchsim"}
+    spec = CalculatorSpec("sevennet", config, tiny_sevennet)
+    run_md_batched(_JOB, seeds, 3, out_dirs, spec, ensemble=ensemble, **_MD)
+    for i, out_dir in enumerate(out_dirs):
+        frames = read(Path(out_dir, "structure_generation.xyz"), ":")
+        assert frames and all(a.info["job_id"] == i for a in frames)
+        assert np.abs(frames[-1].positions - frames[0].positions).max() > 1e-3
+        cells = {round(a.get_volume(), 8) for a in frames}
+        assert (len(cells) == 1) if ensemble == "nvt" else (len(cells) > 1)

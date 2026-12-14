@@ -13,8 +13,14 @@ from alomancy.core import active_learning_workflow
 from alomancy.core.committee_uncertainty_workflow import CommitteeUncertaintyWorkflow
 from alomancy.high_accuracy_evaluation.dft import run_qe
 from alomancy.high_accuracy_evaluation.level_of_theory import stamp_level_of_theory
+from alomancy.mlip.base import installed_trainers
 
-_HPC = {"hpc_name": "test-hpc", "pre_cmds": [], "partitions": ["test"]}
+_HPC = {
+    "hpc_name": "test-hpc",
+    "pre_cmds": [],
+    "partitions": ["test"],
+    "extras": installed_trainers()[:1],
+}
 _ORCA_HPC = {
     **_HPC,
     "orca_path": "/opt/orca/orca",
@@ -49,7 +55,7 @@ def _jobs_dict(evaluator: str = "qe", **evaluator_settings) -> dict:
             "committee_uncertainty_kwargs": {"num_of_models_in_committee": 3},
         },
         "initialization": dict(phase),
-        "training": {**phase, "trainer": "mace"},
+        "training": {**phase, "trainer": installed_trainers()[0]},
         "structure_generation": dict(phase),
         "high_accuracy_evaluation": hae,
     }

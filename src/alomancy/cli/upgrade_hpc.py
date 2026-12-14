@@ -1,4 +1,5 @@
 from alomancy.configs.global_config import ALOMANCY_HPC_CONFIG, _load_global_hpc_config
+from alomancy.configs.hpc_profiles import install_spec, profile_extras
 from alomancy.utils.remote_ssh import (
     derive_python_from_venv,
     resolve_hpc_host,
@@ -69,9 +70,13 @@ def _upgrade_one_host(
     python_path = derive_python_from_venv(pre_cmds[0]) if pre_cmds else None
     if not python_path:
         return profile_name, False, "could not derive python path from pre_cmds"
+    try:
+        requirement = install_spec(profile_extras(profile))
+    except ValueError as error:
+        return profile_name, False, str(error)
 
     success, stdout, stderr = run_ssh_command(
-        host, f"{python_path} -m pip install --upgrade alomancy", timeout=timeout
+        host, f"{python_path} -m pip install --upgrade {requirement}", timeout=timeout
     )
     if success:
         return profile_name, True, ""
@@ -121,7 +126,13 @@ def upgrade_hpc_wizard() -> None:
         except ValueError as exc:
             print(f"  {exc}")
 
-    print(f"\nAbout to run 'pip install --upgrade alomancy' on: {', '.join(selected)}")
+    print("\nAbout to run, on each profile's environment:")
+    for name in selected:
+        try:
+            requirement = install_spec(profile_extras(config[name]))
+        except ValueError as error:
+            requirement = f"(skipped: {error})"
+        print(f"  {name}: pip install --upgrade {requirement}")
     if not _yes_no("Proceed?", default=False):
         print("Aborted.")
         return
