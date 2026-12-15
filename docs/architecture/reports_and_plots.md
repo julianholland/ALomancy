@@ -37,7 +37,7 @@ The report counts events instead of parsing log text, so **give a new warning an
 
 - `stats.py` builds a JSON-safe stats dict from the DB, `high_accuracy_eval_results.xyz` (`geometry_steps`, `geometry_max_steps`, `dft_wall_time_s`), each fit's `evaluation_metrics.json`, `alomancy.log` timings and `events.jsonl`.
 - Issues: `triggers.py` (one `@trigger("name")` function per measurement, returning `None` or `{"value": ..., ...}`) + `suggestions.yaml` (package data: `threshold`/`severity`/`suggestion` per trigger; `general.report_suggestions` overrides entries key by key) + `rules.py` (never raises over a bad entry; a test enforces that triggers and entries match).
-- Module sections: an optional `report_section` registry entry point (a thin lazy wrapper in the module, the implementation in `report/sections.py`; `plots_dir=None` when `general.plots` is off). Workflow sections: `ActiveLearningWorkflow.report_sections(stats, plots_dir)`.
+- Module sections: an optional `report_section` registry entry point (a thin lazy wrapper in the module, the implementation in `report/sections.py`; `plots_dir=None` when `general.plots` is off). Workflow sections: `ActiveLearningWorkflow.report_sections(stats, plots_dir)`. With `general.external_property_validation` enabled, `external_property_validation_section` comes last: the newest finished validation up to the loop, since it runs in the background (`external_property_validation.md`, "Running it").
 - `prepare_run` saves `results/run_config.yaml`, so `alomancy report [--loop N|--all] [--config]` (`cli/report.py`) rebuilds reports offline.
 
 ## Plots

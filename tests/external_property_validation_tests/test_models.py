@@ -93,8 +93,18 @@ def test_best_model_only_without_committee(tmp_path):
             is_best=True,
         )
     ]
-    assert Path(models[0].spec.model_path) == results / "best_model" / _BEST_FILE
+    # The best fit's own file: the next loop replaces best_model/, and the
+    # validation runs in the background.
+    expected = results / "al_loop_2" / "training" / "fit_1" / _FIT_MODEL
+    assert Path(models[0].spec.model_path) == expected
     assert models[0].spec.trainer == "mace"
+
+
+@pytest.mark.unit
+def test_best_model_dir_is_used_when_the_fit_has_no_model(tmp_path):
+    results = _results(tmp_path, best_fit=1, without_model=(1,))
+    models = validation_models(results, "mace", _TRAINING, committee=False)
+    assert Path(models[0].spec.model_path) == results / "best_model" / _BEST_FILE
 
 
 @pytest.mark.unit
@@ -185,7 +195,8 @@ def test_no_best_model_raises(tmp_path):
 def test_results_dir_may_be_a_string(tmp_path):
     results = _results(tmp_path)
     models = validation_models(str(results), "mace", _TRAINING, committee=False)
-    assert Path(models[0].spec.model_path) == results / "best_model" / _BEST_FILE
+    fit = results / "al_loop_2" / "training" / "fit_1" / _FIT_MODEL
+    assert Path(models[0].spec.model_path) == fit
 
 
 @pytest.mark.unit

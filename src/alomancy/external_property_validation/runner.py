@@ -2,9 +2,12 @@
 validated structure, with the best model and (committee_uncertainty) every
 fit of its loop, compared with the structures' reference records.
 
-Nothing here touches the database or submits anything: the workflow passes
-the structures in (structures.validation_structures) and the models run
-locally on ``device``.
+Nothing here touches the database or submits anything: the workflow
+passes the structures (structures.validation_structures) and the models
+(models.validation_models) in. It runs as a remote job,
+``run_external_property_validation_job``, on structure generation's HPC
+profile, in the background of the loop (ActiveLearningWorkflow's
+``_start_external_property_validation``); the models run on ``device``.
 
 Output, in *out_dir*:
 
@@ -27,12 +30,12 @@ import numpy as np
 import polars as pl
 from ase import Atoms
 
-from alomancy.external_property_validation.config import properties_for
-from alomancy.external_property_validation.dispersion import D3_SUFFIX, with_d3
-from alomancy.external_property_validation.models import (
-    ValidationModel,
-    validation_models,
+from alomancy.external_property_validation.config import (
+    properties_for,
+    resolve_device,
 )
+from alomancy.external_property_validation.dispersion import D3_SUFFIX, with_d3
+from alomancy.external_property_validation.models import ValidationModel
 from alomancy.external_property_validation.plots import plot_errors
 from alomancy.external_property_validation.references import (
     comparable_records,
@@ -43,6 +46,7 @@ from alomancy.external_property_validation.structures import (
     NAME_KEY,
     reference_records,
 )
+from alomancy.mlip.base import CalculatorSpec
 from alomancy.registry import resolve
 
 logger = logging.getLogger(__name__)
@@ -52,14 +56,59 @@ COMPARISON_FILE = "external_property_validation_comparison.csv"
 _BEST = "best"
 
 
+def run_external_property_validation_job(
+    cfg: dict,
+    structures: list[Atoms],
+    *,
+    models: list[dict],
+    trainer: str,
+    training_config: dict,
+    out_dir: str,
+    seed: int,
+    al_loop: int | None = None,
+    plots: bool = True,
+) -> dict:
+    """The remote job: ``run_external_property_validation`` with the models
+    given as ``{"label", "model_path", "is_best"}`` dicts (what
+    ``models_for_job`` makes of ``validation_models``), on ``cfg["device"]``
+    resolved on the node (``auto``: cuda if there is one). Writes everything
+    to *out_dir*, the job's registered output, and returns the summary."""
+    if not models:
+        raise ValueError("external property validation job: no models given.")
+    specs = [
+        ValidationModel(
+            label=m["label"],
+            spec=CalculatorSpec(trainer, training_config, str(m["model_path"])),
+            is_best=bool(m["is_best"]),
+        )
+        for m in models
+    ]
+    return run_external_property_validation(
+        {**cfg, "device": resolve_device(cfg["device"])},
+        structures,
+        models=specs,
+        out_dir=Path(out_dir),
+        seed=seed,
+        al_loop=al_loop,
+        plots=plots,
+    )
+
+
+def models_for_job(models: list[ValidationModel]) -> list[dict]:
+    """*models* as plain dicts for ``run_external_property_validation_job``
+    (the remote side builds its own CalculatorSpecs)."""
+    return [
+        {"label": m.label, "model_path": m.spec.model_path, "is_best": m.is_best}
+        for m in models
+    ]
+
+
 def run_external_property_validation(
     cfg: dict,
     structures: list[Atoms],
     *,
-    results_dir: Path,
+    models: list[ValidationModel],
     out_dir: Path,
-    trainer: str,
-    training_config: dict,
     seed: int,
     al_loop: int | None = None,
     plots: bool = True,
@@ -75,12 +124,6 @@ def run_external_property_validation(
     out_dir.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
 
-    models = validation_models(
-        Path(results_dir),
-        trainer,
-        training_config,
-        committee=cfg["committee_uncertainty"],
-    )
     by_name = {str(a.info[NAME_KEY]): a for a in structures}
     tests_by_structure = _tests_by_structure(cfg, structures)
     d3_tests = {

@@ -37,6 +37,36 @@ def set_current_phase(phase: str | None) -> None:
     _current_phase = phase
 
 
+# A thread's own (loop, phase), overriding the globals above for the events
+# it logs: work running in the background of the loop (the external
+# property validation, core/active_learning_workflow.py) is tagged as
+# itself, not as whatever step the main thread is in. The executor's worker
+# threads copy their submitting thread's tags (inherit_thread_tags).
+_thread_tags = threading.local()
+
+
+def tag_thread(loop: int | None, phase: str | None) -> None:
+    """Tag the events this thread logs with *loop* and *phase*."""
+    _thread_tags.tags = (loop, phase)
+
+
+def thread_tags() -> tuple[int | None, str | None] | None:
+    """This thread's own tags, or None (it uses the run's)."""
+    tags: tuple[int | None, str | None] | None = getattr(_thread_tags, "tags", None)
+    return tags
+
+
+def inherit_thread_tags(tags: tuple[int | None, str | None] | None) -> None:
+    """ThreadPoolExecutor initializer: a worker takes its submitter's tags."""
+    if tags is not None:
+        tag_thread(*tags)
+
+
+def _event_tags() -> tuple[int | None, str | None]:
+    tags = thread_tags()
+    return tags if tags is not None else (_current_loop, _current_phase)
+
+
 class JsonlEventHandler(logging.Handler):
     """Append warnings, errors and coded events to a JSON-lines file.
 
@@ -66,8 +96,8 @@ class JsonlEventHandler(logging.Handler):
                 "logger": record.name,
                 "message": record.getMessage(),
                 "event": event,
-                "loop": _current_loop,
-                "phase": _current_phase,
+                "loop": _event_tags()[0],
+                "phase": _event_tags()[1],
                 "attempt": ATTEMPT_ID,
                 "data": getattr(record, "data", None),
             }

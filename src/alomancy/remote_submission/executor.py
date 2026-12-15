@@ -18,7 +18,7 @@ from expyre.func import ExPyRe, ExPyReJobDiedError, ExPyReTimeoutError
 from alomancy.configs.remote_info import RemoteInfo
 from alomancy.remote_submission import progress, reconnect
 from alomancy.remote_submission.canonical import canonical_args
-from alomancy.utils import ssh_master
+from alomancy.utils import logging_config, ssh_master
 from alomancy.utils.rsh import is_ssh_auth_failure
 
 logger = logging.getLogger(__name__)
@@ -1036,7 +1036,13 @@ class RemoteJobExecutor:
         try:
             with (
                 progress.ProgressMonitor(),
-                ThreadPoolExecutor(max_workers=max_workers) as pool,
+                ThreadPoolExecutor(
+                    max_workers=max_workers,
+                    # Workers log as their submitter: a background job's
+                    # events carry its own loop and phase.
+                    initializer=logging_config.inherit_thread_tags,
+                    initargs=(logging_config.thread_tags(),),
+                ) as pool,
             ):
                 futures = {
                     pool.submit(self._run_single_job, i, job): i

@@ -20,6 +20,7 @@ from alomancy import registry
 from alomancy.external_property_validation.config import (
     resolve_external_property_validation_config,
 )
+from alomancy.external_property_validation.models import validation_models
 from alomancy.external_property_validation.references import make_record
 from alomancy.external_property_validation.runner import (
     COMPARISON_FILE,
@@ -27,7 +28,8 @@ from alomancy.external_property_validation.runner import (
     _aggregate,
     _tests_by_structure,
     comparison_table,
-    run_external_property_validation,
+    models_for_job,
+    run_external_property_validation_job,
 )
 from alomancy.high_accuracy_evaluation.level_of_theory import LevelOfTheory
 
@@ -130,9 +132,15 @@ def _results(tmp_path: Path, best: str = "1.0", fits: tuple[str, ...] = ()) -> P
     best_dir = results / "best_model"
     best_dir.mkdir(parents=True)
     (best_dir / MODEL_FILE).write_text(best)
+    # best_model/ is a copy of its fit: the fit with the same factor, if any.
     (best_dir / "model_metadata.json").write_text(
         json.dumps(
-            {"al_loop": 1, "fit_idx": 0, "model_file": MODEL_FILE, "trainer": _TRAINER}
+            {
+                "al_loop": 1,
+                "fit_idx": fits.index(best) if best in fits else None,
+                "model_file": MODEL_FILE,
+                "trainer": _TRAINER,
+            }
         )
     )
     for i, factor in enumerate(fits):
@@ -168,14 +176,19 @@ def _cfg(*, committee: bool = False, config_types=None, **section) -> dict:
 
 
 def _run(tmp_path, cfg, structures, **kwargs):
+    """What the workflow does: the models looked up locally, then the remote
+    job's entry point (run here in-process)."""
     results = kwargs.pop("results", None) or _results(tmp_path)
-    return run_external_property_validation(
+    models = validation_models(
+        results, _TRAINER, _TRAINING, committee=cfg["committee_uncertainty"]
+    )
+    return run_external_property_validation_job(
         cfg,
         structures,
-        results_dir=results,
-        out_dir=tmp_path / "out",
+        models=models_for_job(models),
         trainer=_TRAINER,
         training_config=_TRAINING,
+        out_dir=str(tmp_path / "out"),
         seed=_SEED,
         **kwargs,
     )
@@ -362,17 +375,26 @@ def test_failing_plot_does_not_stop_the_summary(tmp_path, fake_tests, events):
 
 
 @pytest.mark.unit
-def test_no_best_model_raises(tmp_path):
-    with pytest.raises(FileNotFoundError, match="No best model"):
-        run_external_property_validation(
+def test_the_job_needs_models(tmp_path):
+    with pytest.raises(ValueError, match="no models"):
+        run_external_property_validation_job(
             _cfg(),
             [_pd()],
-            results_dir=tmp_path / "results",
-            out_dir=tmp_path / "out",
+            models=[],
             trainer=_TRAINER,
             training_config=_TRAINING,
+            out_dir=str(tmp_path / "out"),
             seed=_SEED,
         )
+
+
+@pytest.mark.unit
+def test_auto_device_is_resolved_on_the_node(tmp_path):
+    """device: auto (the default) becomes what the node has: here no GPU."""
+    import torch
+
+    _run(tmp_path, _cfg(), [_pd()])
+    assert ScaledEMTTrainer.devices == ["cuda" if torch.cuda.is_available() else "cpu"]
 
 
 @pytest.mark.unit
