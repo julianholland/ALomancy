@@ -28,8 +28,9 @@ import json
 import sys
 from typing import Any
 
-#: training.lammps_kwargs. cueq: the model's cuEquivariance kernels (GPU;
-#: MACE's converter, SevenNet's use_cueq), which need the cueq packages.
+#: Defaults of training.lammps_kwargs. ``cueq`` uses the model's
+#: cuEquivariance kernels (GPU; MACE's converter, SevenNet's use_cueq),
+#: which need the cueq packages.
 LAMMPS_KWARGS_DEFAULTS: dict[str, Any] = {"cueq": False}
 
 #: The ML-IAP class each backend brings, imported by the probe.

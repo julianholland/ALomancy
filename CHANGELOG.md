@@ -14,6 +14,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `device` now defaults to `auto` (cuda if the node has a GPU, else cpu); `cpu` and `cuda` still force one.
   - The section now needs `structure_generation.hpc` and `.max_time`; without them the run stops at start-up.
   - Remote reinstall needed (`alomancy upgrade-hpc`): a new remote function, and torch-dftd (for `d3: true`) is now used on the cluster.
+- **The documentation is reorganised for finding things quickly.** [alomancy.readthedocs.io](https://alomancy.readthedocs.io/en/latest/) now has four sections: tutorials, how-to guides, reference and explanation.
+  - The 1000-line examples page is split. Every config setting now has one entry in the configuration reference, one page per config section. Each task has its own how-to guide: set up an HPC system, label with VASP, FHI-aims or ORCA, fine-tune a foundation model, filter training data, validate external properties, and so on.
+  - New pages:
+    - Run your first active-learning loop;
+    - Swap any stage of the workflow;
+    - Command-line reference;
+    - Modules;
+    - Glossary;
+    - How ALomancy works.
+  - The changelog is in the sidebar.
+  - The landing page shows the install command and a minimal run. The theme is now furo, with copy buttons on code blocks.
+  - Old page addresses redirect to their new pages.
+  - The README is now a short front door, with a prominent link to the documentation.
+  - The documentation build fails on any warning (broken links, cross-references, markup), in CI for every pull request and on Read the Docs. Every config block in the docs is still built by the tests.
+  - Contributors: `docs/contributing/writing_docs.md` is the style guide for the docs.
 
 ## [1.5.0] - 2026-12-14
 

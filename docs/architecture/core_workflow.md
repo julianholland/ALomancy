@@ -1,6 +1,6 @@
 # Core workflow
 
-`src/alomancy/core/`: the active-learning skeletons, the loop machinery, starting data, dataset curation and model selection. User-facing guides: `docs/writing_a_workflow.md` (new skeletons), `docs/starting_a_run.md` (start modes), `docs/dataset_curation.md`.
+`src/alomancy/core/`: the active-learning skeletons, the loop machinery, starting data, dataset curation and model selection. User-facing guides: `docs/how-to/write_a_workflow.md` (new skeletons), `docs/how-to/start_from_existing_data.md` (start modes), `docs/how-to/curate_formation_energies.md`.
 
 ## Entry point and skeletons
 

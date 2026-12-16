@@ -14,7 +14,7 @@ config.yaml has no general.start_from, so this is a cold start: the
 skeleton generates and DFT-evaluates a bootstrap dataset itself from
 initialization's structure-type settings (e.g. dimer_kwargs/
 amorphous_kwargs/mp_kwargs) plus general.elements. Add a start_from block
-to begin from existing data instead (see docs/starting_a_run.md).
+to begin from existing data instead (see docs/how-to/start_from_existing_data.md).
 
 ALomancy takes only the config now -- every setting that used to
 be a separate Python kwarg here (num_of_al_loops, verbose, start_loop,

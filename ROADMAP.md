@@ -53,120 +53,11 @@ don't need babysitting.
   - `utils/recover_dft_labels.py` has the same problem: only `"high_sd"` structures are
     matched and recovered.
   - Correct the docs: "Structures picked in earlier loops are always eligible" in the
-    Seeds section of `docs/ezga.md`, and the `seed_selection.py` docstring.
+    Seeds section of `docs/tutorials/explore_with_ezga.md`, and the `seed_selection.py` docstring.
   - Add a test with a random and a novelty workflow.
 - **viper_omat/ezga_committee loop 0 (ALomancy_paper).** It took its EZGA candidates
   from 406 of its 484 offspring (stale WAL, #99). Decide whether to redo the loop for
   the paper.
-- **Documentation rework for accessibility and navigation.** Restructure and restyle the
-  user docs following an ALomancy-adapted version of `DOC_STYLE_GUIDE.md`, and make the
-  README a short front door to Read the Docs. (Added 2026-12-16.)
-  - **Problem / use case:**
-    - From the README, the only quick way to the documentation is the "docs passing"
-      badge. The README is 341 lines and reads like the docs itself. Its
-      "Documentation" link list sits near the bottom (README `## Documentation`).
-    - On the docs site, the landing page (`docs/index.md`) has no install command and
-      no example.
-    - `docs/examples.md` is one 1013-line page mixing HPC setup, the configuration
-      reference and how-tos for VASP, ORCA, FHI-aims, fine-tuning, filtering and
-      validation.
-    - `docs/dataset_curation.md` isn't in the table of contents.
-    - `docs/usage.rst` is a stub.
-  - **Objective:** a new user reaches the documentation from the README in one obvious
-    click, and finds any task or configuration key on the docs site within two clicks
-    of the sidebar. Every page has one purpose and reads the same way.
-  - **Done when:**
-    - **Style guide.** `DOC_STYLE_GUIDE.md` (an untracked generic template in the repo
-      root, 2026-12-16) is adapted to ALomancy and published as a "Writing
-      documentation" page, `docs/contributing/writing_docs.md` (new) or under
-      `docs/contributing.md`. Then the root file is removed. Adaptations:
-      - MyST Markdown, not reST;
-      - the existing prose docstrings are kept, not converted to NumPy style (no
-        docstring rewrite in this item);
-      - ALomancy's terms: "config" for the YAML, "HPC profile", "loop", "evaluator",
-        "trainer", "generator", the `REF_*` labels;
-      - its examples are ALomancy configs and commands;
-      - the checks are only those listed below.
-      - `CLAUDE.md` points to the published page for writing user docs.
-    - **Diátaxis folders.** Pages move into `docs/tutorials/`, `docs/how-to/`,
-      `docs/reference/` and `docs/explanation/` (all new).
-      - `docs/examples.md` is split into a configuration reference (one page per config
-        section: general, initialization, training, structure_generation,
-        high_accuracy_evaluation, external_property_validation, HPC profiles) and
-        how-to pages (set up an HPC with `alomancy add-hpc`; use VASP, ORCA or
-        FHI-aims; fine-tune a foundation model; start from existing data; filter the
-        training and test sets; validate external properties; read model predictions
-        from the database).
-      - The other pages are sorted into these sections the same way:
-        - `quickstart.md`: tutorial;
-        - `installation.md` and `starting_a_run.md`: how-to;
-        - `ezga.md`: how-to;
-        - `reports.md`: reference;
-        - `writing_a_workflow.md`: how-to;
-        - `dataset_curation.md`: explanation or reference;
-        - `deprecations.md`: reference.
-      - Pages that mix types are split.
-      - Moved pages get redirects (`sphinx-reredirects` or Read the Docs redirects), so
-        old URLs and the links in CHANGELOG.md still work.
-      - `docs/usage.rst` is removed, and `docs/general_reports/` is either placed in
-        the structure or removed, whichever its content warrants.
-      - `docs/architecture/` stays as contributor notes, unpublished and in its
-        current style.
-    - **Landing page.** `docs/index.md` shows, above the fold: one sentence on what
-      ALomancy does, the install command, and a minimal run (`alomancy add-hpc`, a
-      config, `alomancy run config.yaml`). The root toctree uses `:maxdepth: 2`, with
-      one caption per Diátaxis section, and the changelog is linked from the sidebar.
-    - **Writing style.** Every user page is restyled to the adapted guide:
-      - the reader is addressed as "you", in the present tense and active voice;
-      - headings are in sentence case, task headings start with a verb, and page
-        titles are unique;
-      - code blocks declare their language, with `console` and `$` for shell;
-      - link text is descriptive, and internal cross-references are used instead of
-        URLs;
-      - each page has at most two admonitions;
-      - images have alt text.
-    - **README.** It becomes a front door of about 60–80 lines:
-      - the logo and a one-sentence pitch;
-      - a prominent "Read the documentation" link straight under it, not only the
-        badge;
-      - `pip install 'alomancy[mace]'`, `alomancy add-hpc` and a five-line start;
-      - links to the main docs sections, then citation and license.
-      - Feature lists, the "swap any stage" walkthrough and the command list move to
-        the docs (most are there already).
-    - **Theme.** The furo theme and `sphinx-copybutton` (prompts stripped), pinned in
-      `docs/requirements.txt`; `docs/conf.py` updated.
-    - **Checks:**
-      - the docs build runs with `-W --keep-going` and `nitpicky = True`, and gates CI
-        (drop `continue-on-error` from the docs job in `.github/workflows/ci.yml`, and
-        set `fail_on_warning: true` in `.readthedocs.yaml`);
-      - code examples are tested where possible. Config blocks are already tested by
-        `tests/test_example_configs.py`; extend it to the new page paths and add the
-        Python and shell snippets that can run offline.
-  - **Where:** `docs/` (all user pages, `docs/index.md`, `docs/conf.py`,
-    `docs/requirements.txt`), `README.md`, `.readthedocs.yaml`,
-    `.github/workflows/ci.yml`, `tests/test_example_configs.py`, and the user-docs
-    list in `CLAUDE.md`.
-  - **Constraints:**
-    - `tests/test_example_configs.py` takes the README's full config as the base for
-      every docs config block, and expects at least six README snippets (`_README_FULL`,
-      `_README_SNIPPETS`). Its doc pages are listed in `_DOC_PAGES`. With a short
-      README, the base config moves to a docs page or an `examples/configs/` file, and
-      the test follows the new paths. No config block may lose its test.
-    - CHANGELOG entries and docstrings link to the current page names; the redirects
-      cover them.
-    - The `CLAUDE.md` rule still applies: when a change alters what a docs page says,
-      update it in the same change. That rule now names the new paths.
-  - **Decided (2026-12-16):**
-    - Release 1.6 at P1, at the user's request: high priority, in the current release.
-    - Scope is the user docs and the README. Docstrings and `docs/architecture/` keep
-      their current style.
-    - Full Diátaxis folders, with `docs/examples.md` split.
-    - The furo theme with copy buttons.
-    - The adapted guide is published under contributing, and the root file removed.
-    - Checks: a nitpicky `-W` build that gates CI, and tested code examples. No Vale,
-      markdownlint or scheduled link check for now.
-    - The README is the pitch, the docs link, install and a five-line start.
-
 ### P2
 
 - **DFT failure triage.** yun_an logged 711 QE `srun` failures, and DFT yield swung
@@ -224,7 +115,7 @@ without help.
       header, modules and venv. It checks `torch.cuda.is_available()` and the build
       (`torch.version.hip` or `torch.version.cuda`);
     - refuse to save the profile until the test passes.
-  - Document ROCm installs for AMD HPCs in `docs/examples.md`.
+  - Document ROCm installs for AMD HPCs in `docs/how-to/set_up_an_hpc.md`.
   - Workaround until then: reinstall torch in the remote venv from the ROCm index by
     hand. A working venv, `~/.venvs/acs`, has `torch 2.9.1+rocm6.4`.
 
@@ -287,8 +178,7 @@ Goal: a cleaner plugin architecture, and checks that catch problems before a rel
 - **CI gates.** mypy runs with `continue-on-error` today, and the test suite ignores
   every `UserWarning` and `DeprecationWarning` (`pyproject.toml` `filterwarnings`).
   Clear the mypy backlog, make it gate CI, and stop filtering warnings, so upcoming
-  torch and e3nn deprecations show. (The docs build gate is part of the 1.6
-  documentation rework.)
+  torch and e3nn deprecations show. (The docs build already gates CI.)
 
 ### P3
 
@@ -303,7 +193,7 @@ Goal: a cleaner plugin architecture, and checks that catch problems before a rel
   - Add a `pytest -m requires_gpu` command and a Slurm script for a GPU partition (one
     per backend env), submitted by hand, or a self-hosted GPU runner in CI.
   - A run records the GPU, CUDA and torch versions.
-- **Deprecation schedule.** List every remaining legacy shim in `docs/deprecations.md`,
+- **Deprecation schedule.** List every remaining legacy shim in `docs/reference/deprecations.md`,
   with removal planned for 2.0.
 
 ### Pseudopotential repository: design
@@ -398,7 +288,7 @@ Goal: a cleaner plugin architecture, and checks that catch problems before a rel
         optional dependency that only MP elastic references need.
       - Check what MP's endpoint serves before deciding.
     - **Deprecation:** `mp_kwargs` is deprecated: it warns and is read as
-      `optimade_kwargs.providers.mp`, with an entry in `docs/deprecations.md` that says
+      `optimade_kwargs.providers.mp`, with an entry in `docs/reference/deprecations.md` that says
       "removed with 2.0". The 2.0 shim removal below includes it.
     - **Tests:**
       - the filter built per provider from the limits;
@@ -412,7 +302,7 @@ Goal: a cleaner plugin architecture, and checks that catch problems before a rel
         skipped offline.
     - Docs: `docs/architecture/initialization.md` (replacing the "Materials Project"
       section), `docs/architecture/external_property_validation.md` (where references
-      come from), `docs/examples.md`, and a config example.
+      come from), `docs/reference/configuration/initialization.md` (the new block), and a config example.
   - **Where:** read `docs/architecture/initialization.md` and
     `docs/architecture/external_property_validation.md` first.
     - Fetching and conversion: `initialize/optimade_interface.py` (new) replaces
@@ -509,8 +399,8 @@ Goal: a cleaner plugin architecture, and checks that catch problems before a rel
       - a test that every registered trainer, evaluator and generator declares at
         least one citation;
       - the file parses as BibTeX, with unique keys.
-    - Docs: `docs/reports.md` (where the file is and what it contains),
-      `docs/starting_a_run.md` (the `citation` key), and the architecture doc of
+    - Docs: `docs/reference/reports.md` (where the file is and what it contains),
+      `docs/how-to/start_from_existing_data.md` (the `citation` key), and the architecture doc of
       each subsystem that declares citations.
   - **Where:** read `docs/architecture/core_workflow.md` (`prepare_run`),
     `docs/architecture/high_accuracy_evaluation.md` (level of theory) and

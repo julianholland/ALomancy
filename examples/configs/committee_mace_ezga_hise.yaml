@@ -4,7 +4,7 @@
 # in the training cells, then tiled 2x1x1, then 2x2x1 with a short MD
 # burst at 300-600 K; the committee scores the last stage's
 # structures and the most uncertain go to DFT.
-# Walkthrough: docs/ezga.md (this file is its config, checked by
+# Walkthrough: docs/tutorials/explore_with_ezga.md (this file is its config, checked by
 # tests/test_example_configs.py).
 #
 # HPC profiles ('my_gpu_hpc', 'my_cpu_hpc') come from ~/.alomancy/hpc_config.yaml

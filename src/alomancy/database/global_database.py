@@ -481,6 +481,7 @@ class GlobalDatabase:
         Add post-DFT structures to the database.
 
         Deduplication strategy:
+
         - For config_types in config_types_to_dedup (default: IsolatedAtom,
           init_MP): exact dedup by (config_type, formula) — prevents adding
           the same element's isolated atom twice if two external datasets
@@ -740,8 +741,8 @@ class GlobalDatabase:
         """Write per-structure trainer predictions for one committee member.
 
         predictions: {global_db_id: {"energy": float, "forces": list[list[float]]}}
-        Writes keys model_energy_loop_{loop_idx}_fit_{fit_idx} and
-        model_forces_loop_{loop_idx}_fit_{fit_idx} (and model_stress_...,
+        Writes keys ``model_energy_loop_{loop_idx}_fit_{fit_idx}`` and
+        ``model_forces_loop_{loop_idx}_fit_{fit_idx}`` (and ``model_stress_...``,
         Voigt 6 in eV/Å^3, when the prediction has "stress") into each
         container's metadata. Named generically (not mace_*) since the trainer backend
         is no longer assumed to be MACE -- see the module registry.

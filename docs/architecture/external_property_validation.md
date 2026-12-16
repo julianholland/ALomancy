@@ -1,6 +1,6 @@
 # External property validation
 
-`src/alomancy/external_property_validation/`: quantities of interest (QoIs) computed with the trained model on database structures, compared with reference values stored on those structures. This is separate from the internal validation of energies and forces on the validation and test splits. User-facing description: `docs/examples.md`, "External Property Validation".
+`src/alomancy/external_property_validation/`: quantities of interest (QoIs) computed with the trained model on database structures, compared with reference values stored on those structures. This is separate from the internal validation of energies and forces on the validation and test splits. User-facing description: `docs/how-to/validate_external_properties.md` (the task) and `docs/reference/configuration/external_property_validation.md` (every setting).
 
 ## Configuration (`external_property_validation/config.py`)
 
@@ -107,7 +107,7 @@ To add a QoI: write the module, register it, and add its defaults to `TEST_DEFAU
 - `plot_errors` (called by the runner, every run): per test, `qoi_error_<test>.png` (relative error per structure and reference, coloured by source, hatched for `+D3`, committee std as error bars) and `qoi_parity_<test>.png`. Scalar keys only; the eigenvalue elements stay in the CSV.
 - `plot_errors_across_loops` (called by the workflow after each run): reads every loop's CSV (`read_comparisons_across_loops`) and draws `qoi_error_vs_loop_<test>.png` in `results/current_plots/external_property_validation/`, once two loops have results.
 - A failing plot logs `external_property_validation_plot_failed` and never fails the validation.
-- The demo plots in `docs/examples.md` (`docs/_static/external_property_validation/`) come from `docs/scripts/external_property_validation_demo.py`: made-up numbers through `comparison_table` and these functions. Run it again after changing the plots.
+- The demo plots in `docs/how-to/validate_external_properties.md` (`docs/_static/external_property_validation/`) come from `docs/scripts/external_property_validation_demo.py`: made-up numbers through `comparison_table` and these functions. Run it again after changing the plots.
 - A structure, model or test that fails is recorded and the rest carry on.
 
 ## Tests

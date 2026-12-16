@@ -1,7 +1,7 @@
 """Bring structures from outside this run into ALomancy's labelling scheme.
 
 Used by the workflow's warm-start modes (``general.start_from``, see
-``docs/starting_a_run.md``). Files written by ALomancy already carry
+``docs/how-to/start_from_existing_data.md``). Files written by ALomancy already carry
 ``config_type``/``REF_energy``/``REF_forces`` and pass through unchanged;
 foreign files get their labels mapped from equivalent keys (or the
 attached calculator) before anything is imported or sent to DFT.

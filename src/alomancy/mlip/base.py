@@ -257,6 +257,7 @@ class ALomancyTrainer(ABC):
            path) passes through untouched.
         2. Otherwise the database's IsolatedAtom energies.
         3. Neither, while *elements* is given: ValueError, before training.
+
         A dict must cover every element in *elements* (by symbol or atomic
         number). Returns None when the backend doesn't use these energies,
         or when there is nothing to pass and no *elements* to check.
