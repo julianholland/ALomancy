@@ -40,6 +40,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`expyre-wfl` is pinned to `>=0.1.6,<0.2`.** ALomancy patches ExPyRe internals, and only 0.1.6 is tested. A new test checks each internal it relies on, to run before widening the pin.
 - The DFT triage, prediction retry and read-only opens all run locally: no remote reinstall needed for them.
 
+### Fixed
+- **Picks of the random and novelty workflows now seed later loops.** With `structure_generation.structure_selection_kwargs.selectable_configs` set, only the committee workflow's picks (`high_sd`) were added to the structures MD and EZGA start from. Picks of `random_selection` and `novelty_selection`, and picks in a `start_from` database from another workflow's run, never seeded MD or EZGA again. Every structure an earlier loop picked and labelled is now eligible, whichever workflow picked it. The formula and atom-count filters still apply. No remote reinstall needed.
+- **`python -m alomancy.utils.recover_dft_labels` recovers the picks of every workflow.** It used to re-label only `high_sd` structures. A new `--config-types` option chooses which (default: `high_sd random_selection novelty_selection`). The summary's `recovered_high_sd` key is now `recovered_al_picks`, and the summary lists the config_types used.
+
+### Removed
+- `alomancy.structure_generation.select_initial_structures`, unused since seed selection moved to `alomancy.utils.seed_selection`.
+
 ## [1.5.0] - 2026-12-14
 
 ### Changed (breaking: install)

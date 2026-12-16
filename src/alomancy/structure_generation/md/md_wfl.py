@@ -184,7 +184,7 @@ def run_md(
     md_structure = initial_structure.copy()
     md_structure.calc = calculator
 
-    # md_seed is set by select_initial_structures when a structure is reused
+    # md_seed is set by select_diverse_seeds when a structure is reused
     # across more than one concurrent job (not enough selectable structures
     # to give every job a unique starting point). Seeding Langevin's rng
     # per-job makes duplicate starting structures diverge into different

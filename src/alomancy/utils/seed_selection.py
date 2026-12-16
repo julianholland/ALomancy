@@ -1,8 +1,5 @@
-"""Two responsibilities extracted from
-``structure_generation.select_initial_structures.select_initial_structures``
-(still in place unchanged, still what the current production
-``generate_structures`` orchestration calls) for the modular AL
-architecture:
+"""How structure generation chooses the structures it starts from, in two
+steps:
 
 1. ``filter_eligible_structures`` -- eligibility filtering (config_type
    inclusion, atom_number_range, chem_formula_list). Called once, by the
@@ -37,12 +34,12 @@ def filter_eligible_structures(
     """Filter ``structures`` down to the eligible population for structure
     generation. Raises ValueError if nothing survives filtering.
 
-    ``selectable_configs``, when given, implicitly includes "high_sd" --
-    generated candidates from a prior AL loop are always eligible seeds for
-    the next one, matching today's select_initial_structures behavior.
+    ``selectable_configs``, when given, keeps structures whose config_type
+    it lists, plus every structure an earlier loop picked and labelled
+    (``atoms.info["al_loop"]`` set), whichever workflow picked it
+    (``high_sd``, ``random_selection``, ``novelty_selection``, ...), so AL
+    picks always seed later loops.
     """
-    if selectable_configs is not None:
-        selectable_configs = [*selectable_configs, "high_sd"]
 
     logger.debug(
         "available config_types: %s",
@@ -91,9 +88,23 @@ def filter_eligible_structures(
         eligible = list(structures)
 
     if selectable_configs is not None:
-        eligible = [
+        by_config_type = [
             s for s in eligible if s.info.get("config_type") in selectable_configs
         ]
+        al_picks = [
+            s
+            for s in eligible
+            if s.info.get("config_type") not in selectable_configs and _is_al_pick(s)
+        ]
+        if al_picks:
+            logger.info(
+                "Adding %d structures picked in earlier loops to the %d of "
+                "selectable_configs %s.",
+                len(al_picks),
+                len(by_config_type),
+                selectable_configs,
+            )
+        eligible = by_config_type + al_picks
 
     if not eligible:
         raise ValueError(
@@ -104,6 +115,12 @@ def filter_eligible_structures(
 
     logger.info("Eligible structures after filtering: %d", len(eligible))
     return eligible
+
+
+def _is_al_pick(atoms: Atoms) -> bool:
+    """Whether an AL loop picked and labelled *atoms*: every workflow tags its
+    picks with the loop number (``atoms.info["al_loop"]``)."""
+    return atoms.info.get("al_loop") is not None
 
 
 def _assign_md_seeds(atoms_list: list[Atoms], seed: int) -> None:

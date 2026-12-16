@@ -44,17 +44,6 @@ don't need babysitting.
     - check the other readers of `*_train.txt` for the same assumption: the best-model
       training curve in the report, and `_parse_used_epoch`;
     - test with a two-head `*_train.txt`.
-- **AL picks hardcoded as `"high_sd"`.**
-  - `selectable_configs` implicitly adds only `"high_sd"` (`utils/seed_selection.py`,
-    `structure_generation/select_initial_structures.py`). So once `selectable_configs`
-    is set, `random_selection` and `novelty_selection` picks (their
-    `NEW_STRUCTURE_CONFIG_TYPE`) never re-enter the seed pool for MD or EZGA.
-  - Fix: pass the workflow's `NEW_STRUCTURE_CONFIG_TYPE` instead.
-  - `utils/recover_dft_labels.py` has the same problem: only `"high_sd"` structures are
-    matched and recovered.
-  - Correct the docs: "Structures picked in earlier loops are always eligible" in the
-    Seeds section of `docs/tutorials/explore_with_ezga.md`, and the `seed_selection.py` docstring.
-  - Add a test with a random and a novelty workflow.
 
 ### P3
 
