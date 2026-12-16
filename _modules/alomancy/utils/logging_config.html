@@ -124,6 +124,45 @@
 
 
 
+<span class="c1"># A thread's own (loop, phase), overriding the globals above for the events</span>
+<span class="c1"># it logs: work running in the background of the loop (the external</span>
+<span class="c1"># property validation, core/active_learning_workflow.py) is tagged as</span>
+<span class="c1"># itself, not as whatever step the main thread is in. The executor's worker</span>
+<span class="c1"># threads copy their submitting thread's tags (inherit_thread_tags).</span>
+<span class="n">_thread_tags</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">local</span><span class="p">()</span>
+
+
+<div class="viewcode-block" id="tag_thread">
+<a class="viewcode-back" href="../../../api/utils.html#alomancy.utils.logging_config.tag_thread">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">tag_thread</span><span class="p">(</span><span class="n">loop</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">phase</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Tag the events this thread logs with *loop* and *phase*."""</span>
+    <span class="n">_thread_tags</span><span class="o">.</span><span class="n">tags</span> <span class="o">=</span> <span class="p">(</span><span class="n">loop</span><span class="p">,</span> <span class="n">phase</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="thread_tags">
+<a class="viewcode-back" href="../../../api/utils.html#alomancy.utils.logging_config.thread_tags">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">thread_tags</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""This thread's own tags, or None (it uses the run's)."""</span>
+    <span class="n">tags</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">_thread_tags</span><span class="p">,</span> <span class="s2">"tags"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">tags</span></div>
+
+
+
+<div class="viewcode-block" id="inherit_thread_tags">
+<a class="viewcode-back" href="../../../api/utils.html#alomancy.utils.logging_config.inherit_thread_tags">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">inherit_thread_tags</span><span class="p">(</span><span class="n">tags</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""ThreadPoolExecutor initializer: a worker takes its submitter's tags."""</span>
+    <span class="k">if</span> <span class="n">tags</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">tag_thread</span><span class="p">(</span><span class="o">*</span><span class="n">tags</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_event_tags</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
+    <span class="n">tags</span> <span class="o">=</span> <span class="n">thread_tags</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">tags</span> <span class="k">if</span> <span class="n">tags</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="n">_current_loop</span><span class="p">,</span> <span class="n">_current_phase</span><span class="p">)</span>
+
+
 <div class="viewcode-block" id="JsonlEventHandler">
 <a class="viewcode-back" href="../../../api/utils.html#alomancy.utils.logging_config.JsonlEventHandler">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">JsonlEventHandler</span><span class="p">(</span><span class="n">logging</span><span class="o">.</span><span class="n">Handler</span><span class="p">):</span>
@@ -157,8 +196,8 @@
                 <span class="s2">"logger"</span><span class="p">:</span> <span class="n">record</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
                 <span class="s2">"message"</span><span class="p">:</span> <span class="n">record</span><span class="o">.</span><span class="n">getMessage</span><span class="p">(),</span>
                 <span class="s2">"event"</span><span class="p">:</span> <span class="n">event</span><span class="p">,</span>
-                <span class="s2">"loop"</span><span class="p">:</span> <span class="n">_current_loop</span><span class="p">,</span>
-                <span class="s2">"phase"</span><span class="p">:</span> <span class="n">_current_phase</span><span class="p">,</span>
+                <span class="s2">"loop"</span><span class="p">:</span> <span class="n">_event_tags</span><span class="p">()[</span><span class="mi">0</span><span class="p">],</span>
+                <span class="s2">"phase"</span><span class="p">:</span> <span class="n">_event_tags</span><span class="p">()[</span><span class="mi">1</span><span class="p">],</span>
                 <span class="s2">"attempt"</span><span class="p">:</span> <span class="n">ATTEMPT_ID</span><span class="p">,</span>
                 <span class="s2">"data"</span><span class="p">:</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">record</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>
             <span class="p">}</span>
