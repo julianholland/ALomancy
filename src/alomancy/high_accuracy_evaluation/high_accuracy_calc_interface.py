@@ -36,6 +36,7 @@ import copy
 import hashlib
 import json
 import logging
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
@@ -49,6 +50,10 @@ from alomancy.high_accuracy_evaluation.bundles import (
     plan_bundles,
     resolve_bundle_settings,
     run_sp_bundle,
+)
+from alomancy.high_accuracy_evaluation.failures import (
+    RETRYABLE,
+    classify_dft_failure,
 )
 from alomancy.high_accuracy_evaluation.level_of_theory import (
     LevelOfTheory,
@@ -337,6 +342,122 @@ def read_existing_result(config: dict, *, base_name: str, name: str) -> list[Ato
     ]
 
 
+#: The file, next to the batches, that lists every structure that failed in
+#: the last evaluation, why, whether it was retried and whether the retry
+#: succeeded (written by _triage_and_retry).
+FAILURES_FILE = "failures.json"
+
+
+def _structure_item(atoms: Atoms) -> str:
+    """The structure's name in job events (as ase_remote_submitter names
+    its job), falling back to its digest when it has no job_id."""
+    job_id = atoms.info.get("job_id")
+    if job_id is None:
+        return f"structure_{atoms.info[DFT_INPUT_DIGEST_KEY][:8]}"
+    return f"structure_{job_id}"
+
+
+def _triage_and_retry(
+    structures: list[Atoms],
+    out_dirs: list[Path],
+    failures: dict[str, str],
+    submit_batch: Callable[[list[Atoms]], tuple[int, list[Path], dict[str, str]]],
+    name: str,
+) -> None:
+    """Classify every structure of this submission that has no result
+    (failures.classify_dft_failure), submit the transient ones
+    (failures.RETRYABLE: srun, died) once more, and record the outcome:
+    FAILURES_FILE next to the batches and one dft_failures event, which the
+    loop report reads. *out_dirs* are the structures' output directories,
+    in order. A retried structure goes to a new batch: its failed slot is
+    marked used first, so ExPyRe can't reattach to the failed job."""
+
+    def has_result(out_dir: Path) -> bool:
+        return (out_dir / f"{name}.xyz").exists()
+
+    eval_dir = out_dirs[0].parent.parent
+    records: dict[int, dict[str, Any]] = {}
+    for i, (atoms, out_dir) in enumerate(zip(structures, out_dirs, strict=True)):
+        if has_result(out_dir):
+            continue
+        failure = failures.get(str(out_dir))
+        records[i] = {
+            "item": _structure_item(atoms),
+            "class": classify_dft_failure(failure, out_dir),
+            "failure": failure,
+            "output_dir": str(out_dir),
+            "retried": False,
+            "recovered": False,
+        }
+
+    retry = [i for i, r in records.items() if r["class"] in RETRYABLE]
+    if retry:
+        retry_classes: dict[str, int] = {}
+        for i in retry:
+            record = records[i]
+            retry_classes[record["class"]] = retry_classes.get(record["class"], 0) + 1
+            record["retried"] = True
+            Path(record["output_dir"]).mkdir(parents=True, exist_ok=True)
+        logger.warning(
+            "%d of %d DFT structure(s) failed for a transient reason (%s); "
+            "submitting them once more.",
+            len(retry),
+            len(structures),
+            ", ".join(f"{n} {c}" for c, n in sorted(retry_classes.items())),
+            extra={
+                "event": "dft_retry",
+                "data": {
+                    "n": len(retry),
+                    "total": len(structures),
+                    "by_class": retry_classes,
+                    "items": [records[i]["item"] for i in retry],
+                },
+            },
+        )
+        _, retry_dirs, retry_failures = submit_batch([structures[i] for i in retry])
+        for i, out_dir in zip(retry, retry_dirs, strict=True):
+            record = records[i]
+            record["retry_output_dir"] = str(out_dir)
+            if has_result(out_dir):
+                record["recovered"] = True
+                continue
+            failure = retry_failures.get(str(out_dir))
+            record["retry_failure"] = failure
+            record["class"] = classify_dft_failure(failure, out_dir)
+
+    still_failed = [r for r in records.values() if not r["recovered"]]
+    by_class: dict[str, list[str]] = {}
+    for record in still_failed:
+        by_class.setdefault(record["class"], []).append(record["item"])
+    (eval_dir / FAILURES_FILE).write_text(
+        json.dumps(list(records.values()), indent=2) + "\n"
+    )
+    data = {
+        "submitted": len(structures),
+        "failed": len(still_failed),
+        "by_class": {c: len(items) for c, items in sorted(by_class.items())},
+        "retried": len(retry),
+        "recovered": sum(r["recovered"] for r in records.values()),
+        "items": by_class,
+    }
+    if still_failed:
+        logger.warning(
+            "%d of %d DFT structure(s) failed: %s. Per structure: %s.",
+            len(still_failed),
+            len(structures),
+            ", ".join(f"{n} {c}" for c, n in data["by_class"].items()),
+            eval_dir / FAILURES_FILE,
+            extra={"event": "dft_failures", "data": data},
+        )
+    else:
+        logger.info(
+            "All %d DFT structure(s) labelled%s.",
+            len(structures),
+            f" ({data['recovered']} after a retry)" if data["recovered"] else "",
+            extra={"event": "dft_failures", "data": data},
+        )
+
+
 def high_accuracy_evaluation(
     structures: list[Atoms],
     config: dict,
@@ -448,109 +569,130 @@ def high_accuracy_evaluation(
     # structures that already survived the bond-distance filter.
     structures = wrap_structures_into_cell(structures)
 
-    existing_batches = sum(1 for _ in eval_dir.glob("batch_*"))
-    current_batches, places, new_digests = _batch_and_slots(eval_dir, structures)
-    # The plain layout (everything new, in order) needs no explicit slots.
-    slots: list[tuple[int, int]] | None = (
-        None
-        if places == [(current_batches, i) for i in range(len(structures))]
-        else places
-    )
+    def submit_batch(
+        structures: list[Atoms],
+    ) -> tuple[int, list[Path], dict[str, str]]:
+        """Submit *structures* as the next batch (some may go back to their
+        slots in an earlier one). Returns the batch number, each structure's
+        output directory (in order), and the failed output directories with
+        the executor's failure record."""
+        failures: dict[str, str] = {}
 
-    logger.info(
-        "Structures to process: %d (existing batch dirs: %d)",
-        len(structures),
-        existing_batches,
-    )
-    n_back = sum(1 for b, _ in places if b != current_batches)
-    if n_back:
-        logger.info(
-            "%d of %d structure(s) to process go back to the output slots they "
-            "were first submitted in (the batches' %s), so jobs still queued "
-            "from that submission are reconnected to; %d go to batch %d.",
-            n_back,
-            len(structures),
-            BATCH_MANIFEST,
-            len(new_digests),
-            current_batches,
+        existing_batches = sum(1 for _ in eval_dir.glob("batch_*"))
+        current_batches, places, new_digests = _batch_and_slots(eval_dir, structures)
+        # The plain layout (everything new, in order) needs no explicit slots.
+        slots: list[tuple[int, int]] | None = (
+            None
+            if places == [(current_batches, i) for i in range(len(structures))]
+            else places
         )
-    if new_digests:
-        _write_batch_manifest(eval_dir / f"batch_{current_batches}", new_digests)
 
-    bundle_settings = resolve_bundle_settings(config)
-    bundles = (
-        plan_bundles(structures, bundle_settings, allow_relaxation=allow_relaxation)
-        if bundle_settings is not None and structures
-        else []
-    )
-    bundle_kwargs: dict[str, Any] = {}
-    if bundles:
-        bundle_kwargs = {
-            "bundles": bundles,
-            "bundle_function": run_sp_bundle,
-            # Bundles hold single points only: the section's max_time, never
-            # max_go_time (whatever the rest of the batch gets).
-            "bundle_resources": get_remote_info(
-                worker_config, input_files=[]
-            ).resources,
-        }
-    bundled = {i for b in bundles for i in b}
-
-    if structures:
-        if allow_relaxation or bundles:
-            # Only the unbundled jobs decide the GO walltime: a bundle holds
-            # single points only and has its own (bundle_resources).
-            needs_go = allow_relaxation and any(
-                atom.info.get("needs_relaxation") is True
-                for i, atom in enumerate(structures)
-                if i not in bundled
-            )
-            submit_config = worker_config
-            if needs_go:
-                go_max_time = worker_config.get(
-                    "max_go_time", worker_config["max_time"]
-                )
-                submit_config = copy.deepcopy(worker_config)
-                submit_config["max_time"] = go_max_time
-
-            per_structure_function = [
-                run_go
-                if allow_relaxation and atom.info.get("needs_relaxation") is True
-                else run_sp
-                for atom in structures
-            ]
-            n_go = sum(fn is run_go for fn in per_structure_function)
+        logger.info(
+            "Structures to process: %d (existing batch dirs: %d)",
+            len(structures),
+            existing_batches,
+        )
+        n_back = sum(1 for b, _ in places if b != current_batches)
+        if n_back:
             logger.info(
-                "Submitting batch %d: %d GO + %d SP structures (shared queue)",
+                "%d of %d structure(s) to process go back to the output slots they "
+                "were first submitted in (the batches' %s), so jobs still queued "
+                "from that submission are reconnected to; %d go to batch %d.",
+                n_back,
+                len(structures),
+                BATCH_MANIFEST,
+                len(new_digests),
                 current_batches,
-                n_go,
-                len(structures) - n_go,
             )
-            ase_remote_submitter(
-                remote_info=get_remote_info(submit_config, input_files=[]),
-                base_name=base_name,
-                input_atoms_list=structures,
-                per_structure_function=per_structure_function,
-                batch=current_batches,
-                function_kwargs=function_kwargs,
-                max_output_dir_len=entry.max_output_dir_len,
-                slots=slots,
-                **bundle_kwargs,
-            )
-        else:
-            logger.info(
-                "Submitting batch %d (%d structures)", current_batches, len(structures)
-            )
-            ase_remote_submitter(
-                remote_info=get_remote_info(worker_config, input_files=[]),
-                base_name=base_name,
-                input_atoms_list=structures,
-                function=run_sp,
-                batch=current_batches,
-                function_kwargs=function_kwargs,
-                max_output_dir_len=entry.max_output_dir_len,
-                slots=slots,
-            )
+        if new_digests:
+            _write_batch_manifest(eval_dir / f"batch_{current_batches}", new_digests)
+
+        bundle_settings = resolve_bundle_settings(config)
+        bundles = (
+            plan_bundles(structures, bundle_settings, allow_relaxation=allow_relaxation)
+            if bundle_settings is not None and structures
+            else []
+        )
+        bundle_kwargs: dict[str, Any] = {}
+        if bundles:
+            bundle_kwargs = {
+                "bundles": bundles,
+                "bundle_function": run_sp_bundle,
+                # Bundles hold single points only: the section's max_time, never
+                # max_go_time (whatever the rest of the batch gets).
+                "bundle_resources": get_remote_info(
+                    worker_config, input_files=[]
+                ).resources,
+            }
+        bundled = {i for b in bundles for i in b}
+
+        if structures:
+            if allow_relaxation or bundles:
+                # Only the unbundled jobs decide the GO walltime: a bundle holds
+                # single points only and has its own (bundle_resources).
+                needs_go = allow_relaxation and any(
+                    atom.info.get("needs_relaxation") is True
+                    for i, atom in enumerate(structures)
+                    if i not in bundled
+                )
+                submit_config = worker_config
+                if needs_go:
+                    go_max_time = worker_config.get(
+                        "max_go_time", worker_config["max_time"]
+                    )
+                    submit_config = copy.deepcopy(worker_config)
+                    submit_config["max_time"] = go_max_time
+
+                per_structure_function = [
+                    run_go
+                    if allow_relaxation and atom.info.get("needs_relaxation") is True
+                    else run_sp
+                    for atom in structures
+                ]
+                n_go = sum(fn is run_go for fn in per_structure_function)
+                logger.info(
+                    "Submitting batch %d: %d GO + %d SP structures (shared queue)",
+                    current_batches,
+                    n_go,
+                    len(structures) - n_go,
+                )
+                failures = ase_remote_submitter(
+                    remote_info=get_remote_info(submit_config, input_files=[]),
+                    base_name=base_name,
+                    input_atoms_list=structures,
+                    per_structure_function=per_structure_function,
+                    batch=current_batches,
+                    function_kwargs=function_kwargs,
+                    max_output_dir_len=entry.max_output_dir_len,
+                    slots=slots,
+                    **bundle_kwargs,
+                )
+            else:
+                logger.info(
+                    "Submitting batch %d (%d structures)",
+                    current_batches,
+                    len(structures),
+                )
+                failures = ase_remote_submitter(
+                    remote_info=get_remote_info(worker_config, input_files=[]),
+                    base_name=base_name,
+                    input_atoms_list=structures,
+                    function=run_sp,
+                    batch=current_batches,
+                    function_kwargs=function_kwargs,
+                    max_output_dir_len=entry.max_output_dir_len,
+                    slots=slots,
+                )
+        out_dirs = [
+            eval_dir / f"batch_{batch}" / f"{ASE_OUTPUT_PREFIX}_{slot}"
+            for batch, slot in places
+        ]
+        return current_batches, out_dirs, failures
+
+    current_batches = 0
+    if structures:
+        current_batches, out_dirs, failures = submit_batch(structures)
+        _triage_and_retry(structures, out_dirs, failures, submit_batch, name)
 
     high_accuracy_structures = []
     directory_list = list(eval_dir.glob(f"batch_*/{ASE_OUTPUT_PREFIX}_*"))

@@ -112,7 +112,7 @@ def ase_remote_submitter(
     bundle_function: Callable | None = None,
     bundle_resources: Any = None,
     slots: list[tuple[int, int]] | None = None,
-) -> None:
+) -> dict[str, str]:
     """Submit one job per structure in input_atoms_list to a shared
     RemoteJobExecutor pool (bounded by remote_info.max_num_of_concurrent_jobs).
 
@@ -141,6 +141,10 @@ def ase_remote_submitter(
     manifests), so every job is the same as before and ExPyRe reconnects to
     the one still queued instead of submitting it again; one submission can
     mix such structures with ones placed in a new batch.
+
+    Returns the output directory of every structure whose job failed, with
+    the executor's failure signature (``failure_signature``: the exception's
+    type and message, paths replaced); empty if every job succeeded.
     """
     if per_structure_function is not None and len(per_structure_function) != len(
         input_atoms_list
@@ -284,3 +288,16 @@ def ase_remote_submitter(
             else str(Path(ase_dir, ASE_OUTPUT_PREFIX + "_{job_id}"))
         ),
     )
+    # Each failed job's output directories (a bundle has several), with the
+    # executor's record of why, for the caller's triage
+    # (high_accuracy_evaluation/failures.py). A structure that failed inside
+    # a bundle whose job succeeded isn't here: its bundle_error.txt says why.
+    failed: dict[str, str] = {}
+    for position, failure in executor.failures.items():
+        job_config = job_configs[position]
+        out_dirs = job_config.get("output_files") or [
+            job_config["function_kwargs"]["out_dir"]
+        ]
+        for out_dir in out_dirs:
+            failed[str(out_dir)] = failure
+    return failed

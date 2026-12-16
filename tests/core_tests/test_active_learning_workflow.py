@@ -1148,48 +1148,193 @@ def _model(fit_idx: int) -> TrainedModel:
 
 
 @pytest.mark.unit
+def _fake_predict_submit_n(outcome):
+    """A submit_n stand-in for predict: *outcome(fit_idx, attempt)* is "ok",
+    "fail" (a distinct error per fit) or "fail_same" (one shared error).
+    Returns (fake, calls), calls being the fit indices of each submission."""
+    attempts: dict[int, int] = {}
+    calls: list[list[int]] = []
+
+    def fake(function, job_configs, remote_info, failures=None, **kwargs):
+        assert function is predict_with_model
+        batch = [int(jc["item"].removeprefix("fit_")) for jc in job_configs]
+        calls.append(batch)
+        outputs = []
+        for position, fit_idx in enumerate(batch):
+            attempt = attempts.get(fit_idx, 0)
+            attempts[fit_idx] = attempt + 1
+            result = outcome(fit_idx, attempt)
+            if result == "ok":
+                outputs.append(
+                    {"forces": [np.zeros((1, 3))], "energies": [1.0 + fit_idx]}
+                )
+                continue
+            outputs.append(None)
+            if failures is not None:
+                failures[position] = (
+                    "RuntimeError: CUDA unavailable"
+                    if result == "fail_same"
+                    else f"RuntimeError: fit_{fit_idx} broke"
+                )
+        return outputs
+
+    return fake, calls
+
+
+def _event_collector():
+    """Handler collecting alomancy log records (caplog doesn't see them)."""
+    records: list[logging.LogRecord] = []
+
+    class _Collector(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            records.append(record)
+
+    return _Collector(), records
+
+
+@pytest.mark.unit
 class TestPredict:
+    @staticmethod
+    def _predict(tmp_path, minimal_jobs_dict, shared_db, outcome, fits, **kwargs):
+        wf = _make_workflow(tmp_path, minimal_jobs_dict, shared_db)
+        fake, calls = _fake_predict_submit_n(outcome)
+        handler, records = _event_collector()
+        al_logger = logging.getLogger("alomancy")
+        al_logger.addHandler(handler)
+        try:
+            with (
+                patch(f"{_MODULE}.submit_n", side_effect=fake),
+                patch(f"{_MODULE}.get_remote_info"),
+            ):
+                result = wf.predict(
+                    _ctx(0), [_model(i) for i in fits], [_atoms()], **kwargs
+                )
+        finally:
+            al_logger.removeHandler(handler)
+        events = [getattr(r, "event", None) for r in records]
+        return result, calls, events
+
     @pytest.mark.unit
     def test_one_batch_one_result_per_model(
         self, tmp_path, minimal_jobs_dict, monkeypatch, shared_db
     ):
         monkeypatch.chdir(tmp_path)
-        wf = _make_workflow(tmp_path, minimal_jobs_dict, shared_db)
-        structures = [_atoms(), _atoms()]
-
-        def fake_submit_n(function, job_configs, remote_info, **kwargs):
-            return [
-                {
-                    "forces": [np.zeros((1, 3)), np.zeros((1, 3))],
-                    "energies": [1.0, 2.0],
-                    "model": jc["function_kwargs"]["model_path"],
-                }
-                for jc in job_configs
-            ]
-
-        with (
-            patch(f"{_MODULE}.submit_n", side_effect=fake_submit_n) as mock_submit,
-            patch(f"{_MODULE}.get_remote_info"),
-        ):
-            result = wf.predict(_ctx(0), [_model(2), _model(0)], structures)
-
-        mock_submit.assert_called_once()
-        assert mock_submit.call_args.args[0] is predict_with_model
-        assert [r["model"] for r in result] == ["model_2.pt", "model_0.pt"]
+        result, calls, events = self._predict(
+            tmp_path, minimal_jobs_dict, shared_db, lambda i, a: "ok", [2, 0]
+        )
+        assert calls == [[2, 0]]
+        assert [(m.fit_idx, p["energies"]) for m, p in result] == [
+            (2, [3.0]),
+            (0, [1.0]),
+        ]
+        assert "prediction_retry" not in events
 
     @pytest.mark.unit
-    def test_raises_when_a_model_fails(
+    def test_failed_member_retried_once_and_recovers(
+        self, tmp_path, minimal_jobs_dict, monkeypatch, shared_db
+    ):
+        monkeypatch.chdir(tmp_path)
+        result, calls, events = self._predict(
+            tmp_path,
+            minimal_jobs_dict,
+            shared_db,
+            lambda i, a: "fail" if (i, a) == (1, 0) else "ok",
+            [0, 1, 2],
+            min_successful=3,
+        )
+        assert calls == [[0, 1, 2], [1]]
+        assert [m.fit_idx for m, _ in result] == [0, 1, 2]
+        assert "prediction_retry" in events
+        assert "prediction_missing" not in events
+
+    @pytest.mark.unit
+    def test_proceeds_without_a_member_that_fails_twice(
+        self, tmp_path, minimal_jobs_dict, monkeypatch, shared_db
+    ):
+        monkeypatch.chdir(tmp_path)
+        result, calls, events = self._predict(
+            tmp_path,
+            minimal_jobs_dict,
+            shared_db,
+            lambda i, a: "fail" if i == 3 else "ok",
+            [0, 1, 2, 3],
+            min_successful=3,
+            required=_model(0),
+        )
+        assert calls == [[0, 1, 2, 3], [3]]
+        assert [m.fit_idx for m, _ in result] == [0, 1, 2]
+        assert "prediction_missing" in events
+
+    @pytest.mark.unit
+    def test_raises_when_fewer_than_the_minimum_succeed(
+        self, tmp_path, minimal_jobs_dict, monkeypatch, shared_db
+    ):
+        monkeypatch.chdir(tmp_path)
+        with pytest.raises(RuntimeError, match="only 2 of 3 models succeeded"):
+            self._predict(
+                tmp_path,
+                minimal_jobs_dict,
+                shared_db,
+                lambda i, a: "fail" if i == 2 else "ok",
+                [0, 1, 2],
+                min_successful=3,
+            )
+
+    @pytest.mark.unit
+    def test_raises_when_the_required_model_fails(
+        self, tmp_path, minimal_jobs_dict, monkeypatch, shared_db
+    ):
+        """The best model generated the candidates: without its own
+        prediction there is no base for the committee spread."""
+        monkeypatch.chdir(tmp_path)
+        with pytest.raises(RuntimeError, match=r"fit_0 .*needs.*fit_0 broke"):
+            self._predict(
+                tmp_path,
+                minimal_jobs_dict,
+                shared_db,
+                lambda i, a: "fail" if i == 0 else "ok",
+                [0, 1, 2, 3],
+                min_successful=3,
+                required=_model(0),
+            )
+
+    @pytest.mark.unit
+    def test_identical_failures_of_every_member_are_not_retried(
         self, tmp_path, minimal_jobs_dict, monkeypatch, shared_db
     ):
         monkeypatch.chdir(tmp_path)
         wf = _make_workflow(tmp_path, minimal_jobs_dict, shared_db)
+        handler, records = _event_collector()
+        al_logger = logging.getLogger("alomancy")
+        al_logger.addHandler(handler)
+        fake, calls = _fake_predict_submit_n(lambda i, a: "fail_same")
+        try:
+            with (
+                patch(f"{_MODULE}.submit_n", side_effect=fake),
+                patch(f"{_MODULE}.get_remote_info"),
+                pytest.raises(RuntimeError, match="CUDA unavailable"),
+            ):
+                wf.predict(_ctx(0), [_model(0), _model(1)], [_atoms()])
+        finally:
+            al_logger.removeHandler(handler)
+        assert calls == [[0, 1]]
+        assert "prediction_retry_skipped" in [
+            getattr(r, "event", None) for r in records
+        ]
 
-        with (
-            patch(f"{_MODULE}.submit_n", return_value=[None]),
-            patch(f"{_MODULE}.get_remote_info"),
-            pytest.raises(RuntimeError, match="Prediction failed for fit_0"),
-        ):
-            wf.predict(_ctx(0), [_model(0)], [_atoms()])
+    @pytest.mark.unit
+    def test_single_model_failing_twice_raises(
+        self, tmp_path, minimal_jobs_dict, monkeypatch, shared_db
+    ):
+        monkeypatch.chdir(tmp_path)
+        with pytest.raises(RuntimeError, match="fit_0 failed"):
+            self._predict(
+                tmp_path,
+                minimal_jobs_dict,
+                shared_db,
+                lambda i, a: "fail",
+                [0],
+            )
 
 
 # ---------------------------------------------------------------------------

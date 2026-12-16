@@ -127,7 +127,15 @@ class CommitteeUncertaintyWorkflow(ActiveLearningWorkflow):
         # The best model is listed first, as "base_mlip" -- the label
         # find_high_sd_structures expects for the model that drove the MD.
         ordered = [best, *(m for m in models if m.fit_idx != best.fit_idx)]
-        predictions = self.predict(ctx, ordered, candidates)
+        # Members whose prediction failed twice drop out (at least
+        # _MIN_COMMITTEE_SIZE stay); the best model's own is required.
+        predictions = self.predict(
+            ctx,
+            ordered,
+            candidates,
+            min_successful=_MIN_COMMITTEE_SIZE,
+            required=best,
+        )
         structure_forces_dict = {
             ("base_mlip" if model is best else f"fit_{model.fit_idx}"): {
                 f"structure_{i}": {
@@ -136,7 +144,7 @@ class CommitteeUncertaintyWorkflow(ActiveLearningWorkflow):
                 }
                 for i in range(len(candidates))
             }
-            for model, prediction in zip(ordered, predictions, strict=True)
+            for model, prediction in predictions
         }
         # find_high_sd_structures reads structure_generation["name"] from the
         # job dict it's given; the name is hardcoded, not config, so it's

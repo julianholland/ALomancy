@@ -60,6 +60,11 @@ def migrate(
 
     Returns {"containers_updated": ..., "sentinels_renamed": ...}.
     """
+    # The migration writes, so it must not open a database a run holds:
+    # a read-write open would make sage_lib move the run's files aside. A
+    # read-only open first finds out, raising DatabaseInUseError if so.
+    if Path(db_path).exists():
+        GlobalDatabase(str(db_path), read_only=True).partition.close()
     db = GlobalDatabase(str(db_path))
     containers_updated = db.migrate_mace_prediction_keys()
     sentinels_renamed = rename_legacy_prediction_sentinels(results_dir)

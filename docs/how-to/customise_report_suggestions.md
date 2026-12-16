@@ -62,6 +62,9 @@ with no entry, or a `{name}` the trigger doesn't provide are listed under
 | `fit_retries` | Model fits retried / fits |
 | `overfitting` | Best model's test force MAE / train force MAE |
 | `dft_partial_failure` | Structures sent to DFT with no result / submitted |
+| `dft_scf_failures` | DFT structures whose SCF didn't converge / structures submitted |
+| `dft_walltime_failures` | DFT structures killed at the time limit / structures submitted |
+| `dft_srun_failures` | DFT structures failed by srun or a dead job, retry included / structures submitted |
 
 ## Add a trigger
 

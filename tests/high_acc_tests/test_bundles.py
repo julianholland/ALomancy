@@ -381,6 +381,7 @@ def _fake_submit(
         d.mkdir(parents=True, exist_ok=True)
         _label(atoms)
         ase_write(str(d / f"{_NAME}.xyz"), atoms, format="extxyz")
+    return {}
 
 
 def _evaluate(structures, config, **overrides):
@@ -464,6 +465,7 @@ def test_restart_resubmits_only_the_bundled_structure_that_failed(
             d.mkdir(parents=True, exist_ok=True)
             _label(atoms)
             ase_write(str(d / f"{_NAME}.xyz"), atoms, format="extxyz")
+        return {}
 
     config = {"bundle_small_structures": {}}
     with patch(f"{_MODULE}.ase_remote_submitter", side_effect=_partial):

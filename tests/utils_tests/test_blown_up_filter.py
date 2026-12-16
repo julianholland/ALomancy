@@ -164,6 +164,7 @@ def test_dft_safety_net_never_submits_a_blown_up_cell(tmp_path, monkeypatch):
 
     def fake_submit(*, input_atoms_list, **_kwargs):
         submitted["atoms"] = list(input_atoms_list)
+        return {}
 
     healthy, blown = _crystal(), _blown_up()
     with (
@@ -280,6 +281,7 @@ def _evaluate_with_restart(structures):
 
     def fake_submit(*, input_atoms_list, **_kwargs):
         submitted.extend(input_atoms_list)
+        return {}
 
     with (
         patch.object(hae, "ase_remote_submitter", side_effect=fake_submit),
