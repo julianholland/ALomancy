@@ -24,6 +24,9 @@ ruff format src/ tests/
 # Type check
 mypy src/alomancy
 
+# Build the docs strictly, as CI and Read the Docs do (needs the docs extra)
+uv run sphinx-build -W --keep-going -n -b html docs docs/_build/html
+
 # Local / pre-commit tier: every unit test except `slow`, in parallel (~20 s)
 /home/jholl/.venvs/al_install/bin/pytest -m "unit and not slow" -n auto
 
@@ -61,7 +64,7 @@ ALomancy runs active learning (AL) for machine-learned interatomic potentials (M
 
 Planned work: `TODO.md` (checklist by release and priority) and `ROADMAP.md` (the detail per item). Add items with `/al-todo`; `/publish` carries open items forward at each release.
 
-User-facing docs (published on Read the Docs): `docs/quickstart.md`, `docs/starting_a_run.md`, `docs/examples.md`, `docs/reports.md`, `docs/writing_a_workflow.md`, `docs/deprecations.md`.
+User-facing docs (published on Read the Docs, MyST Markdown, furo theme) are organised by Diátaxis: `docs/tutorials/`, `docs/how-to/`, `docs/reference/` (every config setting is described once, in `docs/reference/configuration/`), `docs/explanation/`, `docs/contributing/`. Write and restyle them by `docs/contributing/writing_docs.md`; a moved page gets a redirect in `docs/conf.py`. The build is strict (`sphinx-build -W --keep-going -n -b html docs docs/_build/html`, in CI and on Read the Docs): a broken link, cross-reference, docstring markup error or page missing from a toctree fails it. The README is a short front door that links to the docs.
 
 When a change alters what one of these files says, update it in the same change. `tests/test_architecture_docs.py` checks that every source path and `path.name` reference in them (and in this file) still exists.
 
@@ -87,4 +90,4 @@ Tests live in `tests/`, mirroring the source layout. Every test function carries
 - `mace` is a real dev dependency, imported directly. `wfl` is not installed; never import or patch it.
 - The generic trainer path is tested backend-free with a tiny `EMTTrainer` (`tests/mlip_train_tests/test_base.py`).
 - `caplog` doesn't see alomancy logs (`propagate=False`): attach a `logging.Handler` to the logger directly.
-- `tests/test_example_configs.py` builds every example config, the README config and its snippets, and every config block in `docs/examples.md` and `docs/starting_a_run.md`, failing on any config warning.
+- `tests/test_example_configs.py` builds every example config, and every config block in the user docs applied over `examples/configs/committee_mace_cold_start.yaml` (the config `docs/tutorials/first_run.md` includes), failing on any config warning. `docs/reference/deprecations.md` shows old keys on purpose and is skipped.

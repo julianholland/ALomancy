@@ -4,7 +4,7 @@
 ``results/reports/al_loop_N/{report.md, report.json, plots/}`` and
 refreshes ``results/reports/latest.md``. Called from
 ActiveLearningWorkflow.finish_loop (general.report) and from
-``alomancy report``. See docs/reports.md.
+``alomancy report``. See docs/reference/reports.md.
 
 Parts:
 - stats.py:     numbers for the loop (saved as report.json)

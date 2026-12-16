@@ -1,6 +1,6 @@
 # Logging, events, reports and plots
 
-`src/alomancy/utils/logging_config.py`, `src/alomancy/analysis/` (plots, `report/`). User docs: `docs/reports.md`.
+`src/alomancy/utils/logging_config.py`, `src/alomancy/analysis/` (plots, `report/`). User docs: `docs/reference/reports.md`.
 
 ## Logging
 

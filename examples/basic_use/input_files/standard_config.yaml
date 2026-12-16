@@ -3,7 +3,7 @@ general:
   elements: ["C", "Na"]  # atomic symbols, not atomic numbers -- match your system
   # Cold start: initialization builds the first training set. To warm start
   # from your own labelled data instead, uncomment start_from and point it
-  # at your files (other start modes: docs/starting_a_run.md).
+  # at your files (other start modes: docs/how-to/start_from_existing_data.md).
   # start_from:
   #   train_xyz: "input_files/my_train.xyz"
   #   test_xyz: "input_files/my_test.xyz"

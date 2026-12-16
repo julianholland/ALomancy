@@ -11,7 +11,7 @@ Everything generic (config, cold/warm start, resume, training, prediction,
 DFT, dataset handling, restart sentinels) lives in
 ``ActiveLearningWorkflow`` (core/active_learning_workflow.py); this module
 only declares the committee's settings, its loop order and its selection
-rule. See docs/writing_a_workflow.md.
+rule. See docs/how-to/write_a_workflow.md.
 
 Settings: ``general.committee_uncertainty_kwargs.num_of_models_in_committee``
 (default 3, the minimum for a usable force std-dev).

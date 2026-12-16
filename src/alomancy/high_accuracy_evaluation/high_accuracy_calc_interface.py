@@ -9,6 +9,7 @@ skeleton-agnostic (batches structures across GO/SP dispatch, bond-distance
 filtering, cell-wrapping, restart via existing-batch reuse).
 
 The evaluator category has two kinds of entry points:
+
 - ``high_accuracy_evaluation`` (this module): the orchestrator, calculator-
   agnostic, receiving ``name``/``hpc``/``max_time``/``base_name`` explicitly.
   There is exactly one of these regardless of which DFT backend is
@@ -113,8 +114,9 @@ def dft_input_digest(atoms: Atoms) -> str:
     return h.hexdigest()
 
 
-#: Each batch directory's list of what it was submitted with: the
-#: dft_input_digest of the structure in every output slot, in slot order.
+#: The file in each batch directory listing what the batch was submitted
+#: with (the dft_input_digest of the structure in every output slot, in
+#: slot order).
 BATCH_MANIFEST = "submitted.json"
 
 

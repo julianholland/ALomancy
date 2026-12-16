@@ -5,7 +5,7 @@ A baseline to compare uncertainty-driven workflows against: it spends the
 same DFT budget per loop (``general.num_of_structures_per_loop``)
 but chooses which candidates to label uniformly at random. Also the
 smallest complete example of an ``ActiveLearningWorkflow`` child -- see
-docs/writing_a_workflow.md.
+docs/how-to/write_a_workflow.md.
 
 No settings of its own (no ``general.random_selection_kwargs``). The random
 choice is seeded by ``general.seed + loop``, so a run is reproducible.

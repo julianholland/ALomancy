@@ -470,8 +470,8 @@ def generate(
     direct kwargs (steps, temperature, ensemble, pressure, ...) -- defaults
     to _MD_KWARGS_DEFAULTS (steps=20000, temperature=300, timestep_fs=0.5)
     rather than run_md's own far-shorter defaults, merged with whatever the
-    config overrides -- plus structure_selection_kwargs (select_diverse_
-    seeds' own params -- num_of_md_starts, defaulting here to 10,
+    config overrides -- plus structure_selection_kwargs
+    (``select_diverse_seeds``' own params -- num_of_md_starts, defaulting here to 10,
     enforce_chemical_diversity, seed), MD-specific so it lives under
     md_kwargs.
     structure_generation's own top-level structure_selection_kwargs is

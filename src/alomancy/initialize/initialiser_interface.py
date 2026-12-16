@@ -213,9 +213,9 @@ _CREATION_KWARGS_SCHEMA: dict[str, list[str]] = {
     for namespace, defaults in _CREATION_KWARGS_DEFAULTS.items()
 }
 _CREATION_KWARGS_SCHEMA["rattle_target_structures"].append("rattle_standard_deviation")
-# Deprecated (docs/deprecations.md): read as density_range [min, max].
+# Deprecated (docs/reference/deprecations.md): read as density_range [min, max].
 _CREATION_KWARGS_SCHEMA["amorphous_kwargs"].append("densities_list")
-# Deprecated (docs/deprecations.md): ignored, general.seed seeds the cells.
+# Deprecated (docs/reference/deprecations.md): ignored, general.seed seeds the cells.
 _CREATION_KWARGS_SCHEMA["amorphous_kwargs"].append("seed")
 
 

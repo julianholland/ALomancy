@@ -11,7 +11,7 @@ changes.
 | `committee_sevennet.yaml` | committee uncertainty | SevenNet | MD (NPT) | QE | `start_from.xyz` |
 | `random_selection_baseline.yaml` | random selection (baseline) | MACE | MD | QE | cold start |
 | `novelty_selection_from_database.yaml` | novelty selection | MACE | EZGA | VASP | `start_from.database` |
-| `committee_mace_ezga_hise.yaml` | committee uncertainty | MACE | EZGA with HiSE and an MD burst (walkthrough: `docs/ezga.md`) | QE | cold start |
+| `committee_mace_ezga_hise.yaml` | committee uncertainty | MACE | EZGA with HiSE and an MD burst (walkthrough: `docs/tutorials/explore_with_ezga.md`) | QE | cold start |
 | `finetune_mace_foundation.yaml` | committee uncertainty | MACE, fine-tuned from MACE-MP medium | MD | QE | cold start |
 | `committee_mace_lammps.yaml` | committee uncertainty | MACE | MD (NPT) in LAMMPS (`training.engine: lammps`; run `alomancy setup-lammps` first) | QE | cold start |
 
@@ -22,5 +22,8 @@ yours with `alomancy add-hpc` and change the names to match. Then:
 alomancy run committee_mace_cold_start.yaml
 ```
 
-Any setting not shown uses its default; `docs/examples.md` describes every
-section, and `docs/starting_a_run.md` the `start_from` modes.
+Any setting not shown uses its default. The [configuration
+reference](https://alomancy.readthedocs.io/en/latest/reference/configuration/index.html)
+describes every section, and [Start from existing
+data](https://alomancy.readthedocs.io/en/latest/how-to/start_from_existing_data.html)
+the `start_from` modes.

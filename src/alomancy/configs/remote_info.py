@@ -135,7 +135,7 @@ def _resolve_max_concurrent_jobs(job_dict: dict) -> int:
     sole home for this setting -- a property of the HPC system/account, not
     of any one workflow phase. The legacy job-dict-level ``max_batch_size``
     fallback (deprecated since v0.4.8) was removed for the 1.0.0 release --
-    see docs/deprecations.md.
+    see docs/reference/deprecations.md.
 
     Profiles written by ``alomancy add-hpc`` before the num_of_* rename use
     ``max_concurrent_jobs``. Unlike run-config keys (a hard error, see

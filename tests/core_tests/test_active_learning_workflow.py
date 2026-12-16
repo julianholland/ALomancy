@@ -1409,7 +1409,7 @@ class TestInitializeTrainingSet:
 
 
 # ---------------------------------------------------------------------------
-# general.start_from -- warm/cold start modes (docs/starting_a_run.md)
+# general.start_from -- warm/cold start modes (docs/how-to/start_from_existing_data.md)
 # ---------------------------------------------------------------------------
 
 
@@ -1578,14 +1578,14 @@ def _starting_a_run_examples() -> list[dict]:
 
     import yaml
 
-    page = Path(__file__).parents[2] / "docs" / "starting_a_run.md"
+    page = Path(__file__).parents[2] / "docs" / "how-to" / "start_from_existing_data.md"
     blocks = re.findall(r"```yaml\n(.*?)```", page.read_text(), flags=re.S)
     return [yaml.safe_load(block) for block in blocks]
 
 
 @pytest.mark.unit
 def test_docs_start_examples_build_workflows(tmp_path, minimal_jobs_dict, shared_db):
-    """Every YAML example in docs/starting_a_run.md is a valid config, and
+    """Every YAML example in docs/how-to/start_from_existing_data.md is a valid config, and
     together they cover every start mode."""
     from alomancy.core.committee_uncertainty_workflow import build_workflow
 

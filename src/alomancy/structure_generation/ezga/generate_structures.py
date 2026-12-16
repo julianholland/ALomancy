@@ -409,7 +409,7 @@ def _mutation_defaults(user: dict, elements: list[str]) -> tuple[list[str], list
             raise ValueError(
                 f"{where}: mutation_funcs replaces the default mutations, so "
                 f"{' and '.join(both)} would be ignored; put those mutations in "
-                "mutation_funcs instead (docs/ezga.md)."
+                "mutation_funcs instead (docs/tutorials/explore_with_ezga.md)."
             )
         return list(elements), []
     extras = user.get("extra_mutation_funcs") or []
@@ -428,7 +428,7 @@ def _mutation_defaults(user: dict, elements: list[str]) -> tuple[list[str], list
                 f"{where}.atom_mutation_elements, e.g. ['Pd'] for a Pd surface: by "
                 f"default every element of general.elements {sorted(elements)} "
                 "would be added and removed as single atoms. Or write "
-                "mutation_funcs in full. See docs/ezga.md."
+                "mutation_funcs in full. See docs/tutorials/explore_with_ezga.md."
             )
         return list(elements), extras
     if not isinstance(atom_elements, list | tuple) or not all(
@@ -465,7 +465,7 @@ def _resolve(sg_config: dict, elements: list[str]) -> dict[str, Any]:
         moves = "; ".join(f"{key} -> {_REMOVED_KEYS[key]}" for key in removed)
         raise ValueError(
             "structure_generation.ezga_kwargs is now EZGA's own config "
-            f"(docs/deprecations.md). Removed keys: {moves}."
+            f"(docs/reference/deprecations.md). Removed keys: {moves}."
         )
     problems = [f"{key} ({why})" for key, why in _OWNED_KEYS.items() if key in user]
     population = user.get("population") or {}

@@ -14,7 +14,6 @@ Current release: v1.5.0. Add or update items with `/al-todo`.
 - [ ] P1 Multihead MACE training plot: plot the `Default` head, `pt_head` separately; check the other `*_train.txt` readers
 - [ ] P1 AL picks hardcoded as `"high_sd"` in seed selection and `recover_dft_labels`: use the workflow's `NEW_STRUCTURE_CONFIG_TYPE`; fix the docs
 - [ ] P1 Decide whether to redo viper_omat/ezga_committee loop 0 for the paper (stale WAL, #99)
-- [ ] P1 Documentation rework: adapt `DOC_STYLE_GUIDE.md`, Diátaxis folders (split `docs/examples.md`), furo, nitpicky build gating CI; README a short front door with a prominent docs link
 - [ ] P2 DFT failure triage: classify (srun, SCF, walltime, missing forces), retry the retryable once, yield per loop by class in the report
 - [ ] P2 Retry a failed committee prediction job once, with a minimum
 - [ ] P2 Read-only database opens for `alomancy results --replot` and the prediction-key migration
@@ -32,9 +31,9 @@ Current release: v1.5.0. Add or update items with `/al-todo`.
 - [ ] P1 Base classes for generators and evaluators under one superclass for all modules (function-style entries kept as shims)
 - [ ] P2 Central pseudopotential repository (SSSP default, lowercase-element names, named set + per-element overrides)
 - [ ] P2 VASP convergence check (NELM hit, from OSZICAR/OUTCAR)
-- [ ] P2 mypy gates CI; stop filtering all warnings in tests (docs build gate: 1.6 docs rework)
+- [ ] P2 mypy gates CI; stop filtering all warnings in tests (the docs build already gates CI)
 - [ ] P3 GPU test tier (`requires_gpu` marker, Slurm script or self-hosted runner)
-- [ ] P3 `docs/deprecations.md`: every remaining shim, with removal in 2.0
+- [ ] P3 `docs/reference/deprecations.md`: every remaining shim, with removal in 2.0
 
 ## 1.9 — scientific scope
 - [ ] P1 Force-bias workflow (#22)

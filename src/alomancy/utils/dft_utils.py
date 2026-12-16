@@ -26,7 +26,7 @@ def generate_kpts(
 
 def kpoint_grid(atoms: Atoms, k_spacing: float) -> list[int]:
     """The k-point grid for *atoms* at *k_spacing* (1/Angstrom, 2 pi
-    included, as VASP's KSPACING): ceil(2 pi / (|a_i| k_spacing)) along each
+    included, as VASP's KSPACING): ``ceil(2 pi / (|a_i| k_spacing))`` along each
     periodic axis (generate_kpts' formula), 1 along each non-periodic one.
     Call it on the structure's own pbc, before any vacuum padding: a slab
     (pbc T T F) gets n x m x 1, a molecule or isolated atom Gamma only,

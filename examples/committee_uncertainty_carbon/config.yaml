@@ -1,7 +1,7 @@
 general:
   al_workflow: "committee_uncertainty"
   elements: ["C", "S"]
-  # No start_from: a cold start (see docs/starting_a_run.md).
+  # No start_from: a cold start (see docs/how-to/start_from_existing_data.md).
   num_of_al_loops: 5
   verbose: 1
   start_loop: 0

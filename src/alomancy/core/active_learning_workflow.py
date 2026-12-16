@@ -4,7 +4,7 @@ A concrete workflow (e.g. ``CommitteeUncertaintyWorkflow``,
 ``RandomSelectionWorkflow``) subclasses ``ActiveLearningWorkflow``,
 declares its own settings as class attributes and writes a short ``run()``
 that calls the parent's helpers in whatever order its strategy needs (see
-docs/writing_a_workflow.md). Everything that is the same for every AL
+docs/how-to/write_a_workflow.md). Everything that is the same for every AL
 strategy lives here:
 
 - config loading and validation (``general``, ``general.dataset_kwargs``,
@@ -64,7 +64,7 @@ falls back to its old constructor default. Where the run's first
 structures come from is `general.start_from` (warm start from any mix of
 train/test xyz files, xyz files to split and former runs' databases, each
 key a path or a list; cold start when absent -- see `_parse_start_from` and
-docs/starting_a_run.md).
+docs/how-to/start_from_existing_data.md).
 `general.train_filter`/`general.test_filter` exclude poor-quality DFT
 structures from each split (utils/split_filter.py; the train filter's
 `max_force` defaults to 100 eV/Angstrom, everything else is off), and
@@ -411,7 +411,7 @@ _DATASET_KWARGS_KEYS = frozenset(
 # nested inside a workflow's own kwargs block. The constructor
 # now takes only jobs_dict; everything it used to accept as a Python kwarg
 # is read from here instead. Where a run's starting data comes from is
-# general.start_from (see _parse_start_from and docs/starting_a_run.md).
+# general.start_from (see _parse_start_from and docs/how-to/start_from_existing_data.md).
 _GENERAL_KWARGS_DEFAULTS: dict[str, Any] = {
     "num_of_al_loops": 5,
     "verbose": 0,
@@ -644,7 +644,7 @@ def _find_removed_keys(jobs_dict: dict) -> list[str]:
 
 # general.start_from: where the run's first structures come from. Each
 # source key takes a path or a list of paths, and sources can be combined
-# (see docs/starting_a_run.md).
+# (see docs/how-to/start_from_existing_data.md).
 _START_FROM_SOURCE_KEYS = ("database", "train_xyz", "test_xyz", "xyz")
 _START_FROM_KEYS = frozenset({*_START_FROM_SOURCE_KEYS, "metadata_map"})
 START_MODE_SPLIT_FILES = "split_files"
@@ -1214,7 +1214,7 @@ def _load_trained_models(
 class ActiveLearningWorkflow(ABC):
     """Generic AL workflow. Subclasses declare their settings as class
     attributes and implement run() from the helpers below (see
-    docs/writing_a_workflow.md)."""
+    docs/how-to/write_a_workflow.md)."""
 
     #: Registry name (general.al_workflow).
     NAME: ClassVar[str] = ""

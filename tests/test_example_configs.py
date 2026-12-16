@@ -1,5 +1,5 @@
-"""Every example config -- the files under examples/ and the YAML in
-README.md -- must build its workflow and resolve each module's settings
+"""Every example config -- the files under examples/ and the config blocks
+in docs/ -- must build its workflow and resolve each module's settings
 with the current code, without warnings. A renamed or removed key then
 breaks a test here instead of the next person who copies an example."""
 
@@ -92,16 +92,41 @@ def _config_warnings(config: dict, allow_unused: bool = False) -> list[str]:
     ]
 
 
-# -- README.md ---------------------------------------------------------------
+# -- the docs ----------------------------------------------------------------
 
-_README_YAML = [
-    yaml.safe_load(block)
-    for block in re.findall(
-        r"```yaml\n(.*?)```", (_ROOT / "README.md").read_text(), re.S
+_DOCS = _ROOT / "docs"
+# The complete config every partial docs block is applied over: the one
+# "Run your first active-learning loop" (docs/tutorials/first_run.md) shows.
+_BASE_CONFIG = yaml.safe_load(
+    (_EXAMPLES / "configs" / "committee_mace_cold_start.yaml").read_text()
+)
+# Pages whose config blocks show old, removed keys on purpose.
+_NOT_RUN_CONFIGS = {"reference/deprecations.md"}
+
+
+def _yaml_blocks(path: Path) -> list:
+    return [
+        yaml.safe_load(text)
+        for text in re.findall(r"```yaml\n(.*?)```", path.read_text(), re.S)
+    ]
+
+
+def _is_config(block) -> bool:
+    """A run config, whole or partial: only config sections at the top (HPC
+    profiles, report output and the like have other keys)."""
+    return (
+        isinstance(block, dict) and bool(block) and set(block) <= {"general", *_PHASES}
     )
+
+
+_DOC_SNIPPETS = [
+    (page, i, block)
+    for path in sorted(_DOCS.rglob("*.md"))
+    if not ({"architecture", "general_reports", "_build"} & set(path.parts))
+    and (page := path.relative_to(_DOCS).as_posix()) not in _NOT_RUN_CONFIGS
+    for i, block in enumerate(_yaml_blocks(path))
+    if _is_config(block)
 ]
-_README_FULL = [b for b in _README_YAML if {"general", *_PHASES} <= set(b)]
-_README_SNIPPETS = [b for b in _README_YAML if b not in _README_FULL]
 
 
 def _deep_merge(base: dict, snippet: dict) -> dict:
@@ -114,16 +139,9 @@ def _deep_merge(base: dict, snippet: dict) -> dict:
     return out
 
 
-def _merged(base: dict, snippet: dict) -> dict:
-    """*snippet* applied over *base*, as the README's "one line" edits are."""
-    return _deep_merge(base, snippet)
-
-
 @pytest.mark.unit
 def test_examples_are_found():
     assert len(_CONFIGS) >= 8
-    assert len(_README_FULL) == 1
-    assert len(_README_SNIPPETS) >= 6
 
 
 @pytest.mark.unit
@@ -136,41 +154,18 @@ def test_example_config_builds_and_resolves(path, tmp_path, monkeypatch):
 
 
 @pytest.mark.unit
-def test_readme_config_builds_and_resolves(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    assert _config_warnings(copy.deepcopy(_README_FULL[0])) == []
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize(
-    "snippet", _README_SNIPPETS, ids=[str(s)[:60] for s in _README_SNIPPETS]
-)
-def test_readme_snippet_applied_to_its_config_builds(snippet, tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    assert _config_warnings(_merged(_README_FULL[0], snippet), allow_unused=True) == []
-
-
-# -- docs/*.md --------------------------------------------------------------
-
-# Pages whose YAML blocks are run configs (whole or partial); blocks of other
-# kinds (HPC profiles, report output) don't have config sections at the top.
-_DOC_PAGES = ("examples.md", "starting_a_run.md", "quickstart.md", "ezga.md")
-_DOC_SNIPPETS = [
-    (page, i, block)
-    for page in _DOC_PAGES
-    for i, block in enumerate(
-        yaml.safe_load(text)
-        for text in re.findall(
-            r"```yaml\n(.*?)```", (_ROOT / "docs" / page).read_text(), re.S
-        )
-    )
-    if isinstance(block, dict) and block and set(block) <= {"general", *_PHASES}
-]
-
-
-@pytest.mark.unit
 def test_doc_snippets_are_found():
-    assert {page for page, _, _ in _DOC_SNIPPETS} == set(_DOC_PAGES)
+    """The pages that show config blocks still have them: a page split or
+    renamed without its blocks would otherwise drop their tests silently."""
+    pages = {page for page, _, _ in _DOC_SNIPPETS}
+    assert {
+        "how-to/swap_modules.md",
+        "how-to/start_from_existing_data.md",
+        "tutorials/explore_with_ezga.md",
+    } <= pages
+    assert len([p for p in pages if p.startswith("reference/configuration/")]) >= 3
+    assert len(_DOC_SNIPPETS) >= 30
+    assert len([b for p, _, b in _DOC_SNIPPETS if p == "how-to/swap_modules.md"]) >= 6
 
 
 @pytest.mark.unit
@@ -179,34 +174,35 @@ def test_doc_snippets_are_found():
     [block for _, _, block in _DOC_SNIPPETS],
     ids=[f"{page}#{i}" for page, i, _ in _DOC_SNIPPETS],
 )
-def test_doc_snippet_applied_to_the_readme_config_builds(
-    snippet, tmp_path, monkeypatch
-):
-    """Every config block in the docs, applied over the README's config,
-    builds without warnings, so a renamed key breaks a test, not a reader."""
+def test_doc_snippet_applied_to_the_base_config_builds(snippet, tmp_path, monkeypatch):
+    """Every config block in the docs, applied over the first tutorial's
+    config, builds without warnings, so a renamed key breaks a test, not a
+    reader."""
     monkeypatch.chdir(tmp_path)
-    assert _config_warnings(_merged(_README_FULL[0], snippet), allow_unused=True) == []
+    assert _config_warnings(_deep_merge(_BASE_CONFIG, snippet), allow_unused=True) == []
 
 
 @pytest.mark.unit
-def test_readme_config_matches_tested_example():
-    """The README's config is examples/configs/committee_mace_cold_start.yaml,
-    so the two can't drift apart."""
-    example = yaml.safe_load(
-        (_EXAMPLES / "configs" / "committee_mace_cold_start.yaml").read_text()
-    )
-    assert _README_FULL[0] == example
+def test_first_tutorial_shows_the_tested_config():
+    """docs/tutorials/first_run.md includes the base config file itself, so
+    the config readers copy is the one tested here."""
+    text = (_DOCS / "tutorials" / "first_run.md").read_text()
+    assert "../../examples/configs/committee_mace_cold_start.yaml" in text
 
 
 @pytest.mark.unit
 def test_ezga_walkthrough_config_matches_tested_example():
-    """docs/ezga.md walks through examples/configs/committee_mace_ezga_hise.yaml
-    (its first config block; the later ones are the Mutations section's
-    partial examples, built by the snippet test), so the two can't drift
-    apart."""
+    """docs/tutorials/explore_with_ezga.md walks through
+    examples/configs/committee_mace_ezga_hise.yaml (its first config block;
+    the later ones are the mutations section's partial examples, built by
+    the snippet test), so the two can't drift apart."""
     example = yaml.safe_load(
         (_EXAMPLES / "configs" / "committee_mace_ezga_hise.yaml").read_text()
     )
-    blocks = [block for page, _, block in _DOC_SNIPPETS if page == "ezga.md"]
+    blocks = [
+        block
+        for page, _, block in _DOC_SNIPPETS
+        if page == "tutorials/explore_with_ezga.md"
+    ]
     assert blocks[0] == example
     assert len(blocks) == 4

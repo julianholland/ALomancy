@@ -23,7 +23,7 @@ _EXPYRE_MKDTEMP_SUFFIX_LEN = 8
 def dft_job_name(function: Callable, index: int) -> str:
     """Short ExPyRe job name for one DFT structure, e.g. "sp_vasp_0".
 
-    ExPyRe adds its own "run_" prefix, so the function's is dropped, and the
+    ExPyRe adds its own ``run_`` prefix, so the function's is dropped, and the
     section name ("high_accuracy_evaluation") is left out: every character
     here ends up in the remote run directory (the evaluator's
     max_output_dir_len, check_remote_path_length).

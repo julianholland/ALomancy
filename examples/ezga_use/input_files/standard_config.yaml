@@ -3,7 +3,7 @@ general:
   elements: ["C", "Na"]  # atomic symbols, not atomic numbers -- match your system
   # Cold start: initialization builds the first training set. To warm start
   # from your own labelled data instead, uncomment start_from and point it
-  # at your files (other start modes: docs/starting_a_run.md).
+  # at your files (other start modes: docs/how-to/start_from_existing_data.md).
   # start_from:
   #   train_xyz: "input_files/my_train.xyz"
   #   test_xyz: "input_files/my_test.xyz"
@@ -79,7 +79,7 @@ structure_generation:
     # Optional, as in the wiki: HiSE stages in growing supercells, the last
     # with a short MD burst (300-600 K across the population) for
     # force-rich structures. Only the last stage's structures become
-    # candidates (docs/ezga.md).
+    # candidates (docs/tutorials/explore_with_ezga.md).
     # hise:
     #   supercells: [[1, 1, 1], [2, 1, 1]]
     #   overrides:
