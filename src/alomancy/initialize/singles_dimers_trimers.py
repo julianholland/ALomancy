@@ -14,6 +14,12 @@ DEFAULT_DISTANCE_RANGE = (0.5, 2.0)
 # interacts with its images.
 MIN_ISOLATED_ATOM_BOX = 15.0
 
+# Added to the second and third edges of a symmetry-broken isolated atom's box
+# (Angstrom): a cubic box imposes cubic symmetry, which keeps an open-shell
+# atom's degenerate orbitals equally occupied
+# (high_accuracy_evaluation/isolated_atom.py).
+ASYMMETRIC_BOX_STEPS = (0.0, 1.0, 2.0)
+
 
 def _separation_range(
     elements: list[str], distance_range: tuple[float, float] | list[float] | None
@@ -25,14 +31,21 @@ def _separation_range(
     return float(lo) * pair, float(hi) * pair
 
 
-def create_single_atoms_list(element: str) -> list:
-    """Create a single atoms object in a list."""
+def create_single_atoms_list(element: str, break_symmetry: bool = True) -> list:
+    """One IsolatedAtom of *element*, in a list. With *break_symmetry*
+    (initialization.isolated_atom_kwargs.break_symmetry) its box edges
+    differ (15 x 16 x 17 Angstrom for most elements) and it is flagged for
+    the evaluator to compute without symmetry and with small smearing
+    (high_accuracy_evaluation/isolated_atom.py); otherwise a cube."""
+    from alomancy.high_accuracy_evaluation.isolated_atom import BREAK_SYMMETRY_KEY
+
     edge = max(vdw_radii[atomic_numbers[element]] * 3, MIN_ISOLATED_ATOM_BOX)
-    cell = [edge] * 3
+    steps = ASYMMETRIC_BOX_STEPS if break_symmetry else (0.0, 0.0, 0.0)
     atom = Atoms(element, positions=[(0, 0, 0)])
-    atom.cell = cell
+    atom.cell = [edge + step for step in steps]
     atom.info["config_type"] = "IsolatedAtom"
     atom.info["needs_relaxation"] = False
+    atom.info[BREAK_SYMMETRY_KEY] = bool(break_symmetry)
     return [atom]
 
 

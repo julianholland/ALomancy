@@ -30,6 +30,7 @@ def write_reports(
     added). Returns the report paths."""
     from alomancy.analysis.report import write_loop_report
     from alomancy.core.entry import ALomancy
+    from alomancy.database.global_database import GlobalDatabase
 
     results_dir = results_dir.resolve()
     config_path = (config_path or results_dir / "run_config.yaml").resolve()
@@ -52,6 +53,12 @@ def write_reports(
         else None
     )
     workflow = ALomancy(jobs_dict if jobs_dict is not None else config_path).workflow
+    # Read-only: the run may still hold its database, and a read-write open
+    # would make sage_lib move the run's files aside. A held database raises
+    # DatabaseInUseError, saying so.
+    db_path = Path(workflow._db_path)
+    if db_path.exists():
+        workflow.db = GlobalDatabase(str(db_path), read_only=True)
     written = []
     for loop in loops:
         if loop not in done:

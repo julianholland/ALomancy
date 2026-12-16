@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Isolated atoms are computed in their non-spherical ground state** (`initialization.isolated_atom_kwargs.break_symmetry`, default true). With QE and VASP, an atom with a partly filled shell (C, O, Si, the transition metals) used to come out spherical: its cubic box and the symmetry the code imposed, with the dataset's smearing, shared its electrons equally among its degenerate orbitals. That puts it above its ground state, and its energy is the element's reference energy. Each isolated atom is now built in a 15 × 16 × 17 Å box and computed with symmetry off and 0.01 eV Gaussian smearing (QE `nosym`; VASP `ISYM = 0`, `ISMEAR = 0`, and its own box instead of a 20 Å cube). FHI-aims, which already computed a free atom, also gets the 0.01 eV smearing; ORCA is unchanged. The stamped level of theory records the atom's smearing, and its id is unchanged.
+  - Isolated atoms already in a database are not re-computed. In a run started before this version that will add an element, set `break_symmetry: false` so its reference energies are all computed the same way.
+  - A run restarted in the middle of initialisation submits its isolated atoms again: their box changed.
+  - **Remote reinstall needed** (`alomancy upgrade-hpc`): the QE, VASP and FHI-aims runners changed.
+- **DFT failures are classified, and transient ones retried once.** Every DFT structure without a result is now given a cause, read from its job's error and the calculator output files: srun, job died, walltime, SCF not converged, missing forces, or other. QE, FHI-aims and ORCA report an srun failure and an SCF abort as the same exception, so the outputs are what tells them apart.
+  - srun failures and dead jobs are submitted once more in the same loop, in a new batch. The other causes would fail again with the same input, so they are reported, not retried.
+  - The report's DFT section lists the failures by cause, with how many were retried and recovered, and the trends table has a "DFT failed" column. New suggestions say what to change for SCF failures, walltime kills and repeated srun failures.
+  - Each structure's cause and error are written to `results/<loop>/high_accuracy_evaluation/failures.json`.
+- **Committee prediction jobs are retried once.** A failed prediction job used to stop the loop. Now a failed member is submitted once more, as a failed training fit is. If it fails again, the loop goes on without it, as long as at least 3 members remain and the best model (which generated the candidates) predicted. Events `prediction_retry` and `prediction_missing` show in the report.
+
 ### Changed
 - **External property validation runs as a remote job and never holds up the loop.** It used to run on the machine running ALomancy, at the end of each loop, which waited for it. It is now submitted to structure_generation's HPC profile (with its `max_time`) when DFT starts, and runs while DFT does.
   - A loop's report has a new "External property validation" section: that loop's results if they have finished, otherwise the latest finished ones, saying which loops are still running. Only the final training waits for its validation.
@@ -29,6 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The README is now a short front door, with a prominent link to the documentation.
   - The documentation build fails on any warning (broken links, cross-references, markup), in CI for every pull request and on Read the Docs. Every config block in the docs is still built by the tests.
   - Contributors: `docs/contributing/writing_docs.md` is the style guide for the docs.
+- **`alomancy report`, `alomancy results --replot` and the prediction-key migration no longer open a run's database read-write.** Opening a database that a running run holds made sage_lib move the run's files aside. The report and replot now open it read-only. On a database still held by a run, the report stops with an error saying so, and replot draws the parity plots from the prediction files instead. The migration has to write, so it now checks first and refuses to run while the database is held.
+- **`expyre-wfl` is pinned to `>=0.1.6,<0.2`.** ALomancy patches ExPyRe internals, and only 0.1.6 is tested. A new test checks each internal it relies on, to run before widening the pin.
+- The DFT triage, prediction retry and read-only opens all run locally: no remote reinstall needed for them.
 
 ### Fixed
 - **Picks of the random and novelty workflows now seed later loops.** With `structure_generation.structure_selection_kwargs.selectable_configs` set, only the committee workflow's picks (`high_sd`) were added to the structures MD and EZGA start from. Picks of `random_selection` and `novelty_selection`, and picks in a `start_from` database from another workflow's run, never seeded MD or EZGA again. Every structure an earlier loop picked and labelled is now eligible, whichever workflow picked it. The formula and atom-count filters still apply. No remote reinstall needed.

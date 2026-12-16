@@ -29,10 +29,10 @@ warning is logged.
 | Status | Count of issues found, by severity, and warnings logged this loop |
 | Headline | Best model's test force/energy MAE, train/test size, new structures, warnings: this loop vs the previous one |
 | Issues & suggestions | Each problem detected, with what to change in the config (see [Customise report suggestions](../how-to/customise_report_suggestions.md)) |
-| Trends | One row per loop: test force MAE, train size, new structures, DFT returned/submitted, GO convergence rate, new structures found redundant, warnings. Plus the MAE-vs-loop and timing plots |
+| Trends | One row per loop: test force MAE, train size, new structures, DFT returned/submitted, DFT structures still failed (by cause), GO convergence rate, new structures found redundant, warnings. Plus the MAE-vs-loop and timing plots |
 | Best model | Energy and force parity of this loop's best model (train and test), plus stress (GPa) when it was trained on stress, and its relative error: signed energy % and per-atom force % (\|ΔF\|/\|F\|) against the DFT value, with the median per split. Energies with \|formation energy\| < 0.05 eV/atom and atoms with \|F\| < 0.1 eV/Å are left out. |
 | Training set | Structures per `config_type`: train, test, excluded as redundant, excluded by the quality filters (with reasons). Plus the redundancy tolerance probe: structures kept against the duplicate tolerance (`char_vec_128` descriptor, Euclidean distance), with the plateaus it looks for shaded, the tolerance it chose marked and the structures removed per step (the gradient) on a second axis, from `results/<loop>/redundancy_probe.json` |
-| DFT | A rocking GIF of the structures evaluated with DFT this loop (final geometries as returned, before curation; up to 6). Returned vs submitted, single points vs relaxations, how many relaxations reached the force ceiling, BFGS steps vs the step budget, average DFT time per structure, largest force after DFT, DFT phase wall-clock and queue time |
+| DFT | A rocking GIF of the structures evaluated with DFT this loop (final geometries as returned, before curation; up to 6). Returned vs submitted, the structures that failed by cause (see [Why DFT structures fail](#why-dft-structures-fail)), single points vs relaxations, how many relaxations reached the force ceiling, BFGS steps vs the step budget, average DFT time per structure, largest force after DFT, DFT phase wall-clock and queue time |
 | Module sections | From the configured trainer, generator and evaluator, for example MD frames per run and every MD run's temperature against step (overlaid, y-axis up to 3× the higher of the target and equilibration temperatures), the best fit's training curve, GO-step and DFT-time histograms; for EZGA, the structures generated per generation by operator (duplicates filtered on top) and the structures selected for DFT by the config_type of their seed |
 | Workflow section | For example the committee's force std dev of every candidate, ranked, with the selected ones, the redundant skips and the selection cut, or the novelty tolerance |
 | Warnings and events | Count per event code, and the most frequent other warnings |
@@ -81,6 +81,26 @@ at start-up.
 - **`results/alomancy.log`**: phase timings.
 - **`results/events.jsonl`**: warnings and coded events, written next to the
   log (see [The event log](#the-event-log)).
+
+## Why DFT structures fail
+
+Every DFT structure without a result is given one cause, from its job's error and
+the calculator output files in its `ase_output_<slot>` directory:
+
+| Cause | Meaning | Retried |
+|---|---|---|
+| srun | The calculator never started or was stopped by srun (`Unable to create step`, ...) | Once |
+| job died | The cluster killed the job with no other recorded reason | Once |
+| walltime | The job hit its time limit | No |
+| SCF not converged | The electronic self-consistency didn't converge | No |
+| missing forces | The calculation finished without usable forces | No |
+| other | Anything else | No |
+
+Only srun and dead jobs are retried, once, in the same loop and in a new batch: the
+same input would fail the same way for the other causes. The DFT section counts the
+structures still failed after that retry, and the suggestions say what to change.
+Each structure's cause and error are in
+`results/<loop>/high_accuracy_evaluation/failures.json`.
 
 ## The event log
 

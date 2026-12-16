@@ -283,3 +283,19 @@ def test_validate_kwargs_warns_on_stack_limit_and_meta_gga(hpc):
     events = [getattr(r, "event", None) for r in records]
     assert events.count("aims_stack_limit") == 1
     assert events.count("aims_meta_gga_stress") == 1
+
+
+@pytest.mark.unit
+def test_symmetry_broken_atom_gets_small_gaussian_smearing(hpc, tmp_path):
+    from alomancy.initialize.singles_dimers_trimers import create_single_atoms_list
+
+    atom = create_single_atoms_list("C")[0]
+    job = _job(hpc, {"smearing": ["fermi-dirac", 0.1]})
+    control, geometry, _ = _write(atom, job, tmp_path / "run")
+    kw = _keywords(control)
+    assert kw["occupation_type"] == "gaussian 0.01"
+    assert "lattice_vector" not in geometry
+
+    plain = create_single_atoms_list("C", break_symmetry=False)[0]
+    control, _, _ = _write(plain, _job(hpc), tmp_path / "plain")
+    assert _keywords(control)["occupation_type"] == "gaussian 0.01"  # the default

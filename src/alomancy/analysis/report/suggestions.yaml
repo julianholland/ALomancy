@@ -137,5 +137,32 @@ dft_partial_failure:
   severity: error
   suggestion: >-
     {n}/{total} structures sent to DFT ({value:.0%}) came back without a result.
-    Check the DFT output in results/<loop>/high_accuracy_evaluation; raise
-    high_accuracy_evaluation.max_time / max_go_time if jobs timed out.
+    The DFT section counts them by cause; each structure's error is in
+    results/<loop>/high_accuracy_evaluation/failures.json.
+
+dft_scf_failures:
+  threshold: 0.05
+  severity: warning
+  suggestion: >-
+    {n}/{total} DFT structures ({value:.0%}) stopped because the SCF didn't
+    converge. These are not retried. Loosen the mixing or raise the iteration
+    limit in high_accuracy_evaluation.<evaluator>_kwargs (QE: mixing_beta,
+    electron_maxstep; VASP: AMIX, NELM; FHI-aims: sc_iter_limit), or check the
+    structures for unphysical geometries.
+
+dft_walltime_failures:
+  threshold: 0.0
+  severity: warning
+  suggestion: >-
+    {n}/{total} DFT structures ({value:.0%}) were killed at the job's time
+    limit. These are not retried. Raise high_accuracy_evaluation.max_time
+    (single points) or max_go_time (relaxations).
+
+dft_srun_failures:
+  threshold: 0.0
+  severity: warning
+  suggestion: >-
+    {n}/{total} DFT structures ({value:.0%}) failed to start or were killed by
+    the cluster (srun errors, dead jobs) twice, retry included. Check the
+    HPC profile's resources and the nodes' health; the errors are in
+    results/<loop>/high_accuracy_evaluation/failures.json.

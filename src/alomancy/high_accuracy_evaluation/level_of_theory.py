@@ -26,7 +26,7 @@ import hashlib
 import json
 import logging
 import re
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import asdict, dataclass, field, fields, replace
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -162,10 +162,24 @@ IDENTITY_FIELDS = tuple(
 
 def stamp_level_of_theory(atoms_list: list, level: "LevelOfTheory") -> list:
     """Write *level* into each structure's info (LEVEL_OF_THEORY_KEY,
-    LEVEL_OF_THEORY_ID_KEY); returns the same list."""
+    LEVEL_OF_THEORY_ID_KEY); returns the same list. A symmetry-broken
+    isolated atom (high_accuracy_evaluation/isolated_atom.py) records the
+    smearing it ran with, when the evaluator smears at all; smearing is a
+    precision field, so its id is the dataset's."""
+    from alomancy.high_accuracy_evaluation.isolated_atom import (
+        breaks_symmetry,
+        smearing_record,
+    )
+
     text, identity = level.to_json(), level.identity_id()
+    atom_text = (
+        None
+        if level.smearing is None
+        else replace(level, smearing=smearing_record()).to_json()
+    )
     for atoms in atoms_list:
-        atoms.info[LEVEL_OF_THEORY_KEY] = text
+        broken = atom_text is not None and breaks_symmetry(atoms)
+        atoms.info[LEVEL_OF_THEORY_KEY] = atom_text if broken else text
         atoms.info[LEVEL_OF_THEORY_ID_KEY] = identity
     return atoms_list
 

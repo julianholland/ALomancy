@@ -167,9 +167,15 @@ def main() -> None:
             loops = [args.loop]
         else:
             loops = None
-        for path in write_reports(
-            args.results_dir, loops=loops, config_path=args.config
-        ):
+        from alomancy.database.global_database import DatabaseInUseError
+
+        try:
+            paths = write_reports(
+                args.results_dir, loops=loops, config_path=args.config
+            )
+        except DatabaseInUseError as exc:
+            parser.exit(1, f"alomancy report: {exc}\n")
+        for path in paths:
             print(path)
     elif args.command == "add-hpc":
         from alomancy.cli.add_hpc import add_hpc_wizard

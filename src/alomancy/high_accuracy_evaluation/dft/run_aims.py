@@ -37,6 +37,10 @@ from typing import Any
 from ase import Atoms
 from ase.calculators.aims import Aims, AimsProfile
 
+from alomancy.high_accuracy_evaluation.isolated_atom import (
+    SMEARING_EV,
+    breaks_symmetry,
+)
 from alomancy.high_accuracy_evaluation.level_of_theory import (
     LevelOfTheory,
     functional_rung,
@@ -202,6 +206,17 @@ def apply_spin_polarisation(atoms: Atoms, params: dict, mode: str) -> None:
             params["fixed_spin_moment"] = moment
 
 
+def apply_symmetry_breaking(atoms: Atoms, params: dict) -> None:
+    """For an isolated atom flagged break_symmetry
+    (high_accuracy_evaluation/isolated_atom.py), in place: Gaussian
+    occupation smearing of SMEARING_EV, replacing the dataset's. The free
+    atom (prepare_structure) already runs without symmetry or a box."""
+    if not breaks_symmetry(atoms):
+        return
+    params.pop("smearing", None)
+    params["occupation_type"] = f"gaussian {SMEARING_EV}"
+
+
 def prepare_structure(atoms: Atoms, k_spacing: float = KSPACING) -> list[int]:
     """In place, before the calculation (the stored result is what was
     computed): an IsolatedAtom loses its cell's periodicity (the exact free
@@ -238,6 +253,7 @@ def create_aims_calc_object(
     apply_spin_polarisation(
         atoms, params, resolve_spin_polarisation(high_accuracy_eval_job_dict)
     )
+    apply_symmetry_breaking(atoms, params)
     setting = resolve_aims_kwargs(aims_kwargs)["species_defaults"]
     return Aims(
         # OMP_NUM_THREADS=1 for FHI-aims only (MPI-only code; srun passes

@@ -5,6 +5,10 @@ import numpy as np
 from ase import Atoms
 from ase.calculators.espresso import Espresso, EspressoProfile
 
+from alomancy.high_accuracy_evaluation.isolated_atom import (
+    SMEARING_EV,
+    breaks_symmetry,
+)
 from alomancy.high_accuracy_evaluation.level_of_theory import (
     RYDBERG_EV,
     LevelOfTheory,
@@ -245,6 +249,20 @@ def apply_spin_polarisation(atoms: Atoms, input_data: dict, mode: str) -> None:
             system["tot_magnetization"] = moment
 
 
+def apply_symmetry_breaking(atoms: Atoms, input_data: dict) -> None:
+    """For an isolated atom flagged break_symmetry
+    (high_accuracy_evaluation/isolated_atom.py), in place: no symmetry
+    (nosym) and Gaussian smearing of SMEARING_EV, replacing the dataset's
+    occupations. Its own box is used as built (QE is always periodic)."""
+    if not breaks_symmetry(atoms):
+        return
+    system = input_data.setdefault("system", {})
+    system["nosym"] = True
+    system["occupations"] = "smearing"
+    system["smearing"] = "gaussian"
+    system["degauss"] = SMEARING_EV / RYDBERG_EV
+
+
 def create_qe_calc_object(
     atoms: Atoms, high_accuracy_eval_job_dict: dict, out_dir: str
 ) -> Espresso:
@@ -266,6 +284,7 @@ def create_qe_calc_object(
     apply_spin_polarisation(
         atoms, input_data, resolve_spin_polarisation(high_accuracy_eval_job_dict)
     )
+    apply_symmetry_breaking(atoms, input_data)
     return Espresso(
         profile=create_espresso_profile(
             para_info_dict=high_accuracy_eval_job_dict["hpc"]["node_info"],

@@ -60,6 +60,13 @@ EVENT_DESCRIPTIONS = {
     "few_target_structures": "few structures for the test set",
     "initialization_needs_unmet": "initialisation needs never met (not retried)",
     "fit_missing": "model fits missing after retry",
+    "dft_retry": "DFT structures retried after a transient failure",
+    "dft_failures": "DFT structures without a result (by class)",
+    "prediction_retry": "committee prediction jobs retried",
+    "prediction_retry_skipped": (
+        "committee prediction jobs not retried (all failed the same way)"
+    ),
+    "prediction_missing": "committee members left out after a failed prediction",
     "fewer_candidates": "fewer candidates than requested",
     "predictions_unreadable": "prediction files with unreadable structures",
     "predictions_recovered": "model energies recovered from pre-1.0.2 files",
@@ -201,8 +208,8 @@ def _headline(stats: dict, previous: dict | None) -> list[str]:
 
 def _trends(all_stats: list[dict]) -> list[str]:
     lines = [
-        "| loop | test F-MAE (eV/Å) | train | new | DFT returned | GO converged | new redundant | warnings |",
-        "|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| loop | test F-MAE (eV/Å) | train | new | DFT returned | DFT failed | GO converged | new redundant | warnings |",
+        "|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for s in all_stats:
         dft = s["dft"]
@@ -216,10 +223,21 @@ def _trends(all_stats: list[dict]) -> list[str]:
             f"{dft['returned']}/{submitted}" if submitted else str(dft["returned"])
         )
         new = s["dataset"]["new_this_loop"]
+        failures = dft.get("failures")
+        failed = (
+            f"{failures.get('failed', 0)}"
+            + (
+                f" ({_failure_counts({'by_class': failures.get('by_class')})})"
+                if failures.get("failed")
+                else ""
+            )
+            if failures
+            else "n/a"
+        )
         lines.append(
             f"| {s['loop']} | {_fmt(_mae_f(s))} | {s['dataset']['totals'].get('train', 0)} "
-            f"| {sum(new.values())} | {returned} | {go} | {new.get('redundant', 0)} "
-            f"| {_warnings(s)} |"
+            f"| {sum(new.values())} | {returned} | {failed} | {go} "
+            f"| {new.get('redundant', 0)} | {_warnings(s)} |"
         )
     return lines
 
@@ -319,6 +337,21 @@ def _redundancy(stats: dict, core_plots: dict) -> list[str]:
     return lines
 
 
+def _failure_counts(failures: dict) -> str:
+    """'2 srun, 1 SCF not converged (3 retried, 2 recovered)', or '' when
+    nothing failed."""
+    from alomancy.high_accuracy_evaluation.failures import LABELS
+
+    counts = ", ".join(
+        f"{n} {LABELS.get(c, c)}" for c, n in (failures.get("by_class") or {}).items()
+    )
+    retried = failures.get("retried") or 0
+    if retried:
+        retry = f"{retried} retried, {failures.get('recovered') or 0} recovered"
+        counts = f"{counts} ({retry})" if counts else f"none after a retry ({retry})"
+    return counts
+
+
 def _dft(stats: dict) -> list[str]:
     dft = stats["dft"]
     if not dft["returned"] and not dft.get("submitted"):
@@ -329,6 +362,9 @@ def _dft(stats: dict) -> list[str]:
         + (f" of {submitted} submitted" if submitted else "")
         + f" ({dft['n_go']} relaxed, {dft['n_sp']} single point)."
     ]
+    failures = dft.get("failures")
+    if failures:
+        lines.append(f"- Failed: {_failure_counts(failures) or 'none'}.")
     if dft["n_go"]:
         steps = dft.get("go_steps")
         lines.append(

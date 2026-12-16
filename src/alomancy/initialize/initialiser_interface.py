@@ -96,7 +96,9 @@ logger = logging.getLogger(__name__)
 # config, not just what the user wrote. Mirrors create_initialization_
 # atoms_list's (old, shared) own parameter defaults.
 _CREATION_KWARGS_DEFAULTS: dict[str, dict[str, Any]] = {
-    "isolated_atom_kwargs": {"enabled": True},
+    # break_symmetry: asymmetric box, no symmetry, small smearing, for the
+    # non-spherical ground state (high_accuracy_evaluation/isolated_atom.py).
+    "isolated_atom_kwargs": {"enabled": True, "break_symmetry": True},
     # distance_range: separations as multiples of the two atoms' covalent
     # radii sum (initialize/singles_dimers_trimers.py).
     "dimer_kwargs": {
@@ -305,6 +307,15 @@ def validate_kwargs(
     periodic = evaluator_supports_periodic
     if not periodic:
         _check_non_periodic_blocks(config)
+
+    break_symmetry = _resolve_kwargs(config, "isolated_atom_kwargs", periodic)[
+        "break_symmetry"
+    ]
+    if not isinstance(break_symmetry, bool):
+        raise ValueError(
+            "initialization.isolated_atom_kwargs.break_symmetry must be true or "
+            f"false, got {break_symmetry!r}."
+        )
 
     amorphous = config.get("amorphous_kwargs") or {}
     if "densities_list" in amorphous:
@@ -998,6 +1009,7 @@ def generate(
             if needs is not None
             else isolated_atom_kwargs["enabled"]
         ),
+        break_isolated_atom_symmetry=isolated_atom_kwargs["break_symmetry"],
         num_of_dimers_per_combo=(
             dimer_kwargs["num_of_dimers_per_combo"] if dimer_kwargs["enabled"] else 0
         ),

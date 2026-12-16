@@ -145,18 +145,65 @@ def test_select_uncertain_predicts_with_best_model_first(
     with (
         patch.object(wf, "best_model", return_value=models[1]),
         patch.object(wf, "generate_candidates", return_value=candidates) as gen,
-        patch.object(wf, "predict", return_value=[prediction] * 3) as predict,
+        patch.object(
+            wf,
+            "predict",
+            side_effect=lambda ctx, ordered, cands, **kw: [
+                (m, prediction) for m in ordered
+            ],
+        ) as predict,
         patch(f"{_MODULE}.find_high_sd_structures", side_effect=fake_find),
     ):
         selected = wf.select_uncertain(_ctx(0), models)
 
     assert gen.call_args.args[1] is models[1]
     assert [m.fit_idx for m in predict.call_args.args[1]] == [1, 0, 2]
+    assert predict.call_args.kwargs == {"min_successful": 3, "required": models[1]}
     assert captured["labels"] == ["base_mlip", "fit_0", "fit_2"]
     assert captured["name"] == "structure_generation"
     assert captured["num_of_structures"] == wf.num_of_structures_per_loop
     assert len(selected) == 1
     assert Path("results/al_loop_0/generate_structures.done").exists()
+
+
+@pytest.mark.unit
+def test_select_uncertain_scores_with_the_members_that_predicted(
+    tmp_path, jobs_dict, monkeypatch, shared_db
+):
+    """A member whose prediction fails twice drops out of the committee
+    spread; the rest are scored as usual."""
+    monkeypatch.chdir(tmp_path)
+    wf = _workflow(jobs_dict, shared_db)
+    models = [_model(0), _model(1), _model(2), _model(3)]
+    candidates = [_atoms(0.8), _atoms(0.9)]
+    captured = {}
+
+    def fake_submit_n(function, job_configs, remote_info, failures=None, **kw):
+        outputs = []
+        for position, jc in enumerate(job_configs):
+            if jc["item"] == "fit_3":
+                outputs.append(None)
+                failures[position] = "RuntimeError: node lost"
+            else:
+                outputs.append(
+                    {"forces": [np.zeros((1, 3))] * 2, "energies": [0.0, 0.0]}
+                )
+        return outputs
+
+    def fake_find(structure_list, base_name, job_dict, structure_forces_dict, **kw):
+        captured["labels"] = list(structure_forces_dict)
+        return structure_list[:1]
+
+    with (
+        patch.object(wf, "best_model", return_value=models[1]),
+        patch.object(wf, "generate_candidates", return_value=candidates),
+        patch(f"{_PARENT}.submit_n", side_effect=fake_submit_n),
+        patch(f"{_PARENT}.get_remote_info"),
+        patch(f"{_MODULE}.find_high_sd_structures", side_effect=fake_find),
+    ):
+        wf.select_uncertain(_ctx(0), models)
+
+    assert captured["labels"] == ["base_mlip", "fit_0", "fit_2"]
 
 
 @pytest.mark.unit

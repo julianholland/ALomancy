@@ -44,35 +44,6 @@ don't need babysitting.
     - check the other readers of `*_train.txt` for the same assumption: the best-model
       training curve in the report, and `_parse_used_epoch`;
     - test with a two-head `*_train.txt`.
-- **viper_omat/ezga_committee loop 0 (ALomancy_paper).** It took its EZGA candidates
-  from 406 of its 484 offspring (stale WAL, #99). Decide whether to redo the loop for
-  the paper.
-### P2
-
-- **DFT failure triage.** yun_an logged 711 QE `srun` failures, and DFT yield swung
-  between 1 and 38 of 50 structures per loop. The report already counts submitted and
-  labelled structures, and shows the steps and wall-time histograms.
-  - Classify each failure: srun, SCF not converged, walltime, missing forces.
-  - Retry the retryable ones once.
-  - Report the yield per loop, broken down by class.
-- **Retry committee prediction jobs.** `predict` raises as soon as one prediction job
-  fails. Retry it once, with a minimum, as training already does.
-- **Read-only database opens for the remaining readers.** A read-write open of a live
-  run's database makes sage_lib swap in empty files. `start_from.database` already
-  opens read-only (1.2); `alomancy results --replot` (`cli/replot.py`) and the
-  prediction-key migration (`database/migrate_mace_prediction_keys.py`) still open
-  read-write. A read-only open of a held database fails with a lock error, so readers
-  must catch it.
-- **Guard ExPyRe internals.** We patch ExPyRe internals (`remote_submission/executor.py`)
-  but accept any `expyre-wfl>=0.1.0`. Pin a tested range, and test that the patched
-  attributes still exist.
-
-### P3
-
-- **Isolated-atom cell.** The atom now sits in a cube of at least 15 Å (1.3). MACE's
-  guidance asks for a large asymmetric box, so the atom can break spherical symmetry.
-  Check whether `IsolatedAtom` (`initialize/singles_dimers_trimers.py`) should be
-  asymmetric, and whether smearing keeps the QE/VASP atom spherical.
 
 ## 1.7 — plots and HPC setup for other groups
 

@@ -9,7 +9,7 @@ import yaml
 from alomancy.analysis.mlip_plots import plot_dft_vs_model, plot_training_curves
 from alomancy.analysis.plotting import mae_al_loop_plot
 from alomancy.analysis.timing_plots import timing_plots
-from alomancy.database.global_database import GlobalDatabase
+from alomancy.database.global_database import DatabaseInUseError, GlobalDatabase
 from alomancy.mlip.base import ALomancyTrainer, get_trainer
 from alomancy.mlip.evaluation import metrics_by_loop
 
@@ -102,16 +102,25 @@ def replot_results(results_dir: Path, no_parity: bool = False) -> None:
     plots_dir = results_dir / "current_plots"
     plots_dir.mkdir(exist_ok=True, parents=True)
 
-    # Reuse the GlobalDatabase's IsolatedAtom energies for formation-energy parity
-    # plots, matching the live AL loop. Only open it if it already exists — the
-    # constructor unconditionally mkdir's, and we don't want to create an empty
-    # DB for runs that predate GlobalDatabase support.
+    # Reuse the GlobalDatabase's predictions and IsolatedAtom energies for
+    # the parity plots, matching the live AL loop. Read-only: the run may
+    # still hold it, and a read-write open would make sage_lib move the
+    # run's database aside. Without it (older run, or held by a running
+    # run) the plots read the prediction files, with raw per-atom energy.
     db_path = results_dir / "global_database"
-    db = GlobalDatabase(str(db_path)) if db_path.exists() else None
-    if db is None:
+    db: GlobalDatabase | None = None
+    try:
+        db = GlobalDatabase(str(db_path), read_only=True)
+    except FileNotFoundError:
         logger.info(
             "No GlobalDatabase found at %s — parity plots will use raw per-atom "
             "energy (older run, or run predates GlobalDatabase support).",
+            db_path,
+        )
+    except DatabaseInUseError:
+        logger.warning(
+            "The GlobalDatabase at %s is held by a running process; replotting "
+            "from the prediction files, with raw per-atom energy.",
             db_path,
         )
 

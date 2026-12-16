@@ -34,7 +34,14 @@ INTERNAL_EVENTS = frozenset(
 )
 _SUCCESS = "job_succeeded"
 _FAILURES = frozenset(
-    {"job_failed", "job_died", "md_unfinished", "fit_missing", "fit_not_evaluated"}
+    {
+        "job_failed",
+        "job_died",
+        "md_unfinished",
+        "fit_missing",
+        "fit_not_evaluated",
+        "prediction_missing",
+    }
 )
 # Dropped when every item they name ended in success.
 _SUPERSEDABLE = frozenset(
@@ -45,6 +52,7 @@ _SUPERSEDABLE = frozenset(
         "job_resubmitted",
         "fit_retry",
         "fit_not_evaluated",
+        "prediction_retry",
         "md_no_steps",
     }
 )
