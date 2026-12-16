@@ -11,6 +11,11 @@ scope. Within a release:
 - **P2**: planned for the release; moves to the next one if it isn't ready.
 - **P3**: if there is time.
 
+Add or update items with `/al-todo` (`.claude/skills/al-todo/SKILL.md`), which writes each
+entry to a fixed template: problem, objective, done when, where, constraints, decisions,
+open questions, dependencies. `/publish` removes shipped items and carries open ones
+forward at each release.
+
 ## 1.6 — paper runs and production reliability
 
 Goal: the ALomancy_paper runs produce correct results and figures, and long HPC runs
@@ -53,6 +58,114 @@ don't need babysitting.
 - **viper_omat/ezga_committee loop 0 (ALomancy_paper).** It took its EZGA candidates
   from 406 of its 484 offspring (stale WAL, #99). Decide whether to redo the loop for
   the paper.
+- **Documentation rework for accessibility and navigation.** Restructure and restyle the
+  user docs following an ALomancy-adapted version of `DOC_STYLE_GUIDE.md`, and make the
+  README a short front door to Read the Docs. (Added 2026-12-16.)
+  - **Problem / use case:**
+    - From the README, the only quick way to the documentation is the "docs passing"
+      badge. The README is 341 lines and reads like the docs itself. Its
+      "Documentation" link list sits near the bottom (README `## Documentation`).
+    - On the docs site, the landing page (`docs/index.md`) has no install command and
+      no example.
+    - `docs/examples.md` is one 1013-line page mixing HPC setup, the configuration
+      reference and how-tos for VASP, ORCA, FHI-aims, fine-tuning, filtering and
+      validation.
+    - `docs/dataset_curation.md` isn't in the table of contents.
+    - `docs/usage.rst` is a stub.
+  - **Objective:** a new user reaches the documentation from the README in one obvious
+    click, and finds any task or configuration key on the docs site within two clicks
+    of the sidebar. Every page has one purpose and reads the same way.
+  - **Done when:**
+    - **Style guide.** `DOC_STYLE_GUIDE.md` (an untracked generic template in the repo
+      root, 2026-12-16) is adapted to ALomancy and published as a "Writing
+      documentation" page, `docs/contributing/writing_docs.md` (new) or under
+      `docs/contributing.md`. Then the root file is removed. Adaptations:
+      - MyST Markdown, not reST;
+      - the existing prose docstrings are kept, not converted to NumPy style (no
+        docstring rewrite in this item);
+      - ALomancy's terms: "config" for the YAML, "HPC profile", "loop", "evaluator",
+        "trainer", "generator", the `REF_*` labels;
+      - its examples are ALomancy configs and commands;
+      - the checks are only those listed below.
+      - `CLAUDE.md` points to the published page for writing user docs.
+    - **Diátaxis folders.** Pages move into `docs/tutorials/`, `docs/how-to/`,
+      `docs/reference/` and `docs/explanation/` (all new).
+      - `docs/examples.md` is split into a configuration reference (one page per config
+        section: general, initialization, training, structure_generation,
+        high_accuracy_evaluation, external_property_validation, HPC profiles) and
+        how-to pages (set up an HPC with `alomancy add-hpc`; use VASP, ORCA or
+        FHI-aims; fine-tune a foundation model; start from existing data; filter the
+        training and test sets; validate external properties; read model predictions
+        from the database).
+      - The other pages are sorted into these sections the same way:
+        - `quickstart.md`: tutorial;
+        - `installation.md` and `starting_a_run.md`: how-to;
+        - `ezga.md`: how-to;
+        - `reports.md`: reference;
+        - `writing_a_workflow.md`: how-to;
+        - `dataset_curation.md`: explanation or reference;
+        - `deprecations.md`: reference.
+      - Pages that mix types are split.
+      - Moved pages get redirects (`sphinx-reredirects` or Read the Docs redirects), so
+        old URLs and the links in CHANGELOG.md still work.
+      - `docs/usage.rst` is removed, and `docs/general_reports/` is either placed in
+        the structure or removed, whichever its content warrants.
+      - `docs/architecture/` stays as contributor notes, unpublished and in its
+        current style.
+    - **Landing page.** `docs/index.md` shows, above the fold: one sentence on what
+      ALomancy does, the install command, and a minimal run (`alomancy add-hpc`, a
+      config, `alomancy run config.yaml`). The root toctree uses `:maxdepth: 2`, with
+      one caption per Diátaxis section, and the changelog is linked from the sidebar.
+    - **Writing style.** Every user page is restyled to the adapted guide:
+      - the reader is addressed as "you", in the present tense and active voice;
+      - headings are in sentence case, task headings start with a verb, and page
+        titles are unique;
+      - code blocks declare their language, with `console` and `$` for shell;
+      - link text is descriptive, and internal cross-references are used instead of
+        URLs;
+      - each page has at most two admonitions;
+      - images have alt text.
+    - **README.** It becomes a front door of about 60–80 lines:
+      - the logo and a one-sentence pitch;
+      - a prominent "Read the documentation" link straight under it, not only the
+        badge;
+      - `pip install 'alomancy[mace]'`, `alomancy add-hpc` and a five-line start;
+      - links to the main docs sections, then citation and license.
+      - Feature lists, the "swap any stage" walkthrough and the command list move to
+        the docs (most are there already).
+    - **Theme.** The furo theme and `sphinx-copybutton` (prompts stripped), pinned in
+      `docs/requirements.txt`; `docs/conf.py` updated.
+    - **Checks:**
+      - the docs build runs with `-W --keep-going` and `nitpicky = True`, and gates CI
+        (drop `continue-on-error` from the docs job in `.github/workflows/ci.yml`, and
+        set `fail_on_warning: true` in `.readthedocs.yaml`);
+      - code examples are tested where possible. Config blocks are already tested by
+        `tests/test_example_configs.py`; extend it to the new page paths and add the
+        Python and shell snippets that can run offline.
+  - **Where:** `docs/` (all user pages, `docs/index.md`, `docs/conf.py`,
+    `docs/requirements.txt`), `README.md`, `.readthedocs.yaml`,
+    `.github/workflows/ci.yml`, `tests/test_example_configs.py`, and the user-docs
+    list in `CLAUDE.md`.
+  - **Constraints:**
+    - `tests/test_example_configs.py` takes the README's full config as the base for
+      every docs config block, and expects at least six README snippets (`_README_FULL`,
+      `_README_SNIPPETS`). Its doc pages are listed in `_DOC_PAGES`. With a short
+      README, the base config moves to a docs page or an `examples/configs/` file, and
+      the test follows the new paths. No config block may lose its test.
+    - CHANGELOG entries and docstrings link to the current page names; the redirects
+      cover them.
+    - The `CLAUDE.md` rule still applies: when a change alters what a docs page says,
+      update it in the same change. That rule now names the new paths.
+  - **Decided (2026-12-16):**
+    - Release 1.6 at P1, at the user's request: high priority, in the current release.
+    - Scope is the user docs and the README. Docstrings and `docs/architecture/` keep
+      their current style.
+    - Full Diátaxis folders, with `docs/examples.md` split.
+    - The furo theme with copy buttons.
+    - The adapted guide is published under contributing, and the root file removed.
+    - Checks: a nitpicky `-W` build that gates CI, and tested code examples. No Vale,
+      markdownlint or scheduled link check for now.
+    - The README is the pitch, the docs link, install and a five-line start.
 
 ### P2
 
@@ -171,10 +284,11 @@ Goal: a cleaner plugin architecture, and checks that catch problems before a rel
 
 - **Central pseudopotential repository** (design below).
 - **VASP convergence check.** Detect a hit NELM limit from OSZICAR or OUTCAR.
-- **CI gates.** mypy and the docs build both run with `continue-on-error` today, and the
-  test suite ignores every `UserWarning` and `DeprecationWarning` (`pyproject.toml`
-  `filterwarnings`). Clear the mypy backlog, make both gate CI, and stop filtering
-  warnings, so upcoming torch and e3nn deprecations show.
+- **CI gates.** mypy runs with `continue-on-error` today, and the test suite ignores
+  every `UserWarning` and `DeprecationWarning` (`pyproject.toml` `filterwarnings`).
+  Clear the mypy backlog, make it gate CI, and stop filtering warnings, so upcoming
+  torch and e3nn deprecations show. (The docs build gate is part of the 1.6
+  documentation rework.)
 
 ### P3
 
@@ -220,6 +334,210 @@ Goal: a cleaner plugin architecture, and checks that catch problems before a rel
 
 - **Surface construction.** Different terminations, target symmetry vs preserved
   stoichiometry, cuts.
+- **Initialization structures from any OPTIMADE database, with Materials Project moved
+  onto OPTIMADE.** Fetch structures from any OPTIMADE provider, including MP, under a new
+  `initialization.optimade_kwargs` block, which replaces `mp_kwargs`. (Added 2026-12-16.)
+  - **Problem / use case:**
+    - Materials Project alone gives too few structures for some systems. For a single
+      metal it returns little more than the ground state (`docs/architecture/initialization.md`,
+      the crystal-structures block exists to make up for this).
+    - Other OPTIMADE providers hold many more phases, e.g. Alexandria's hypothetical
+      ones, as well as non-crystalline structures.
+    - Structures that are unstable or "objectively bad" are still useful training data.
+      So, unlike the current MP fetch (`mp_kwargs.mp_max_energy_above_hull`, default
+      0.1 eV), there is no stability cut by default.
+    - The MP code (`initialize/mp_interface.py`, `retrieve_mp_material_docs`) needs the
+      `mp_api` client and `MP_API_KEY`, and has already broken once on drift between
+      the client and the live API (the `fields=` fix, `docs/architecture/initialization.md`,
+      "Materials Project").
+  - **Objective:** a user lists OPTIMADE providers (by provider name, or by base URL
+    for any other endpoint), and initialization fetches structures for the run's
+    elements from each one. The fetch is bounded by the limits below. Each structure
+    carries its provider's metadata, joined into ALomancy's own keys. MP is one provider
+    among the others, reached through its OPTIMADE endpoint.
+  - **Done when:**
+    - `initialization.optimade_kwargs.providers` maps a provider name to its settings
+      (`base_url` for a provider OPTIMADE's provider list doesn't know). Per provider,
+      or as defaults for all:
+      - the maximum atoms per cell, applied in the OPTIMADE filter (`nsites<=N`);
+      - the maximum structures per provider and chemical system, sampled with
+        `general.seed` when there are more;
+      - an optional exact list of chemical systems, instead of every subset of
+        `general.elements`;
+      - an optional stability filter (energy above hull or formation energy), off by
+        default. It raises at construction if set for a provider whose joined metadata
+        has no such field;
+      - an optional "most unique subset": keep the N most distinct structures, using
+        deduplicate-lib as redundancy removal does (`utils/remove_redundancy.py`).
+    - **config_type per database:** `init_<provider>`, e.g. `init_alexandria`. MP keeps
+      `init_MP`, so existing databases and configs stay valid.
+      - `info["source_database"]` and `info["source_id"]` record where each structure
+        came from. MP structures keep `info["mp_id"]`, which
+        `external_property_validation/structures.py` (`attach_mp_references`) uses.
+      - Every place that treats `init_MP` specially also learns the new types: the
+        bulk config_types in `utils/dataset_curation.py` (`structure_domain`), and
+        `compute_initialization_needs` (`initialize/initialization_structure_list.py`),
+        which checks whether the database already holds `init_MP` (now: each
+        provider's type).
+    - **Metadata join:** all metadata a provider serves is pulled. Each supported
+      provider has a mapping from its own fields (OPTIMADE's `_<provider>_*` fields)
+      to ALomancy's keys: energy above hull, formation energy, level of theory, and any
+      QoI references (e.g. elastic constants into `qoi_elastic_constants`,
+      `docs/architecture/external_property_validation.md`). Effort goes into this
+      mapping whenever a provider is added. An unknown provider (base URL only) gets the
+      standard OPTIMADE fields only.
+    - **Missing references raise at construction.** If external property validation
+      asks for a reference that a structure's provider doesn't serve, construction
+      raises. The error names the provider, the property and the two fixes:
+      `recalculate: true` (compute the reference with the run's own DFT) or removing
+      the target. Nothing falls back silently.
+    - **MP on OPTIMADE:** MP's structures come through its OPTIMADE endpoint.
+      - MP's elastic tensors aren't part of the OPTIMADE standard. If MP's OPTIMADE
+        endpoint doesn't serve them as provider fields, `fetch_mp_elastic_records`
+        (`external_property_validation/references.py`) keeps using `mp_api`, made an
+        optional dependency that only MP elastic references need.
+      - Check what MP's endpoint serves before deciding.
+    - **Deprecation:** `mp_kwargs` is deprecated: it warns and is read as
+      `optimade_kwargs.providers.mp`, with an entry in `docs/deprecations.md` that says
+      "removed with 2.0". The 2.0 shim removal below includes it.
+    - **Tests:**
+      - the filter built per provider from the limits;
+      - the per-provider metadata join, run on recorded responses: a saved OPTIMADE
+        JSON page per supported provider, under `tests/initialize_tests/`;
+      - the per-composition cap and the seeded sampling;
+      - the unique-subset selection;
+      - the `mp_kwargs` deprecation path;
+      - the construction-time error for a missing reference;
+      - one `integration` test per supported provider against the live endpoint,
+        skipped offline.
+    - Docs: `docs/architecture/initialization.md` (replacing the "Materials Project"
+      section), `docs/architecture/external_property_validation.md` (where references
+      come from), `docs/examples.md`, and a config example.
+  - **Where:** read `docs/architecture/initialization.md` and
+    `docs/architecture/external_property_validation.md` first.
+    - Fetching and conversion: `initialize/optimade_interface.py` (new) replaces
+      `initialize/mp_interface.py` (`retrieve_mp_material_docs`, `docs_to_atoms`,
+      `atoms_list_from_mp`).
+    - Wiring: `initialize/initialization_structure_list.py`
+      (`compute_initialization_needs`, `create_initialization_atoms_list`, which call
+      `atoms_list_from_mp`) and `initialize/initialiser_interface.py` (the `mp_kwargs`
+      defaults, the non-periodic defaults, and `validate_kwargs`).
+    - References: `external_property_validation/references.py` (`MP_FETCHERS`) and
+      `external_property_validation/structures.py`.
+    - Key migration: `core/active_learning_workflow.py` already maps an old
+      `mp_kwargs` key (`max_atom_number` → `max_num_of_atoms`).
+    - Existing tests to update: `tests/initialize_tests/test_mp_interface.py`.
+  - **Constraints:**
+    - New config keys go into the initialiser's schema and are checked at
+      construction (`validate_kwargs`).
+    - The fetch runs locally during initialization, not remotely, so it needs no remote
+      reinstall.
+    - Use backend-neutral key names (`source_database`, not provider jargon) outside
+      the per-provider mappings.
+    - The OPTIMADE client (likely `optimade[http-client]`, `OptimadeClient`; check
+      before adding it) is a new dependency: add it to `pyproject.toml` and re-lock.
+    - Non-periodic evaluators (ORCA) keep the block off, as `mp_kwargs` is today
+      (`_PERIODIC_ONLY_BLOCKS`).
+  - **Decided (2026-12-16):**
+    - Any OPTIMADE provider can be used, with extra support (metadata joins) per
+      provider.
+    - One config_type per database.
+    - No stability cut by default, because bad and non-crystalline structures are
+      useful training data.
+    - Missing validation references raise rather than being computed automatically.
+    - The block is named `optimade_kwargs`, not `database_kwargs`, which could be
+      confused with the dataset ALomancy builds.
+    - `mp_kwargs` is removed with 2.0.
+  - **Open questions:**
+    - Which providers get a metadata join in the first version (MP plus at least
+      Alexandria is the natural minimum).
+    - Whether MP's OPTIMADE endpoint exposes energy above hull and elastic data.
+    - Whether `mp_api` can then be dropped entirely.
+  - **Depends on:** the 1.8 module refactor, so that the source is written as an
+    initialiser on the shared base class.
+- **`results/reference.bib`: citations for the methods, software and data a run uses.**
+  Written once at the start of the run, when the dataset's sources are settled. (Added
+  2026-12-16.)
+  - **Problem / use case:** a paper written from an ALomancy run has to cite the DFT
+    code and settings, the MLIP architecture and any foundation model, the software
+    used, and every external source of training data and reference values. Today
+    nothing collects these. The only citation in the code is a docstring in
+    `mlip/mace/trainer.py` (the fine-tuning defaults' source paper).
+  - **Objective:** every run writes `results/reference.bib`, a BibTeX file with each
+    entry the run's methods, software and data call for. Each entry has a comment
+    saying what it is cited for, e.g. "% DFT labels: Quantum ESPRESSO" or "% training
+    data: 412 init_alexandria structures".
+  - **Done when:**
+    - **What it covers:**
+      - **Methods**, from the `LevelOfTheory` records the labels actually use
+        (`high_accuracy_evaluation/level_of_theory.py`): the DFT code (QE, VASP,
+        FHI-aims, ORCA), the functional, dispersion (D3, D4, ...), the pseudopotential
+        library (SSSP, PSlibrary, PAW) and the relativity treatment.
+      - **Trainers and engines:** the MLIP architecture (MACE, SevenNet), the
+        foundation model a fit starts from (e.g. MACE-MP-0, OMat) together with its
+        training dataset, the fine-tuning recipe (the paper cited in
+        `mlip/mace/trainer.py`), the MD and relaxation engines (ASE, torch-sim,
+        LAMMPS), EZGA, deduplicate-lib, sage_lib, ExPyRe, and ALomancy itself.
+      - **Training data:**
+        - structures from external databases: MP and the OPTIMADE providers, using
+          OPTIMADE's `references` entries where the provider serves them;
+        - datasets imported through `general.start_from`;
+        - a foundation model's training set.
+      - **External validation references:** where the reference values came from (MP
+        elasticity, user-supplied `qoi_*` records with a citation).
+    - **When it's written:** once, at the start of the run, in `prepare_run`
+      (`core/active_learning_workflow.py`). That's after initialization, the
+      `start_from` import and `attach_mp_references`, when it's settled which sources
+      enter the dataset. After that the file doesn't change.
+    - **Citations for imported data:** a `start_from` entry takes an optional
+      `citation` key (a BibTeX string or a DOI). Without one, the run warns once, as a
+      coded event the report counts, and the bib gets a comment naming the uncited
+      dataset.
+    - **Where citations are declared:** each module declares its own, next to what it
+      cites: a `CITATIONS` attribute on the trainer class (like `REQUIRES` in
+      `mlip/base.py`), an entry point on the evaluator, generator and initialiser
+      registry entries (`registry.py`), and a table for functionals, dispersion and
+      pseudopotential libraries keyed by `LevelOfTheory` values. A shared module
+      `utils/citations.py` (new) holds the BibTeX entries and writes the file. No
+      DOI is fetched over the network at run time.
+    - **Tests:**
+      - a QE+MACE run's file contains QE, PBE, SSSP, MACE and ALomancy, and no VASP
+        entry;
+      - a fine-tune adds the foundation model and its dataset;
+      - an uncited `start_from` xyz gives the warning and the comment;
+      - an OPTIMADE structure's reference is included;
+      - a test that every registered trainer, evaluator and generator declares at
+        least one citation;
+      - the file parses as BibTeX, with unique keys.
+    - Docs: `docs/reports.md` (where the file is and what it contains),
+      `docs/starting_a_run.md` (the `citation` key), and the architecture doc of
+      each subsystem that declares citations.
+  - **Where:** read `docs/architecture/core_workflow.md` (`prepare_run`),
+    `docs/architecture/high_accuracy_evaluation.md` (level of theory) and
+    `docs/architecture/mlip.md` first.
+    - Change `core/active_learning_workflow.py` (`prepare_run`), `mlip/base.py`
+      (`ALomancyTrainer`), `registry.py` and `high_accuracy_evaluation/level_of_theory.py`.
+    - New: `utils/citations.py` (new).
+  - **Constraints:**
+    - The `citation` key goes in the `start_from` schema and is checked at
+      construction.
+    - Use backend-neutral names in shared code.
+    - The file is written locally (no remote code, no reinstall).
+    - BibTeX entries are copied from each project's own "how to cite" page, not
+      written from memory.
+  - **Decided (2026-12-16):**
+    - All four kinds of source are covered.
+    - The file is written once, at the start of the run, after the dataset's sources
+      are processed, and never changed afterwards.
+    - Uncited imported data gets an optional `citation` key and a warning, not an
+      error.
+  - **Open questions:**
+    - What a restart that adds a new source should do, since the file is otherwise
+      fixed (e.g. a new `start_from` file, or a changed `external_property_validation`
+      block). Rewriting it with a logged event is the likely answer; the user decides.
+  - **Depends on:** the OPTIMADE item above, for database references (methods,
+    trainers and `start_from` citations don't depend on it). The 1.8 module refactor,
+    for the citation hook on the shared module base class.
 
 ### P3
 
@@ -228,8 +546,8 @@ Goal: a cleaner plugin architecture, and checks that catch problems before a rel
 ## 2.0 — breaking changes and long-term
 
 - **P1. Remove legacy shims.** The legacy ExPyRe config path, `max_concurrent_jobs`, old
-  QE/VASP kwargs names, `is_high_force`, and function-style generator/evaluator
-  registration.
+  QE/VASP kwargs names, `is_high_force`, function-style generator/evaluator
+  registration, and `initialization.mp_kwargs` (replaced by `optimade_kwargs` in 1.9).
 - **P2. More external validation properties.** PDF and XRD, added to the external
   property validation framework (EOS and elastic constants shipped in 1.5).
 - **P3. torch-sim for MLIP training.** Running models through torch-sim shipped in 1.5.

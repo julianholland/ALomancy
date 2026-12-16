@@ -90,10 +90,21 @@ Do not simply ask the user whether updates are needed. Make the judgement yourse
    - **Not documented, or out of date** → draft the text you propose adding or replacing, and say where it would go.
 4. Ask the user for feedback on the drafts, then apply only the approved edits (revised as the user asks). If everything is already documented, say so, show the evidence, and move on without editing.
 
+### Step 3c — Update TODO.md and ROADMAP.md
+
+Both files list only open work, by release (`## 1.6 — ...`), with priorities P1 (the release waits for it), P2 (planned; moves to the next release if not ready) and P3 (if there is time). Entries follow the template in `.claude/skills/al-todo/SKILL.md`. Work out the release type from the new tag: a **minor or major** release (`v1.6.0`, `v2.0.0`) closes the milestone of that number; a **patch** (`v1.6.1`) closes no milestone.
+
+1. **Remove what this release shipped.** For each open item in both files, check it against the CHANGELOG entries for this release and the diff since the previous tag. An item that is done is removed from `TODO.md` and `ROADMAP.md` (CHANGELOG.md is the record of what shipped). An item that is partly done is rewritten to cover only what is left, saying what exists now. Show the user the list (item → the changelog entry or commit that did it) before removing anything.
+2. **Open P1 items block a milestone release.** If this is a minor or major release and its milestone still has an open P1 item, stop and ask the user, per item: finish it before releasing, or demote it (to P2, or to a later release). Don't tag until every P1 of the milestone is resolved. A patch release skips this check.
+3. **Carry the rest forward.** For a minor or major release, move every remaining P2 and P3 item of the released milestone to the next milestone, under the same priority, in both files (create the next milestone, `## <next minor> — ...`, if there is none, and ask the user for its goal line). Ask the user whether any moved item should change priority.
+4. **Look for items made redundant.** For every other open item, check whether the code in this release already does it or makes it unnecessary (as with the live panels replacing "catch ExPyRe output"). List the candidates with the evidence (file:line) and ask the user before dropping or narrowing any.
+5. **Update the header.** Set "Current release" in both files to the new version (and the date in ROADMAP.md).
+6. Run `/home/jholl/.venvs/al_install/bin/pytest -q tests/test_architecture_docs.py`, which also checks the code references in `ROADMAP.md` and `TODO.md`, and fix any stale reference.
+
 **Commit all documentation changes:**
 Once all edits are done, stage and commit only the files that were actually modified:
 ```bash
-git add CHANGELOG.md CLAUDE.md docs/
+git add CHANGELOG.md CLAUDE.md docs/ TODO.md ROADMAP.md
 git commit -m "docs: update changelog and docs for <new_tag>"
 ```
 If nothing changed, skip the commit.
