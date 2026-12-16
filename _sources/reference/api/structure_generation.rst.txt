@@ -17,13 +17,6 @@ Candidate generation with MD and EZGA, seed selection and uncertainty-based sele
    :members:
    :show-inheritance:
 
-``alomancy.structure_generation.select_initial_structures``
------------------------------------------------------------
-
-.. automodule:: alomancy.structure_generation.select_initial_structures
-   :members:
-   :show-inheritance:
-
 ``alomancy.structure_generation.find_high_sd_structures``
 ---------------------------------------------------------
 

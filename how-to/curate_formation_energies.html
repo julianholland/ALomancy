@@ -357,7 +357,9 @@ prediction errors or establish dynamical stability.</p>
 <span class="gp">$ </span>python<span class="w"> </span>-m<span class="w"> </span>alomancy.utils.prepare_dataset<span class="w"> </span>recovery_v1/recovered.xyz<span class="w"> </span>init.yaml<span class="w"> </span>prepared_v1
 </pre></div>
 </div>
-<p>Recovery is intended for the historical <code class="docutils literal notranslate"><span class="pre">high_sd</span></code> label-inheritance defect. It
+<p><code class="docutils literal notranslate"><span class="pre">--config-types</span></code> names the structures to re-label (default: the picks of every AL
+workflow, <code class="docutils literal notranslate"><span class="pre">high_sd</span> <span class="pre">random_selection</span> <span class="pre">novelty_selection</span></code>); the rest keep their labels.
+Recovery is intended for the historical label-inheritance defect of AL picks. It
 matches ordered geometries to raw DFT outputs, checks completed/converged
 OUTCARs, and recovers energy and forces together. Missing or conflicting matches
 go to quarantine. Other labels are retained with an explicit audit limitation.

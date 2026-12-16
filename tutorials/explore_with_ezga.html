@@ -381,7 +381,7 @@ ALomancy, locally and by <code class="docutils literal notranslate"><span class=
 <span class="w">  </span><span class="nt">max_time</span><span class="p">:</span><span class="w"> </span><span class="s">"12H"</span><span class="w">                    </span><span class="c1"># walltime of the one EZGA job</span>
 <span class="w">  </span><span class="nt">hpc</span><span class="p">:</span><span class="w"> </span><span class="s">"my_gpu_hpc"</span><span class="w">                  </span><span class="c1"># EZGA relaxes with the model: use a GPU</span>
 <span class="w">  </span><span class="nt">structure_selection_kwargs</span><span class="p">:</span><span class="w">        </span><span class="c1"># which training structures may seed EZGA</span>
-<span class="w">    </span><span class="nt">selectable_configs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"init_MP"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"init_amorphous"</span><span class="p p-Indicator">]</span><span class="w">  </span><span class="c1"># (+ earlier loops' picks)</span>
+<span class="w">    </span><span class="nt">selectable_configs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"init_MP"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"init_amorphous"</span><span class="p p-Indicator">]</span><span class="w">  </span><span class="c1"># (+ every earlier loop's picks)</span>
 <span class="w">  </span><span class="nt">ezga_kwargs</span><span class="p">:</span><span class="w">                       </span><span class="c1"># EZGA's own config, plus ALomancy's two keys</span>
 <span class="w">    </span><span class="nt">structure_selection_kwargs</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">num_of_seeds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8</span><span class="w">                </span><span class="c1"># diverse training structures to start from</span>
@@ -420,7 +420,9 @@ Every <code class="docutils literal notranslate"><span class="pre">structure_gen
 <h2>Choose the seeds<a class="headerlink" href="#choose-the-seeds" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">structure_generation.structure_selection_kwargs</span></code> filters which training
 structures may seed any generator: <code class="docutils literal notranslate"><span class="pre">selectable_configs</span></code>, <code class="docutils literal notranslate"><span class="pre">chem_formula_list</span></code> and
-<code class="docutils literal notranslate"><span class="pre">atom_number_range</span></code>. Structures picked in earlier loops are always eligible.
+<code class="docutils literal notranslate"><span class="pre">atom_number_range</span></code>. Structures picked in earlier loops, by any workflow, are always
+eligible (see
+<a class="reference internal" href="../reference/configuration/structure_generation.html#structure-selection-kwargs"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">structure_selection_kwargs</span></code></span></a>).
 Without <code class="docutils literal notranslate"><span class="pre">selectable_configs</span></code>, isolated atoms, dimers and trimers from
 initialization could become seeds.</p>
 <p><code class="docutils literal notranslate"><span class="pre">ezga_kwargs.structure_selection_kwargs.num_of_seeds</span></code> (default 8) caps how many of

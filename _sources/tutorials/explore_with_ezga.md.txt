@@ -78,7 +78,7 @@ structure_generation:
   max_time: "12H"                    # walltime of the one EZGA job
   hpc: "my_gpu_hpc"                  # EZGA relaxes with the model: use a GPU
   structure_selection_kwargs:        # which training structures may seed EZGA
-    selectable_configs: ["init_MP", "init_amorphous"]  # (+ earlier loops' picks)
+    selectable_configs: ["init_MP", "init_amorphous"]  # (+ every earlier loop's picks)
   ezga_kwargs:                       # EZGA's own config, plus ALomancy's two keys
     structure_selection_kwargs:
       num_of_seeds: 8                # diverse training structures to start from
@@ -119,7 +119,9 @@ Every `structure_generation` key is listed in the
 
 `structure_generation.structure_selection_kwargs` filters which training
 structures may seed any generator: `selectable_configs`, `chem_formula_list` and
-`atom_number_range`. Structures picked in earlier loops are always eligible.
+`atom_number_range`. Structures picked in earlier loops, by any workflow, are always
+eligible (see
+[`structure_selection_kwargs`](../reference/configuration/structure_generation.md#structure_selection_kwargs)).
 Without `selectable_configs`, isolated atoms, dimers and trimers from
 initialization could become seeds.
 

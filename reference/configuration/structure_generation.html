@@ -324,6 +324,49 @@ deviation across the committee.</p>
 <a class="reference internal" href="general.html#num-of-structures-per-loop"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">general.num_of_structures_per_loop</span></code></span></a> (an
 error otherwise), and should be at least twice it (a warning otherwise).</p>
 </section>
+<section id="structure-selection-kwargs">
+<h2><code class="docutils literal notranslate"><span class="pre">structure_selection_kwargs</span></code><a class="headerlink" href="#structure-selection-kwargs" title="Link to this heading">¶</a></h2>
+<p>Which training structures may seed any generator (MD runs or EZGA’s starting
+population). Each setting narrows the pool; leave all three out to allow every
+training structure.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Key</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">selectable_configs</span></code></p></td>
+<td><p>none (any config_type)</p></td>
+<td><p>The config_types that may seed, such as <code class="docutils literal notranslate"><span class="pre">[&quot;init_MP&quot;,</span> <span class="pre">&quot;init_amorphous&quot;]</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">chem_formula_list</span></code></p></td>
+<td><p>none (any formula)</p></td>
+<td><p>Only these chemical formulas, such as <code class="docutils literal notranslate"><span class="pre">[&quot;C8&quot;,</span> <span class="pre">&quot;C16&quot;]</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">atom_number_range</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">0]</span></code> (any size)</p></td>
+<td><p>Only structures with this many atoms, <code class="docutils literal notranslate"><span class="pre">[min,</span> <span class="pre">max]</span></code> inclusive</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul class="simple">
+<li><p>Structures picked and labelled in earlier loops always stay eligible when
+<code class="docutils literal notranslate"><span class="pre">selectable_configs</span></code> is set, whichever workflow picked them (<code class="docutils literal notranslate"><span class="pre">high_sd</span></code>,
+<code class="docutils literal notranslate"><span class="pre">random_selection</span></code>, <code class="docutils literal notranslate"><span class="pre">novelty_selection</span></code>). The formula and size filters still apply
+to them.</p></li>
+<li><p>Without <code class="docutils literal notranslate"><span class="pre">selectable_configs</span></code>, isolated atoms, dimers and trimers from
+initialization can become seeds. A minimum below 2 atoms in <code class="docutils literal notranslate"><span class="pre">atom_number_range</span></code>
+logs a warning for the same reason.</p></li>
+<li><p>If nothing passes the filters, the loop stops with an error naming them.</p></li>
+</ul>
+<p>How many seeds are drawn from this pool is set by the generator:
+<a class="reference internal" href="#md-starting-structures"><code class="docutils literal notranslate"><span class="pre">md_kwargs.structure_selection_kwargs</span></code></a> for MD, and
+<code class="docutils literal notranslate"><span class="pre">ezga_kwargs.structure_selection_kwargs.num_of_seeds</span></code> for EZGA.</p>
+</section>
 <section id="md-kwargs">
 <h2><code class="docutils literal notranslate"><span class="pre">md_kwargs</span></code><a class="headerlink" href="#md-kwargs" title="Link to this heading">¶</a></h2>
 <p>MD parameters for <code class="docutils literal notranslate"><span class="pre">generator:</span> <span class="pre">&quot;md&quot;</span></code>:</p>
@@ -360,7 +403,7 @@ error otherwise), and should be at least twice it (a warning otherwise).</p>
 <td><p>Default <code class="docutils literal notranslate"><span class="pre">3</span></code>; see <a class="reference internal" href="#max-volume-ratio"><code class="docutils literal notranslate"><span class="pre">max_volume_ratio</span></code></a></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">structure_selection_kwargs</span></code></p></td>
-<td><p>How the MD runs’ starting structures are chosen from the database; see <a class="reference internal" href="#structure-selection-kwargs"><code class="docutils literal notranslate"><span class="pre">structure_selection_kwargs</span></code></a></p></td>
+<td><p>How the MD runs’ starting structures are chosen from the database; see <a class="reference internal" href="#md-starting-structures"><code class="docutils literal notranslate"><span class="pre">md_kwargs.structure_selection_kwargs</span></code></a></p></td>
 </tr>
 </tbody>
 </table>
@@ -413,8 +456,8 @@ bound, and DFT on such cells runs out of memory or fails. When the filter cuts a
 the warning <code class="docutils literal notranslate"><span class="pre">md_volume_expanded</span></code> suggests a small positive <code class="docutils literal notranslate"><span class="pre">pressure</span></code> (such as 0.1 GPa)
 to keep the cell compact, or <code class="docutils literal notranslate"><span class="pre">ensemble:</span> <span class="pre">&quot;nvt&quot;</span></code>.</p>
 </section>
-<section id="structure-selection-kwargs">
-<h3><code class="docutils literal notranslate"><span class="pre">structure_selection_kwargs</span></code><a class="headerlink" href="#structure-selection-kwargs" title="Link to this heading">¶</a></h3>
+<section id="md-starting-structures">
+<h3>MD starting structures<a class="headerlink" href="#md-starting-structures" title="Link to this heading">¶</a></h3>
 <p>Each loop runs one MD job per starting structure. The starting structures are drawn
 at random, with a fixed seed, from the database’s eligible structures:</p>
 <div class="table-wrapper colwidths-auto docutils container">
@@ -552,11 +595,12 @@ dropped (warning <code class="docutils literal notranslate"><span class="pre">ml
 <li><a class="reference internal" href="#">Structure generation settings</a><ul>
 <li><a class="reference internal" href="#generator"><code class="docutils literal notranslate"><span class="pre">generator</span></code></a></li>
 <li><a class="reference internal" href="#num-of-structures-to-generate"><code class="docutils literal notranslate"><span class="pre">num_of_structures_to_generate</span></code></a></li>
+<li><a class="reference internal" href="#structure-selection-kwargs"><code class="docutils literal notranslate"><span class="pre">structure_selection_kwargs</span></code></a></li>
 <li><a class="reference internal" href="#md-kwargs"><code class="docutils literal notranslate"><span class="pre">md_kwargs</span></code></a><ul>
 <li><a class="reference internal" href="#ensemble"><code class="docutils literal notranslate"><span class="pre">ensemble</span></code></a></li>
 <li><a class="reference internal" href="#snapshot-oversample"><code class="docutils literal notranslate"><span class="pre">snapshot_oversample</span></code></a></li>
 <li><a class="reference internal" href="#max-volume-ratio"><code class="docutils literal notranslate"><span class="pre">max_volume_ratio</span></code></a></li>
-<li><a class="reference internal" href="#structure-selection-kwargs"><code class="docutils literal notranslate"><span class="pre">structure_selection_kwargs</span></code></a></li>
+<li><a class="reference internal" href="#md-starting-structures">MD starting structures</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#mlip-relaxation"><code class="docutils literal notranslate"><span class="pre">mlip_relaxation</span></code></a></li>

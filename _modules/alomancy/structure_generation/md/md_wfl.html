@@ -482,7 +482,7 @@
     <span class="n">md_structure</span> <span class="o">=</span> <span class="n">initial_structure</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
     <span class="n">md_structure</span><span class="o">.</span><span class="n">calc</span> <span class="o">=</span> <span class="n">calculator</span>
 
-    <span class="c1"># md_seed is set by select_initial_structures when a structure is reused</span>
+    <span class="c1"># md_seed is set by select_diverse_seeds when a structure is reused</span>
     <span class="c1"># across more than one concurrent job (not enough selectable structures</span>
     <span class="c1"># to give every job a unique starting point). Seeding Langevin's rng</span>
     <span class="c1"># per-job makes duplicate starting structures diverge into different</span>
