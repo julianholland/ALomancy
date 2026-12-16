@@ -1,0 +1,1562 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html">
+        <link rel="prefetch" href="../../../_static/alomancy_logo.png" as="image">
+
+    <!-- Generated with Sphinx 8.1.3 and Furo 2025.12.19 -->
+        <title>alomancy.remote_submission.executor - ALomancy 0.0.post1</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../../index.html"><div class="brand">ALomancy 0.0.post1</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../../../_static/alomancy_logo.png" alt="Logo"/>
+  </div>
+  
+  
+</a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../tutorials/first_run.html">Run your first active-learning loop</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/install.html">Install ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/set_up_an_hpc.html">Set up an HPC system</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/swap_modules.html">Swap any stage of the workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/start_from_existing_data.html">Start a run from existing data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/monitor_and_stop_a_run.html">Monitor and stop a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/fix_common_errors.html">Fix common start-up errors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/label_with_vasp.html">Label structures with VASP</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/label_with_fhi_aims.html">Label structures with FHI-aims</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/label_with_orca.html">Label structures with ORCA</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/filter_training_data.html">Filter the training and test sets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/write_a_workflow.html">Write a workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/add_an_mlip_trainer.html">Add an MLIP trainer</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../reference/configuration/index.html">Configuration reference</a><input aria-label="Toggle navigation of Configuration reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/configuration/general.html">General settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/configuration/initialization.html">Initialization settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/configuration/training.html">Training settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/configuration/structure_generation.html">Structure generation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/configuration/high_accuracy_evaluation.html">High-accuracy evaluation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/configuration/external_property_validation.html">External property validation settings</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/cli.html">Command-line reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/modules.html">Modules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/reports.html">Loop reports</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/glossary.html">Glossary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/deprecations.html">Deprecations and planned breaking changes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/changelog.html">Changelog</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../reference/api/index.html">API reference</a><input aria-label="Toggle navigation of API reference" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/api/core.html">Core workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/api/mlip.html">MLIP trainers and engines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/api/structure_generation.html">Structure generation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/api/high_accuracy_evaluation.html">High-accuracy evaluation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/api/database.html">Database</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/api/configs.html">Configuration loading</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/api/remote_submission.html">Remote submission</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/api/external_property_validation.html">External property validation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/api/utils.html">Utilities</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../explanation/how_alomancy_works.html">How ALomancy works</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../explanation/train_test_split.html">Starting data and the train/test split</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Contributing</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../contributing/index.html">Contribute to ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../contributing/writing_docs.html">Write documentation</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for alomancy.remote_submission.executor</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">fcntl</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">socket</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">concurrent.futures</span><span class="w"> </span><span class="kn">import</span> <span class="n">ThreadPoolExecutor</span><span class="p">,</span> <span class="n">as_completed</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">contextmanager</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">cast</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">expyre.func</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExPyRe</span><span class="p">,</span> <span class="n">ExPyReJobDiedError</span><span class="p">,</span> <span class="n">ExPyReTimeoutError</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.configs.remote_info</span><span class="w"> </span><span class="kn">import</span> <span class="n">RemoteInfo</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.remote_submission</span><span class="w"> </span><span class="kn">import</span> <span class="n">progress</span><span class="p">,</span> <span class="n">reconnect</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.remote_submission.canonical</span><span class="w"> </span><span class="kn">import</span> <span class="n">canonical_args</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">logging_config</span><span class="p">,</span> <span class="n">ssh_master</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.rsh</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_ssh_auth_failure</span>
+
+<span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+
+<span class="n">_expyre_db_lock</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Lock</span><span class="p">()</span>
+<span class="n">_expyre_db_patched</span> <span class="o">=</span> <span class="kc">False</span>
+
+<span class="c1"># Matches expyre's own JobsDB.status_group["ongoing"] (jobsdb.py) -- a job in</span>
+<span class="c1"># one of these statuses has neither reached a terminal status nor produced</span>
+<span class="c1"># usable results yet, but it also hasn't been declared dead. Used by</span>
+<span class="c1"># cleanup_jobs (to avoid mark_processed()-ing a job that might still be</span>
+<span class="c1"># genuinely running remotely) and folded into _RESUMABLE_JOB_STATUSES below.</span>
+<span class="n">_ONGOING_JOB_STATUSES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"created"</span><span class="p">,</span> <span class="s2">"submitted"</span><span class="p">,</span> <span class="s2">"started"</span><span class="p">})</span>
+
+<span class="c1"># Statuses for which a get_results() exception is safe to resume rather than</span>
+<span class="c1"># treat as terminal. Deliberately wider than _ONGOING_JOB_STATUSES: reading</span>
+<span class="c1"># expyre/func.py shows self.status is set to 'succeeded' (in memory and in</span>
+<span class="c1"># the DB) *before* it attempts to copy output files back to cwd</span>
+<span class="c1"># (ExPyRe._copy, inside the `if self.status == 'succeeded':` block) -- so a</span>
+<span class="c1"># local failure during that copy-out (e.g. "No space left on device", the</span>
+<span class="c1"># same class of transient issue this module already resumes) raises with</span>
+<span class="c1"># status already 'succeeded'. That's the remote computation having</span>
+<span class="c1"># genuinely finished, with only the local copy left to retry -- re-entering</span>
+<span class="c1"># get_results() is safe and effective here too: remote status is already</span>
+<span class="c1"># 'done', so the loop skips straight back to re-attempting the copy. Only</span>
+<span class="c1"># 'failed'/'died' (expyre's other two terminal statuses, both also set</span>
+<span class="c1"># before raising) are excluded -- those are the only two cases where</span>
+<span class="c1"># retrying is actually pointless.</span>
+<span class="n">_RESUMABLE_JOB_STATUSES</span> <span class="o">=</span> <span class="n">_ONGOING_JOB_STATUSES</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"succeeded"</span><span class="p">}</span>
+
+<span class="c1"># Kept open for the lifetime of this process once acquired -- see</span>
+<span class="c1"># acquire_local_expyre_lock. A plain reference (rather than closing it) is</span>
+<span class="c1"># what keeps the OS-level flock held.</span>
+<span class="n">_expyre_root_lock_handle</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">_expyre_root_lock_guard</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Lock</span><span class="p">()</span>
+
+
+<div class="viewcode-block" id="acquire_local_expyre_lock">
+<a class="viewcode-back" href="../../../reference/api/remote_submission.html#alomancy.remote_submission.executor.acquire_local_expyre_lock">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">acquire_local_expyre_lock</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Exclusively lock this process's resolved ExPyRe local_stage_dir,</span>
+<span class="sd">    raising immediately if another alomancy process already holds it.</span>
+
+<span class="sd">    _ensure_expyre_db_thread_safe/_get_ssh_call_lock above only serialize</span>
+<span class="sd">    *threads within this one process* -- a plain threading.Lock gives zero</span>
+<span class="sd">    protection between two separate alomancy processes (e.g. concurrent AL</span>
+<span class="sd">    runs on different machines) that resolve to the same local_stage_dir,</span>
+<span class="sd">    which happens whenever they share a jobs.db over a shared home</span>
+<span class="sd">    directory (see alomancy/__init__.py's _ensure_local_expyre_root, which</span>
+<span class="sd">    gives each run its own local_stage_dir by default and makes this a</span>
+<span class="sd">    last-resort guard rather than the primary defense). A second process</span>
+<span class="sd">    mutating that same sqlite file/job-stage-dir tree outside this</span>
+<span class="sd">    process's control can make a job's row vanish out from under this</span>
+<span class="sd">    process's poll loop, surfacing as a bare IndexError deep in expyre</span>
+<span class="sd">    (func.py's "list(config.db.jobs(id=...))[0]" pattern) with no</span>
+<span class="sd">    indication of why -- exactly the failure mode this guard exists to</span>
+<span class="sd">    turn into an immediate, actionable error instead.</span>
+
+<span class="sd">    fcntl.flock (not a hand-rolled PID file) is used because the OS</span>
+<span class="sd">    releases it automatically the moment this process's file descriptor</span>
+<span class="sd">    closes -- including on a crash or kill -9 -- so a dead process can</span>
+<span class="sd">    never leave a stale lock blocking a legitimate restart. POSIX-only,</span>
+<span class="sd">    which matches this codebase's Linux/HPC-only environment.</span>
+
+<span class="sd">    Call once, early (pre_run_checks, before any remote submission); the</span>
+<span class="sd">    lock is held for the rest of this process's lifetime by keeping the</span>
+<span class="sd">    open file handle referenced in _expyre_root_lock_handle. A no-op if</span>
+<span class="sd">    this process already holds it, or if expyre has no local_stage_dir</span>
+<span class="sd">    resolved yet (e.g. no HPC configured) -- nothing to guard in that case.</span>
+
+<span class="sd">    The check-and-set of _expyre_root_lock_handle is itself guarded by</span>
+<span class="sd">    _expyre_root_lock_guard (double-checked locking, matching</span>
+<span class="sd">    _get_ssh_call_lock's pattern above): fcntl.flock is scoped per *open</span>
+<span class="sd">    file description*, not per-process, so if this function ever ran from</span>
+<span class="sd">    two threads in the same process at once, both could see the handle as</span>
+<span class="sd">    unset and each open() a fresh file description to the same lock_path --</span>
+<span class="sd">    the second would then fail to flock() against the first and raise</span>
+<span class="sd">    "another alomancy process already holds the lock" against its own</span>
+<span class="sd">    process. In current usage pre_run_checks() only ever calls this once</span>
+<span class="sd">    from the main thread before any worker threads start, so this can't</span>
+<span class="sd">    actually happen today, but the guard costs nothing and keeps this</span>
+<span class="sd">    function safe under any future call pattern.</span>
+<span class="sd">    """</span>
+    <span class="k">global</span> <span class="n">_expyre_root_lock_handle</span>
+    <span class="k">if</span> <span class="n">_expyre_root_lock_handle</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span>
+
+    <span class="k">with</span> <span class="n">_expyre_root_lock_guard</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">_expyre_root_lock_handle</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
+
+        <span class="kn">from</span><span class="w"> </span><span class="nn">expyre</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span> <span class="k">as</span> <span class="n">expyre_config</span>
+
+        <span class="n">local_stage_dir</span> <span class="o">=</span> <span class="n">expyre_config</span><span class="o">.</span><span class="n">local_stage_dir</span>
+        <span class="k">if</span> <span class="n">local_stage_dir</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
+
+        <span class="n">lock_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">local_stage_dir</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"alomancy.lock"</span>
+        <span class="n">lock_path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">fh</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="n">lock_path</span><span class="p">,</span> <span class="s2">"a+"</span><span class="p">)</span>  <span class="c1"># noqa: SIM115 -- must outlive this function to hold the lock</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">fcntl</span><span class="o">.</span><span class="n">flock</span><span class="p">(</span><span class="n">fh</span><span class="p">,</span> <span class="n">fcntl</span><span class="o">.</span><span class="n">LOCK_EX</span> <span class="o">|</span> <span class="n">fcntl</span><span class="o">.</span><span class="n">LOCK_NB</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+            <span class="n">fh</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+            <span class="n">holder</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">fh</span><span class="o">.</span><span class="n">read</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="ow">or</span> <span class="s2">"&lt;unknown, lock held before this field existed&gt;"</span>
+            <span class="p">)</span>
+            <span class="n">fh</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Another alomancy process already holds the lock on "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">local_stage_dir</span><span class="si">}</span><span class="s2"> (recorded holder: </span><span class="si">{</span><span class="n">holder</span><span class="si">}</span><span class="s2">). Running two "</span>
+                <span class="s2">"alomancy processes against the same ExPyRe local_stage_dir/"</span>
+                <span class="s2">"jobs.db at once can corrupt job-tracking state. If that "</span>
+                <span class="sa">f</span><span class="s2">"process has genuinely exited without cleaning up, delete "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">lock_path</span><span class="si">}</span><span class="s2"> and retry."</span>
+            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+
+        <span class="n">fh</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">fh</span><span class="o">.</span><span class="n">truncate</span><span class="p">()</span>
+        <span class="n">fh</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"pid=</span><span class="si">{</span><span class="n">os</span><span class="o">.</span><span class="n">getpid</span><span class="p">()</span><span class="si">}</span><span class="s2"> host=</span><span class="si">{</span><span class="n">socket</span><span class="o">.</span><span class="n">gethostname</span><span class="p">()</span><span class="si">}</span><span class="s2"> "</span>
+            <span class="sa">f</span><span class="s2">"started=</span><span class="si">{</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span>
+        <span class="p">)</span>
+        <span class="n">fh</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+        <span class="n">_expyre_root_lock_handle</span> <span class="o">=</span> <span class="n">fh</span></div>
+
+
+
+<span class="c1"># One lock per HPC system_name (not one global lock): guards every</span>
+<span class="c1"># ssh-invoking call ExPyRe makes on a job's behalf for that host --</span>
+<span class="c1"># job.start() (mkdir/stage-input/sbatch submit) and</span>
+<span class="c1"># sync_remote_results_status() (squeue status + rsync results, called from</span>
+<span class="c1"># inside get_results()'s polling loop). Both shell out over that host's own</span>
+<span class="c1"># shared multiplexed control connection; letting max_num_of_concurrent_jobs threads</span>
+<span class="c1"># hit either one simultaneously can exceed whatever session/connection cap</span>
+<span class="c1"># the remote sshd enforces, at which point the excess sessions silently fall</span>
+<span class="c1"># back to a fresh, separately-authenticated connection that hangs forever if</span>
+<span class="c1"># that auth needs interactive input nobody is present to provide. Scoping per</span>
+<span class="c1"># system_name (rather than one lock shared process-wide) means two</span>
+<span class="c1"># RemoteJobExecutors targeting different, unrelated HPC hosts never serialize</span>
+<span class="c1"># against each other's ssh traffic -- only calls that actually share one</span>
+<span class="c1"># host's connection contend for the same lock. Each lock only wraps the brief</span>
+<span class="c1"># moment of the actual subprocess call, not get_results()'s check_interval</span>
+<span class="c1"># sleeps, so each job's own polling cadence -- and hence real completion</span>
+<span class="c1"># order -- stays independent.</span>
+<span class="n">_ssh_call_locks</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">threading</span><span class="o">.</span><span class="n">Lock</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="n">_ssh_call_locks_guard</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Lock</span><span class="p">()</span>
+<span class="n">_expyre_sync_patched</span> <span class="o">=</span> <span class="kc">False</span>
+
+<span class="c1"># Per-host counters used to coalesce redundant sync_remote_results_status()</span>
+<span class="c1"># calls -- see _ensure_expyre_sync_serialized.</span>
+<span class="n">_sync_generations</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_get_ssh_call_lock</span><span class="p">(</span><span class="n">sys_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">threading</span><span class="o">.</span><span class="n">Lock</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the shared ssh-call lock for one HPC system, creating it on</span>
+<span class="sd">    first use (double-checked under _ssh_call_locks_guard, which is only</span>
+<span class="sd">    ever held for the instant of a dict lookup/insert -- never for the ssh</span>
+<span class="sd">    call itself)."""</span>
+    <span class="n">lock</span> <span class="o">=</span> <span class="n">_ssh_call_locks</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">sys_name</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">lock</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">lock</span>
+    <span class="k">with</span> <span class="n">_ssh_call_locks_guard</span><span class="p">:</span>
+        <span class="n">lock</span> <span class="o">=</span> <span class="n">_ssh_call_locks</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">sys_name</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">lock</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">lock</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Lock</span><span class="p">()</span>
+            <span class="n">_ssh_call_locks</span><span class="p">[</span><span class="n">sys_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">lock</span>
+        <span class="k">return</span> <span class="n">lock</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_acquire_ssh_call_lock_or_raise</span><span class="p">(</span>
+    <span class="n">sys_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">description</span><span class="p">:</span> <span class="nb">str</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">threading</span><span class="o">.</span><span class="n">Lock</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Acquire the per-host ssh-call lock, raising TimeoutError rather than</span>
+<span class="sd">    blocking forever if it isn't free within `timeout` seconds (None blocks</span>
+<span class="sd">    indefinitely -- Lock.acquire's own default). Caller must release() the</span>
+<span class="sd">    returned lock, typically via try/finally.</span>
+
+<span class="sd">    A wait this long means the thread currently holding the lock isn't just</span>
+<span class="sd">    busy -- it's been longer than this job's own expected total runtime</span>
+<span class="sd">    (get_remote_info sets `timeout` from the job's max_time/max_go_time) just</span>
+<span class="sd">    to get a turn to touch ssh at all. That points at the lock holder being</span>
+<span class="sd">    genuinely stuck: most likely the shared multiplexed control connection</span>
+<span class="sd">    to this host died (network blip, remote sshd restart, ServerAliveCountMax</span>
+<span class="sd">    teardown) and the next ssh call fell back to a fresh connection needing</span>
+<span class="sd">    interactive auth (password/OTP) that nobody is present to provide -- see</span>
+<span class="sd">    executor.py's module docstring comment above _ssh_call_locks. Giving up</span>
+<span class="sd">    here can't un-stick that original hung ssh subprocess (this lock timeout</span>
+<span class="sd">    doesn't touch it), but it stops every *other* job on the host from</span>
+<span class="sd">    silently hanging alongside it: they fail loudly and promptly instead,</span>
+<span class="sd">    matching how a mid-run hang would have surfaced before ssh calls were</span>
+<span class="sd">    serialized at all -- one stuck job, not the whole host.</span>
+<span class="sd">    """</span>
+    <span class="n">lock</span> <span class="o">=</span> <span class="n">_get_ssh_call_lock</span><span class="p">(</span><span class="n">sys_name</span><span class="p">)</span>
+    <span class="n">effective_timeout</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span> <span class="k">if</span> <span class="n">timeout</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">timeout</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">lock</span><span class="o">.</span><span class="n">acquire</span><span class="p">(</span><span class="n">timeout</span><span class="o">=</span><span class="n">effective_timeout</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">TimeoutError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Timed out after </span><span class="si">{</span><span class="n">effective_timeout</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">s waiting for the "</span>
+            <span class="sa">f</span><span class="s2">"ssh-call lock for host '</span><span class="si">{</span><span class="n">sys_name</span><span class="si">}</span><span class="s2">' (</span><span class="si">{</span><span class="n">description</span><span class="si">}</span><span class="s2">). Another "</span>
+            <span class="s2">"job's ssh call on this host appears stuck -- most likely the "</span>
+            <span class="s2">"shared control connection died and a fresh connection needs "</span>
+            <span class="s2">"interactive auth (password/OTP) nobody is present to provide. "</span>
+            <span class="s2">"Treating this job as failed rather than waiting indefinitely."</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">lock</span>
+
+
+<span class="nd">@contextmanager</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_ssh_call_lock</span><span class="p">(</span>
+    <span class="n">sys_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">description</span><span class="p">:</span> <span class="nb">str</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="kc">None</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Acquire the per-host ssh-call lock for the duration of the with-block,</span>
+<span class="sd">    always releasing it on exit. Thin wrapper around</span>
+<span class="sd">    _acquire_ssh_call_lock_or_raise so every call site doesn't repeat the</span>
+<span class="sd">    same acquire/try/finally-release triplet."""</span>
+    <span class="n">lock</span> <span class="o">=</span> <span class="n">_acquire_ssh_call_lock_or_raise</span><span class="p">(</span><span class="n">sys_name</span><span class="p">,</span> <span class="n">timeout</span><span class="p">,</span> <span class="n">description</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">yield</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">lock</span><span class="o">.</span><span class="n">release</span><span class="p">()</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_ensure_expyre_sync_serialized</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Serialize ExPyRe's remote status/file sync calls behind a per-host</span>
+<span class="sd">    lock from _get_ssh_call_lock, and coalesce redundant calls.</span>
+
+<span class="sd">    sync_remote_results_status() is where get_results()'s polling loop</span>
+<span class="sd">    actually shells out: system.scheduler.status(...) (ssh squeue-equivalent)</span>
+<span class="sd">    and system.get_remotes(...) (ssh/rsync). Every job being monitored runs</span>
+<span class="sd">    its own independent get_results() loop in its own thread, so without</span>
+<span class="sd">    this, up to max_num_of_concurrent_jobs threads can trigger these simultaneously</span>
+<span class="sd">    -- this was observed in production as a stuck ``squeue`` subprocess</span>
+<span class="sd">    exactly like the stuck job.start() calls this module already guards</span>
+<span class="sd">    against.</span>
+
+<span class="sd">    The calls this codebase makes always use sync_all=True (ExPyRe's</span>
+<span class="sd">    default, never overridden here), meaning one call already syncs every</span>
+<span class="sd">    job on that host, not just the caller's own. So once a thread has waited</span>
+<span class="sd">    for the lock, another thread may have already done a full sync for that</span>
+<span class="sd">    host in the meantime, making its own call redundant -- purely wasted</span>
+<span class="sd">    ssh/rsync round-trips, and enough of them queued up can push a polling</span>
+<span class="sd">    round past check_interval. _sync_generations makes each thread check,</span>
+<span class="sd">    right after acquiring the lock, whether a sync has completed since it</span>
+<span class="sd">    decided it needed one; if so, it skips its own call rather than</span>
+<span class="sd">    repeating an already-fresh result.</span>
+
+<span class="sd">    Lock acquisition is bounded by the job's own _alomancy_lock_timeout</span>
+<span class="sd">    (stashed on the ExPyRe instance by _run_single_job right after start(),</span>
+<span class="sd">    from remote_info.lock_timeout) -- see _acquire_ssh_call_lock_or_raise.</span>
+
+<span class="sd">    Idempotent; patches the class once regardless of how many ExPyRe</span>
+<span class="sd">    instances/threads call it.</span>
+<span class="sd">    """</span>
+    <span class="k">global</span> <span class="n">_expyre_sync_patched</span>
+    <span class="k">if</span> <span class="n">_expyre_sync_patched</span><span class="p">:</span>
+        <span class="k">return</span>
+
+    <span class="n">orig_sync</span> <span class="o">=</span> <span class="n">ExPyRe</span><span class="o">.</span><span class="n">sync_remote_results_status</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_locked_sync</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="n">sys_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">system_name</span>
+        <span class="n">seen_generation</span> <span class="o">=</span> <span class="n">_sync_generations</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">sys_name</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="k">with</span> <span class="n">_ssh_call_lock</span><span class="p">(</span>
+            <span class="n">sys_name</span><span class="p">,</span>
+            <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_alomancy_lock_timeout"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>
+            <span class="sa">f</span><span class="s2">"sync_remote_results_status() for job </span><span class="si">{</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="s1">'id'</span><span class="p">,</span><span class="w"> </span><span class="s1">'?'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="p">):</span>
+            <span class="k">if</span> <span class="n">_sync_generations</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">sys_name</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">!=</span> <span class="n">seen_generation</span><span class="p">:</span>
+                <span class="c1"># Another thread already ran a full sync for this host</span>
+                <span class="c1"># while we waited for the lock -- nothing left to do.</span>
+                <span class="k">return</span> <span class="kc">None</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">result</span> <span class="o">=</span> <span class="n">orig_sync</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+                <span class="n">progress</span><span class="o">.</span><span class="n">TRACKER</span><span class="o">.</span><span class="n">sync_failed</span><span class="p">(</span><span class="n">sys_name</span><span class="p">,</span> <span class="n">exc</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">is_ssh_auth_failure</span><span class="p">(</span><span class="n">exc</span><span class="p">):</span>
+                    <span class="n">_note_ssh_auth_lost</span><span class="p">(</span><span class="n">sys_name</span><span class="p">)</span>
+                <span class="k">raise</span>
+            <span class="n">_sync_generations</span><span class="p">[</span><span class="n">sys_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">_sync_generations</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">sys_name</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="k">if</span> <span class="n">progress</span><span class="o">.</span><span class="n">TRACKER</span><span class="o">.</span><span class="n">synced</span><span class="p">(</span><span class="n">sys_name</span><span class="p">,</span> <span class="n">_remote_statuses</span><span class="p">(</span><span class="n">sys_name</span><span class="p">)):</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                    <span class="s2">"ssh to </span><span class="si">%s</span><span class="s2"> works again; polling continues."</span><span class="p">,</span>
+                    <span class="n">sys_name</span><span class="p">,</span>
+                    <span class="n">extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"ssh_auth_restored"</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"system"</span><span class="p">:</span> <span class="n">sys_name</span><span class="p">}},</span>
+                <span class="p">)</span>
+            <span class="k">return</span> <span class="n">result</span>
+
+    <span class="n">ExPyRe</span><span class="o">.</span><span class="n">sync_remote_results_status</span> <span class="o">=</span> <span class="n">_locked_sync</span>
+    <span class="n">_expyre_sync_patched</span> <span class="o">=</span> <span class="kc">True</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_ssh_host</span><span class="p">(</span><span class="n">sys_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The ssh host ExPyRe uses for *sys_name* (the system name if unknown)."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">expyre</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span> <span class="k">as</span> <span class="n">expyre_config</span>
+
+    <span class="n">system</span> <span class="o">=</span> <span class="p">(</span><span class="n">expyre_config</span><span class="o">.</span><span class="n">systems</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">sys_name</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="s2">"host"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="n">sys_name</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_note_ssh_auth_lost</span><span class="p">(</span><span class="n">sys_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Record that ssh to *sys_name* can't log in, warning once per outage.</span>
+
+<span class="sd">    With alomancy-rsh (utils/rsh.py) a call made after the run's ssh master</span>
+<span class="sd">    died fails at once instead of waiting on a hidden password prompt;</span>
+<span class="sd">    _get_results_with_resume and job.start() then wait for a login rather</span>
+<span class="sd">    than spending the job's retry budget. The live panel shows the same</span>
+<span class="sd">    instruction and logs in again on the L key (relogin)."""</span>
+    <span class="n">host</span> <span class="o">=</span> <span class="n">_ssh_host</span><span class="p">(</span><span class="n">sys_name</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">progress</span><span class="o">.</span><span class="n">TRACKER</span><span class="o">.</span><span class="n">mark_auth_lost</span><span class="p">(</span><span class="n">sys_name</span><span class="p">,</span> <span class="n">host</span><span class="p">):</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"ssh to </span><span class="si">%s</span><span class="s2"> can't log in (its ssh connection is gone): press L in "</span>
+            <span class="s2">"the run's terminal, or run `alomancy login` in the run directory, "</span>
+            <span class="s2">"to log in again. Jobs keep waiting and polling resumes on its own "</span>
+            <span class="s2">"once ssh works."</span><span class="p">,</span>
+            <span class="n">sys_name</span><span class="p">,</span>
+            <span class="n">extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"ssh_auth_lost"</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"system"</span><span class="p">:</span> <span class="n">sys_name</span><span class="p">}},</span>
+        <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_note_ssh_auth_restored</span><span class="p">(</span><span class="n">sys_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">progress</span><span class="o">.</span><span class="n">TRACKER</span><span class="o">.</span><span class="n">auth_restored</span><span class="p">(</span><span class="n">sys_name</span><span class="p">):</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="s2">"ssh to </span><span class="si">%s</span><span class="s2"> works again; polling continues."</span><span class="p">,</span>
+            <span class="n">sys_name</span><span class="p">,</span>
+            <span class="n">extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"ssh_auth_restored"</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"system"</span><span class="p">:</span> <span class="n">sys_name</span><span class="p">}},</span>
+        <span class="p">)</span>
+
+
+<div class="viewcode-block" id="relogin">
+<a class="viewcode-back" href="../../../reference/api/remote_submission.html#alomancy.remote_submission.executor.relogin">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">relogin</span><span class="p">(</span><span class="n">sys_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Log in to *sys_name*'s host again, interactively, by reopening the</span>
+<span class="sd">    run's ssh master (utils/ssh_master.py). Called from the live panel's L</span>
+<span class="sd">    key with the terminal handed over (progress.terminal_handoff). Every</span>
+<span class="sd">    system on the same host is restored with it. Returns whether ssh works</span>
+<span class="sd">    again."""</span>
+    <span class="n">host</span> <span class="o">=</span> <span class="n">ssh_master</span><span class="o">.</span><span class="n">MASTERS</span><span class="o">.</span><span class="n">hosts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">sys_name</span><span class="p">)</span> <span class="ow">or</span> <span class="n">_ssh_host</span><span class="p">(</span><span class="n">sys_name</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">ssh_master</span><span class="o">.</span><span class="n">MASTERS</span><span class="o">.</span><span class="n">active</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"This run doesn't own its ssh connections (ALOMANCY_OWN_SSH_MASTER=0): "</span>
+            <span class="s2">"run `ssh </span><span class="si">%s</span><span class="s2">` in another terminal to log in again."</span><span class="p">,</span>
+            <span class="n">host</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="n">sys</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"Logging in to </span><span class="si">{</span><span class="n">sys_name</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">host</span><span class="si">}</span><span class="s2">), the run's ssh connection. "</span>
+        <span class="s2">"Ctrl-C to cancel.</span><span class="se">\n</span><span class="s2">"</span>
+    <span class="p">)</span>
+    <span class="n">sys</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">ok</span> <span class="o">=</span> <span class="n">ssh_master</span><span class="o">.</span><span class="n">MASTERS</span><span class="o">.</span><span class="n">login</span><span class="p">(</span><span class="n">host</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">KeyboardInterrupt</span><span class="p">:</span>
+        <span class="n">ok</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">ok</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Login to </span><span class="si">%s</span><span class="s2"> (</span><span class="si">%s</span><span class="s2">) failed; jobs keep waiting."</span><span class="p">,</span> <span class="n">sys_name</span><span class="p">,</span> <span class="n">host</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">for</span> <span class="n">system</span> <span class="ow">in</span> <span class="n">ssh_master</span><span class="o">.</span><span class="n">MASTERS</span><span class="o">.</span><span class="n">systems_for</span><span class="p">(</span><span class="n">host</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[</span><span class="n">sys_name</span><span class="p">]:</span>
+        <span class="n">_note_ssh_auth_restored</span><span class="p">(</span><span class="n">system</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">True</span></div>
+
+
+
+<span class="c1"># Failed non-interactive reopens of a host whose login needs a password or</span>
+<span class="c1"># OTP: host -&gt; (monotonic time of the next allowed attempt, current delay).</span>
+<span class="c1"># Each attempt is a failed sshd login, so they back off instead of</span>
+<span class="c1"># repeating every SSH_WATCH_INTERVAL (fail2ban and account lockouts count</span>
+<span class="c1"># them).</span>
+<span class="n">_REOPEN_BACKOFF</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="n">REOPEN_BACKOFF_MAX</span> <span class="o">=</span> <span class="mf">1800.0</span>  <span class="c1"># s, 30 min between attempts at most</span>
+
+
+<div class="viewcode-block" id="check_ssh_masters">
+<a class="viewcode-back" href="../../../reference/api/remote_submission.html#alomancy.remote_submission.executor.check_ssh_masters">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_ssh_masters</span><span class="p">(</span><span class="n">now</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The master watch (run by the live monitor every</span>
+<span class="sd">    progress.SSH_WATCH_INTERVAL s): a dead master is reopened silently</span>
+<span class="sd">    where a key login works, otherwise its systems show "login needed"</span>
+<span class="sd">    right away instead of after the next failed poll. After a failed</span>
+<span class="sd">    reopen the next one waits twice as long (SSH_WATCH_INTERVAL up to</span>
+<span class="sd">    REOPEN_BACKOFF_MAX); the liveness check itself (local, no login)</span>
+<span class="sd">    still runs every time, so a login from the panel is seen at once."""</span>
+    <span class="n">masters</span> <span class="o">=</span> <span class="n">ssh_master</span><span class="o">.</span><span class="n">MASTERS</span>
+    <span class="n">template</span> <span class="o">=</span> <span class="n">masters</span><span class="o">.</span><span class="n">template</span>
+    <span class="k">if</span> <span class="n">template</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">ssh_master</span><span class="o">.</span><span class="n">external_calls_disabled</span><span class="p">():</span>
+        <span class="k">return</span>
+    <span class="n">now</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="k">if</span> <span class="n">now</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">now</span>
+    <span class="k">for</span> <span class="n">host</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">masters</span><span class="o">.</span><span class="n">hosts</span><span class="o">.</span><span class="n">values</span><span class="p">())):</span>
+        <span class="n">systems</span> <span class="o">=</span> <span class="n">masters</span><span class="o">.</span><span class="n">systems_for</span><span class="p">(</span><span class="n">host</span><span class="p">)</span>
+        <span class="n">alive</span> <span class="o">=</span> <span class="n">ssh_master</span><span class="o">.</span><span class="n">master_alive</span><span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="n">template</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">alive</span><span class="p">:</span>
+            <span class="n">next_try</span><span class="p">,</span> <span class="n">delay</span> <span class="o">=</span> <span class="n">_REOPEN_BACKOFF</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">now</span> <span class="o">&gt;=</span> <span class="n">next_try</span><span class="p">:</span>
+                <span class="n">alive</span> <span class="o">=</span> <span class="n">ssh_master</span><span class="o">.</span><span class="n">open_master</span><span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="n">template</span><span class="p">,</span> <span class="n">interactive</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">alive</span><span class="p">:</span>
+                    <span class="n">delay</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span>
+                        <span class="nb">max</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">delay</span><span class="p">,</span> <span class="n">progress</span><span class="o">.</span><span class="n">SSH_WATCH_INTERVAL</span><span class="p">),</span>
+                        <span class="n">REOPEN_BACKOFF_MAX</span><span class="p">,</span>
+                    <span class="p">)</span>
+                    <span class="n">_REOPEN_BACKOFF</span><span class="p">[</span><span class="n">host</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">now</span> <span class="o">+</span> <span class="n">delay</span><span class="p">,</span> <span class="n">delay</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">alive</span><span class="p">:</span>
+            <span class="n">_REOPEN_BACKOFF</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">system</span> <span class="ow">in</span> <span class="n">systems</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">system</span> <span class="ow">in</span> <span class="n">progress</span><span class="o">.</span><span class="n">TRACKER</span><span class="o">.</span><span class="n">auth_lost</span><span class="p">:</span>
+                    <span class="n">_note_ssh_auth_restored</span><span class="p">(</span><span class="n">system</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">progress</span><span class="o">.</span><span class="n">TRACKER</span><span class="o">.</span><span class="n">set_ssh_ok</span><span class="p">(</span><span class="n">system</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="k">for</span> <span class="n">system</span> <span class="ow">in</span> <span class="n">systems</span><span class="p">:</span>
+            <span class="n">_note_ssh_auth_lost</span><span class="p">(</span><span class="n">system</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_remote_statuses</span><span class="p">(</span><span class="n">sys_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""{expyre job id: remote_status} for the system's ongoing jobs, as the</span>
+<span class="sd">    sync just recorded them in expyre's DB (for the live status panel)."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">expyre</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span> <span class="k">as</span> <span class="n">expyre_config</span>
+
+    <span class="k">if</span> <span class="n">expyre_config</span><span class="o">.</span><span class="n">db</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{}</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="n">job</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]:</span> <span class="n">job</span><span class="p">[</span><span class="s2">"remote_status"</span><span class="p">]</span>
+            <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">expyre_config</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">jobs</span><span class="p">(</span>
+                <span class="n">system</span><span class="o">=</span><span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">sys_name</span><span class="p">),</span> <span class="n">status</span><span class="o">=</span><span class="s2">"ongoing"</span>
+            <span class="p">)</span>
+        <span class="p">}</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>  <span class="c1"># status display must never break polling</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Could not read remote statuses for </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">sys_name</span><span class="p">,</span> <span class="n">exc</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">{}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_ensure_expyre_db_thread_safe</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Make expyre's module-level JobsDB connection safe for concurrent threads.</span>
+
+<span class="sd">    ExPyRe routes job.start()/job.get_results() through a single module-level</span>
+<span class="sd">    sqlite3 connection (expyre.config.db) opened with the default</span>
+<span class="sd">    check_same_thread=True. Every read/write funnels through JobsDB._execute,</span>
+<span class="sd">    a single choke point (a self-contained ``with self.db: ...`` transaction</span>
+<span class="sd">    per call). Reopening the connection with check_same_thread=False and</span>
+<span class="sd">    serializing just that call behind one lock makes concurrent access safe</span>
+<span class="sd">    without giving up real wall-clock concurrency of the blocking waits</span>
+<span class="sd">    between checks. Idempotent; a no-op if expyre hasn't been configured yet.</span>
+
+<span class="sd">    `_execute` returns a live sqlite3.Cursor, not fetched rows -- and every</span>
+<span class="sd">    caller in jobsdb.py only ever consumes it as an iterable afterward</span>
+<span class="sd">    (`list(self._execute(...))` in add/remove/update, `for row in</span>
+<span class="sd">    self._execute(...)` in jobs()), never touching cursor-specific methods.</span>
+<span class="sd">    The first version of this lock released `_expyre_db_lock` the instant</span>
+<span class="sd">    `self.db.execute(cmd)` returned the cursor -- *before* the caller</span>
+<span class="sd">    actually iterated it. Because check_same_thread=False only disables</span>
+<span class="sd">    sqlite3's same-thread assertion, not genuine thread-safety of</span>
+<span class="sd">    concurrent cursor use on one shared connection, a second thread's own</span>
+<span class="sd">    `execute()` call on that same connection could land in the gap between</span>
+<span class="sd">    "cursor returned" and "cursor iterated", corrupting the first thread's</span>
+<span class="sd">    still-pending read and making it silently yield zero rows. That is</span>
+<span class="sd">    exactly what surfaced in production, from a single process with many</span>
+<span class="sd">    concurrent job-monitoring threads, as a bare</span>
+<span class="sd">    `list(config.db.jobs(id=...))[0]` -&gt; IndexError deep in expyre's</span>
+<span class="sd">    get_results() (func.py) -- with no relation to cross-process</span>
+<span class="sd">    contention. `_locked_execute` below fully materializes the cursor into</span>
+<span class="sd">    a list *before* releasing the lock, so by the time any other thread can</span>
+<span class="sd">    touch the shared connection again, this thread's rows are already</span>
+<span class="sd">    safely in a plain Python list with no further dependency on shared</span>
+<span class="sd">    connection state.</span>
+<span class="sd">    """</span>
+    <span class="k">global</span> <span class="n">_expyre_db_patched</span>
+    <span class="k">if</span> <span class="n">_expyre_db_patched</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">expyre</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span> <span class="k">as</span> <span class="n">expyre_config</span>
+
+    <span class="n">db</span> <span class="o">=</span> <span class="n">expyre_config</span><span class="o">.</span><span class="n">db</span>
+    <span class="k">if</span> <span class="n">db</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span>
+
+    <span class="kn">import</span><span class="w"> </span><span class="nn">sqlite3</span>
+
+    <span class="n">db</span><span class="o">.</span><span class="n">db</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">db</span><span class="o">.</span><span class="n">db_filename</span><span class="p">,</span> <span class="n">check_same_thread</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">orig_execute</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">_execute</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_locked_execute</span><span class="p">(</span><span class="n">cmd</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="k">with</span> <span class="n">_expyre_db_lock</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">orig_execute</span><span class="p">(</span><span class="n">cmd</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">))</span>
+
+    <span class="n">db</span><span class="o">.</span><span class="n">_execute</span> <span class="o">=</span> <span class="n">_locked_execute</span>
+    <span class="n">_expyre_db_patched</span> <span class="o">=</span> <span class="kc">True</span>
+
+
+<span class="n">_TRANSPORT_RETRY_LIMIT</span> <span class="o">=</span> <span class="mi">5</span>
+<span class="n">_TIMEOUT_RETRY_LIMIT</span> <span class="o">=</span> <span class="mi">1</span>
+<span class="n">_TRANSPORT_RETRY_BACKOFF_SECONDS</span> <span class="o">=</span> <span class="mf">5.0</span>
+<span class="c1"># Between polls while ssh can't log in (no attempts used; see</span>
+<span class="c1"># _note_ssh_auth_lost).</span>
+<span class="n">_SSH_AUTH_WAIT_SECONDS</span> <span class="o">=</span> <span class="mf">60.0</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_get_results_with_resume</span><span class="p">(</span>
+    <span class="n">job</span><span class="p">:</span> <span class="n">ExPyRe</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">check_interval</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">job_display_index</span><span class="p">:</span> <span class="nb">int</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Call job.get_results(), resuming on the SAME job (never resubmitting)</span>
+<span class="sd">    when the failure is transport-only rather than a genuine remote failure.</span>
+
+<span class="sd">    expyre's get_results() is a poll loop that is safe to re-enter: reading</span>
+<span class="sd">    its source (expyre/func.py) shows that a transport-level exception --</span>
+<span class="sd">    e.g. the RuntimeError subprocess_run raises after exhausting its own</span>
+<span class="sd">    internal retries when rsync hits "No space left on device", observed in</span>
+<span class="sd">    production -- is raised from inside sync_remote_results_status() *before*</span>
+<span class="sd">    job.status is ever updated for that poll iteration, leaving it at</span>
+<span class="sd">    whatever it was already (created/submitted/started). By contrast, both</span>
+<span class="sd">    of expyre's own terminal-failure paths (ExPyReJobDiedError, and a</span>
+<span class="sd">    re-raised pickled remote exception) set job.status to 'died'/'failed'</span>
+<span class="sd">    *before* raising. That status -- not the exception type -- is what</span>
+<span class="sd">    reliably distinguishes "the remote Slurm job is still alive and this was</span>
+<span class="sd">    just a local/network hiccup" from "expyre has already concluded this job</span>
+<span class="sd">    is genuinely done for" (see _ONGOING_JOB_STATUSES).</span>
+
+<span class="sd">    Previously, ANY exception from get_results() -- including this class of</span>
+<span class="sd">    transient, self-resolving failure -- permanently abandoned the job after</span>
+<span class="sd">    a single attempt (see git history / CHANGELOG for the incident this</span>
+<span class="sd">    caused: a committee member's training job was abandoned 6 epochs into a</span>
+<span class="sd">    200-epoch run over one rsync hiccup, with nothing to salvage yet, never</span>
+<span class="sd">    retried, and its committee slot silently missing for the rest of that AL</span>
+<span class="sd">    loop). Resuming on the same job costs nothing but the wait -- unlike a</span>
+<span class="sd">    resubmit, no compute is duplicated and no in-progress remote work is</span>
+<span class="sd">    lost.</span>
+
+<span class="sd">    A distinct, tighter bound applies to ExPyReTimeoutError (the local wait</span>
+<span class="sd">    timed out; the remote job's own status is simply unknown, could still be</span>
+<span class="sd">    queued/running) vs. any other transport exception (bounded, exponential</span>
+<span class="sd">    backoff) -- both only while job.status stays in _RESUMABLE_JOB_STATUSES.</span>
+<span class="sd">    Once status leaves that set (job.status == 'failed' or 'died'), the</span>
+<span class="sd">    exception is re-raised immediately on the first occurrence, matching</span>
+<span class="sd">    the pre-retry behavior exactly for genuinely terminal failures.</span>
+
+<span class="sd">    Timeout and non-timeout exceptions are tracked with separate attempt</span>
+<span class="sd">    counters, not one shared counter: an interleaved sequence (e.g. a</span>
+<span class="sd">    transport RuntimeError, then later an ExPyReTimeoutError) must not let</span>
+<span class="sd">    an already-elevated shared count cause the *other* exception type to</span>
+<span class="sd">    exhaust its own, independent budget prematurely.</span>
+
+<span class="sd">    Time in the queue doesn't count: a timeout while the job has never</span>
+<span class="sd">    started (status still 'submitted') resumes without using an attempt,</span>
+<span class="sd">    so a long queue (a per-user running-job cap with many jobs submitted)</span>
+<span class="sd">    can't fail jobs that never ran. A job held forever then waits forever;</span>
+<span class="sd">    `alomancy status` shows it queued and `alomancy cancel` stops it.</span>
+<span class="sd">    """</span>
+    <span class="n">transport_attempts</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">timeout_attempts</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">queued_since</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="c1"># job.get_results() is untyped third-party code (returns Any);</span>
+            <span class="c1"># cast() documents the actual contract without runtime cost.</span>
+            <span class="k">return</span> <span class="n">cast</span><span class="p">(</span>
+                <span class="s2">"tuple[Any, str, str]"</span><span class="p">,</span>
+                <span class="c1"># quiet: expyre otherwise writes a status letter per poll</span>
+                <span class="c1"># per thread to stderr; progress.py shows the status instead.</span>
+                <span class="n">job</span><span class="o">.</span><span class="n">get_results</span><span class="p">(</span>
+                    <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span> <span class="n">check_interval</span><span class="o">=</span><span class="n">check_interval</span><span class="p">,</span> <span class="n">quiet</span><span class="o">=</span><span class="kc">True</span>
+                <span class="p">),</span>
+            <span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="n">status</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">status</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_RESUMABLE_JOB_STATUSES</span><span class="p">:</span>
+                <span class="k">raise</span>
+            <span class="k">if</span> <span class="n">is_ssh_auth_failure</span><span class="p">(</span><span class="n">exc</span><span class="p">):</span>
+                <span class="c1"># Not the job's fault and not transient on its own: waits,</span>
+                <span class="c1"># without using an attempt, until someone logs in again.</span>
+                <span class="n">_note_ssh_auth_lost</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="s2">"system_name"</span><span class="p">,</span> <span class="s2">"?"</span><span class="p">))</span>
+                <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">_SSH_AUTH_WAIT_SECONDS</span><span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">exc</span><span class="p">,</span> <span class="n">ExPyReTimeoutError</span><span class="p">)</span> <span class="ow">and</span> <span class="n">status</span> <span class="o">==</span> <span class="s2">"submitted"</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                    <span class="s2">"Job </span><span class="si">%d</span><span class="s2"> still queued after </span><span class="si">%.1f</span><span class="s2"> h; waiting on (queue time "</span>
+                    <span class="s2">"doesn't count toward the job's time limit)."</span><span class="p">,</span>
+                    <span class="n">job_display_index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
+                    <span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">queued_since</span><span class="p">)</span> <span class="o">/</span> <span class="mi">3600</span><span class="p">,</span>
+                    <span class="n">extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"job_still_queued"</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">:</span> <span class="n">_item_data</span><span class="p">(</span><span class="n">job</span><span class="p">)},</span>
+                <span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">exc</span><span class="p">,</span> <span class="n">ExPyReTimeoutError</span><span class="p">):</span>
+                <span class="n">timeout_attempts</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="n">attempt</span><span class="p">,</span> <span class="n">retry_limit</span> <span class="o">=</span> <span class="n">timeout_attempts</span><span class="p">,</span> <span class="n">_TIMEOUT_RETRY_LIMIT</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">transport_attempts</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="n">attempt</span><span class="p">,</span> <span class="n">retry_limit</span> <span class="o">=</span> <span class="n">transport_attempts</span><span class="p">,</span> <span class="n">_TRANSPORT_RETRY_LIMIT</span>
+            <span class="k">if</span> <span class="n">attempt</span> <span class="o">&gt;</span> <span class="n">retry_limit</span><span class="p">:</span>
+                <span class="k">raise</span>
+            <span class="n">backoff</span> <span class="o">=</span> <span class="n">_TRANSPORT_RETRY_BACKOFF_SECONDS</span> <span class="o">*</span> <span class="p">(</span><span class="mi">2</span> <span class="o">**</span> <span class="p">(</span><span class="n">attempt</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="s2">"Job </span><span class="si">%d</span><span class="s2">: </span><span class="si">%s</span><span class="s2"> while polling for results (attempt </span><span class="si">%d</span><span class="s2">/</span><span class="si">%d</span><span class="s2">); job "</span>
+                <span class="s2">"status is '</span><span class="si">%s</span><span class="s2">' (not failed/died), resuming polling on the "</span>
+                <span class="s2">"same job in </span><span class="si">%.0f</span><span class="s2">s rather than abandoning it."</span><span class="p">,</span>
+                <span class="n">job_display_index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
+                <span class="n">exc</span><span class="p">,</span>
+                <span class="n">attempt</span><span class="p">,</span>
+                <span class="n">retry_limit</span><span class="p">,</span>
+                <span class="n">status</span><span class="p">,</span>
+                <span class="n">backoff</span><span class="p">,</span>
+                <span class="n">extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"job_resumed"</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">:</span> <span class="n">_item_data</span><span class="p">(</span><span class="n">job</span><span class="p">)},</span>
+            <span class="p">)</span>
+            <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">backoff</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_item_data</span><span class="p">(</span><span class="n">job</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Event data naming the job's item (the fit, MD run or structure it</span>
+<span class="sd">    computes), so the loop report can tell when a failed job's retry of the</span>
+<span class="sd">    same item succeeded (analysis/report/current_events.py). A job that</span>
+<span class="sd">    computes several items at once (a DFT bundle, batched torch-sim MD) also</span>
+<span class="sd">    names each of them under "items"."""</span>
+    <span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"item"</span><span class="p">:</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="s2">"_alomancy_item"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)}</span>
+    <span class="n">items</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="s2">"_alomancy_items"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">items</span><span class="p">:</span>
+        <span class="n">data</span><span class="p">[</span><span class="s2">"items"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">items</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">data</span>
+
+
+<div class="viewcode-block" id="RemoteJobExecutor">
+<a class="viewcode-back" href="../../../reference/api/remote_submission.html#alomancy.remote_submission.executor.RemoteJobExecutor">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">RemoteJobExecutor</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    General-purpose remote job submission utility.</span>
+
+<span class="sd">    Handles submitting arbitrary functions to remote compute resources</span>
+<span class="sd">    using the ExPyRe framework.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">remote_info</span><span class="p">:</span> <span class="n">RemoteInfo</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span> <span class="o">=</span> <span class="n">remote_info</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">jobs</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="c1"># index -&gt; failure_signature of the job's exception, for callers</span>
+        <span class="c1"># deciding whether a retry can help (submit_n's *failures*).</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">failures</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="c1"># The live-status batch (progress.TRACKER) of the jobs being run;</span>
+        <span class="c1"># -1 (no batch) until run_all_jobs_bounded registers one.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_batch_id</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
+
+<div class="viewcode-block" id="RemoteJobExecutor.submit_job">
+<a class="viewcode-back" href="../../../reference/api/remote_submission.html#alomancy.remote_submission.executor.RemoteJobExecutor.submit_job">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">submit_job</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">function</span><span class="p">:</span> <span class="n">Callable</span><span class="p">,</span>
+        <span class="n">function_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+        <span class="n">input_files</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">output_files</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">job_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">item</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">resources</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">items</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">expyre_kwargs</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ExPyRe</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""*resources*: this job's own expyre Resources; None uses the</span>
+<span class="sd">        executor's remote_info.resources. *items*: the per-structure or</span>
+<span class="sd">        per-run items a job computing several at once stands for (see</span>
+<span class="sd">        _item_data)."""</span>
+        <span class="k">if</span> <span class="n">input_files</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">input_files</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="n">output_files</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">output_files</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="n">job_name</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">job_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="o">.</span><span class="n">job_name</span>
+        <span class="n">input_files</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="p">(</span><span class="n">input_files</span> <span class="ow">or</span> <span class="p">[])]</span>
+        <span class="n">output_files</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="p">(</span><span class="n">output_files</span> <span class="ow">or</span> <span class="p">[])]</span>
+
+        <span class="n">final_input_files</span> <span class="o">=</span> <span class="n">input_files</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="o">.</span><span class="n">input_files</span>
+        <span class="n">final_output_files</span> <span class="o">=</span> <span class="n">output_files</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="p">,</span> <span class="s2">"output_files"</span><span class="p">,</span> <span class="p">[]</span>
+        <span class="p">)</span>
+
+        <span class="n">job</span> <span class="o">=</span> <span class="n">ExPyRe</span><span class="p">(</span>
+            <span class="n">name</span><span class="o">=</span><span class="n">job_name</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="o">.</span><span class="n">job_name</span><span class="p">,</span>
+            <span class="n">pre_run_commands</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="o">.</span><span class="n">pre_cmds</span><span class="p">,</span>
+            <span class="n">post_run_commands</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="p">,</span> <span class="s2">"post_cmds"</span><span class="p">,</span> <span class="p">[]),</span>
+            <span class="n">env_vars</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="p">,</span> <span class="s2">"env_vars"</span><span class="p">,</span> <span class="p">{}),</span>
+            <span class="n">input_files</span><span class="o">=</span><span class="n">final_input_files</span><span class="p">,</span>
+            <span class="n">output_files</span><span class="o">=</span><span class="n">final_output_files</span><span class="p">,</span>
+            <span class="n">function</span><span class="o">=</span><span class="n">function</span><span class="p">,</span>
+            <span class="c1"># The same bytes on a first run and on a restart, so ExPyRe's</span>
+            <span class="c1"># id hash matches and it reconnects to jobs still queued</span>
+            <span class="c1"># (remote_submission/canonical.py).</span>
+            <span class="n">kwargs</span><span class="o">=</span><span class="n">canonical_args</span><span class="p">(</span><span class="n">function_kwargs</span><span class="p">),</span>
+            <span class="o">**</span><span class="n">expyre_kwargs</span><span class="p">,</span>
+        <span class="p">)</span>
+
+        <span class="c1"># What the job computes ("fit_0", "md_run_3", ...); a retry of the</span>
+        <span class="c1"># same thing carries the same item. See _item_data.</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">_alomancy_item</span> <span class="o">=</span> <span class="n">item</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">_alomancy_items</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">items</span><span class="p">)</span> <span class="k">if</span> <span class="n">items</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">_alomancy_resources</span> <span class="o">=</span> <span class="n">resources</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">_alomancy_loop</span> <span class="o">=</span> <span class="n">progress</span><span class="o">.</span><span class="n">loop_from_paths</span><span class="p">(</span><span class="n">final_output_files</span><span class="p">)</span>
+        <span class="c1"># ExPyRe keeps the name only in its DB and inside job.id.</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">_alomancy_name</span> <span class="o">=</span> <span class="n">job_name</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="o">.</span><span class="n">job_name</span>
+        <span class="n">reconnect</span><span class="o">.</span><span class="n">note_job</span><span class="p">(</span><span class="n">job</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">jobs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">job</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">job</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">submit_multiple_jobs</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">function</span><span class="p">:</span> <span class="n">Callable</span><span class="p">,</span>
+        <span class="n">job_configs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
+        <span class="n">common_input_files</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">common_output_pattern</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">job_name_pattern</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">ExPyRe</span><span class="p">]:</span>
+        <span class="k">if</span> <span class="n">common_input_files</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">common_input_files</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="n">job_name_pattern</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">job_name_pattern</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="o">.</span><span class="n">job_name</span>
+
+        <span class="n">jobs</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">common_input_files</span> <span class="o">=</span> <span class="n">common_input_files</span> <span class="ow">or</span> <span class="p">[]</span>
+
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">config</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">job_configs</span><span class="p">):</span>
+            <span class="n">job_input_files</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">common_input_files</span><span class="p">)</span>
+            <span class="k">if</span> <span class="s2">"input_files"</span> <span class="ow">in</span> <span class="n">config</span><span class="p">:</span>
+                <span class="n">job_input_files</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s2">"input_files"</span><span class="p">])</span>
+
+            <span class="n">job_output_files</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"output_files"</span><span class="p">,</span> <span class="p">[])</span>
+            <span class="k">if</span> <span class="n">common_output_pattern</span><span class="p">:</span>
+                <span class="n">job_output_files</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">common_output_pattern</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">job_id</span><span class="o">=</span><span class="n">i</span><span class="p">))</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Job </span><span class="si">%d</span><span class="s2"> output files: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">job_output_files</span><span class="p">)</span>
+
+            <span class="n">job_name</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"job_name"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">job_name</span> <span class="ow">and</span> <span class="n">job_name_pattern</span><span class="p">:</span>
+                <span class="n">job_name</span> <span class="o">=</span> <span class="n">job_name_pattern</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">job_id</span><span class="o">=</span><span class="n">i</span><span class="p">)</span>
+
+            <span class="n">job_function</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"function"</span><span class="p">,</span> <span class="n">function</span><span class="p">)</span>
+
+            <span class="n">job</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">submit_job</span><span class="p">(</span>
+                <span class="n">function</span><span class="o">=</span><span class="n">job_function</span><span class="p">,</span>
+                <span class="n">function_kwargs</span><span class="o">=</span><span class="n">config</span><span class="p">[</span><span class="s2">"function_kwargs"</span><span class="p">],</span>
+                <span class="n">input_files</span><span class="o">=</span><span class="n">job_input_files</span><span class="p">,</span>
+                <span class="n">output_files</span><span class="o">=</span><span class="n">job_output_files</span><span class="p">,</span>
+                <span class="n">job_name</span><span class="o">=</span><span class="n">job_name</span><span class="p">,</span>
+                <span class="n">item</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"item"</span><span class="p">),</span>
+                <span class="n">resources</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"resources"</span><span class="p">),</span>
+                <span class="n">items</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"items"</span><span class="p">),</span>
+            <span class="p">)</span>
+            <span class="n">jobs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">job</span><span class="p">)</span>
+
+        <span class="c1"># Jobs of the previous run this batch submitted again instead of</span>
+        <span class="c1"># reconnecting to (remote_submission/reconnect.py): warned, not</span>
+        <span class="c1"># cancelled.</span>
+        <span class="n">reconnect</span><span class="o">.</span><span class="n">warn_unmatched</span><span class="p">(</span><span class="n">jobs</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">jobs</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_run_single_job</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">job</span><span class="p">:</span> <span class="n">ExPyRe</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Start one job and block until it resolves. Runs inside a worker</span>
+<span class="sd">        thread of run_all_jobs_bounded's pool -- never lets an exception</span>
+<span class="sd">        propagate, so one job's failure frees its slot without blocking or</span>
+<span class="sd">        cancelling siblings.</span>
+
+<span class="sd">        job.start() is serialized across threads via the per-host lock from</span>
+<span class="sd">        _get_ssh_call_lock (see its docstring); job.get_results()'s own</span>
+<span class="sd">        ssh-invoking calls are serialized the same way via the</span>
+<span class="sd">        sync_remote_results_status() monkeypatch, applied once by</span>
+<span class="sd">        _ensure_expyre_sync_serialized() in run_all_jobs_bounded(). The lock</span>
+<span class="sd">        is only held for the moment of each subprocess call, not for</span>
+<span class="sd">        get_results()'s check_interval sleeps in between, so each job's own</span>
+<span class="sd">        polling cadence -- and hence real completion order -- stays</span>
+<span class="sd">        independent: a fast job's result still becomes available immediately</span>
+<span class="sd">        rather than waiting behind an earlier-submitted, still-running one.</span>
+
+<span class="sd">        Lock acquisition is bounded by remote_info.lock_timeout (see</span>
+<span class="sd">        _acquire_ssh_call_lock_or_raise) rather than waiting forever, so one</span>
+<span class="sd">        job stuck on an unattended interactive-auth prompt can't silently</span>
+<span class="sd">        freeze every other job on the same host indefinitely. The same</span>
+<span class="sd">        timeout is stashed on the job instance for sync_remote_results_status</span>
+<span class="sd">        to reuse later, since that call only has `self` to work with, not</span>
+<span class="sd">        this RemoteJobExecutor.</span>
+
+<span class="sd">        get_results() itself goes through _get_results_with_resume, which</span>
+<span class="sd">        resumes polling on this same job (not a fresh submission) when a</span>
+<span class="sd">        failure turns out to be transport-only rather than a genuine remote</span>
+<span class="sd">        failure -- see that function's docstring.</span>
+
+<span class="sd">        If _get_results_with_resume ultimately raises ExPyReJobDiedError --</span>
+<span class="sd">        expyre itself has concluded, after giving the job one extra chance,</span>
+<span class="sd">        that it is genuinely gone (no _succeeded/_error file and remote</span>
+<span class="sd">        status is no longer queued/held/running) -- and</span>
+<span class="sd">        remote_info.resubmit_killed_jobs is True (default False), this</span>
+<span class="sd">        submits ONE fresh replacement via job.start(force_rerun=True) and</span>
+<span class="sd">        waits on that instead. Off by default: a killed job (OOM-killed,</span>
+<span class="sd">        walltime exceeded, node failure) often needs different resources or</span>
+<span class="sd">        settings to succeed on retry, not just a second identical attempt --</span>
+<span class="sd">        this is a deliberate opt-in, unlike the transport-failure resume</span>
+<span class="sd">        above which is always safe."""</span>
+        <span class="n">job_name</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"job_</span><span class="si">{</span><span class="n">index</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">lock_timeout</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="p">,</span> <span class="s2">"lock_timeout"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">resubmit_killed_jobs</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="p">,</span> <span class="s2">"resubmit_killed_jobs"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">_start_and_wait</span><span class="p">(</span><span class="n">force_rerun</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+            <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="k">with</span> <span class="n">_ssh_call_lock</span><span class="p">(</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="o">.</span><span class="n">sys_name</span><span class="p">,</span>
+                        <span class="n">lock_timeout</span><span class="p">,</span>
+                        <span class="sa">f</span><span class="s2">"job.start() for job </span><span class="si">{</span><span class="n">index</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">job_name</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
+                    <span class="p">):</span>
+                        <span class="n">start_wall_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+                        <span class="n">job</span><span class="o">.</span><span class="n">start</span><span class="p">(</span>
+                            <span class="n">resources</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="s2">"_alomancy_resources"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                            <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="o">.</span><span class="n">resources</span><span class="p">,</span>
+                            <span class="n">system_name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="o">.</span><span class="n">sys_name</span><span class="p">,</span>
+                            <span class="n">header_extra</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="p">,</span> <span class="s2">"header_extra"</span><span class="p">,</span> <span class="p">[]),</span>
+                            <span class="n">exact_fit</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="p">,</span> <span class="s2">"exact_fit"</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span>
+                            <span class="n">partial_node</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span>
+                                <span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="p">,</span> <span class="s2">"partial_node"</span><span class="p">,</span> <span class="kc">False</span>
+                            <span class="p">),</span>
+                            <span class="n">force_rerun</span><span class="o">=</span><span class="n">force_rerun</span><span class="p">,</span>
+                        <span class="p">)</span>
+                        <span class="n">job</span><span class="o">.</span><span class="n">_alomancy_lock_timeout</span> <span class="o">=</span> <span class="n">lock_timeout</span>
+                    <span class="k">break</span>
+                <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+                    <span class="c1"># A lost ssh login is not the job's fault: wait for a new</span>
+                    <span class="c1"># login (outside the ssh lock) and start again. expyre</span>
+                    <span class="c1"># sets "submitted" only after sbatch returned, so the job</span>
+                    <span class="c1"># is still "created" and start() can simply be repeated.</span>
+                    <span class="k">if</span> <span class="ow">not</span> <span class="n">is_ssh_auth_failure</span><span class="p">(</span><span class="n">exc</span><span class="p">):</span>
+                        <span class="k">raise</span>
+                    <span class="n">_note_ssh_auth_lost</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="o">.</span><span class="n">sys_name</span><span class="p">)</span>
+                    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">_SSH_AUTH_WAIT_SECONDS</span><span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Job </span><span class="si">%d</span><span class="s2"> submitted to queue: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">job_name</span><span class="p">)</span>
+            <span class="n">progress</span><span class="o">.</span><span class="n">TRACKER</span><span class="o">.</span><span class="n">submitted</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_batch_id</span><span class="p">,</span>
+                <span class="n">index</span><span class="p">,</span>
+                <span class="nb">getattr</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="s2">"remote_id"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>
+                <span class="nb">getattr</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>
+            <span class="p">)</span>
+
+            <span class="n">result</span><span class="p">,</span> <span class="n">stdout</span><span class="p">,</span> <span class="n">stderr</span> <span class="o">=</span> <span class="n">_get_results_with_resume</span><span class="p">(</span>
+                <span class="n">job</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="o">.</span><span class="n">timeout</span><span class="p">,</span>
+                <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="p">,</span> <span class="s2">"check_interval"</span><span class="p">,</span> <span class="mi">10</span><span class="p">),</span>
+                <span class="n">index</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">started_file</span> <span class="o">=</span> <span class="n">job</span><span class="o">.</span><span class="n">stage_dir</span> <span class="o">/</span> <span class="s2">"_expyre_job_started"</span>
+                <span class="k">if</span> <span class="n">started_file</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+                    <span class="n">queue_s</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">started_file</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_mtime</span> <span class="o">-</span> <span class="n">start_wall_time</span><span class="p">)</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"Job </span><span class="si">%d</span><span class="s2"> queue_time=</span><span class="si">%.1f</span><span class="s2"> s."</span><span class="p">,</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">queue_s</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">_qe</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+                    <span class="s2">"Could not compute queue time for job </span><span class="si">%d</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">_qe</span>
+                <span class="p">)</span>
+            <span class="k">return</span> <span class="n">result</span><span class="p">,</span> <span class="n">stdout</span><span class="p">,</span> <span class="n">stderr</span>
+
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">result</span><span class="p">,</span> <span class="n">stdout</span><span class="p">,</span> <span class="n">stderr</span> <span class="o">=</span> <span class="n">_start_and_wait</span><span class="p">(</span><span class="n">force_rerun</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+            <span class="k">except</span> <span class="n">ExPyReJobDiedError</span><span class="p">:</span>
+                <span class="c1"># A job ExPyRe reattached to on a restart (job.recreated) may</span>
+                <span class="c1"># have died while nothing was watching it (killed at its</span>
+                <span class="c1"># time limit, a node failure, cancelled while queued). A</span>
+                <span class="c1"># restart used to submit it fresh, because its id never</span>
+                <span class="c1"># matched; reconnecting must not be worse than that, so it</span>
+                <span class="c1"># gets one fresh attempt whatever resubmit_killed_jobs says.</span>
+                <span class="n">reattached</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="s2">"recreated"</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">resubmit_killed_jobs</span> <span class="ow">or</span> <span class="n">reattached</span><span class="p">):</span>
+                    <span class="k">raise</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                    <span class="s2">"Job </span><span class="si">%d</span><span class="s2"> died (no _succeeded/_error file; remote job is "</span>
+                    <span class="s2">"gone). </span><span class="si">%s</span><span class="s2"> -- submitting one fresh replacement instead of "</span>
+                    <span class="s2">"giving up."</span><span class="p">,</span>
+                    <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
+                    <span class="s2">"It was reattached to from the previous run"</span>
+                    <span class="k">if</span> <span class="n">reattached</span>
+                    <span class="k">else</span> <span class="s2">"resubmit_killed_jobs is enabled"</span><span class="p">,</span>
+                    <span class="n">extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"job_resubmitted"</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">:</span> <span class="n">_item_data</span><span class="p">(</span><span class="n">job</span><span class="p">)},</span>
+                <span class="p">)</span>
+                <span class="c1"># Salvage whatever the dead attempt already produced BEFORE</span>
+                <span class="c1"># resubmitting: force_rerun=True only wipes the *remote*</span>
+                <span class="c1"># stage dir (expyre's start() calls</span>
+                <span class="c1"># self.clean(wipe=True, remote_only=True)) and reuses this</span>
+                <span class="c1"># same local stage_dir for the replacement job, so anything</span>
+                <span class="c1"># not salvaged now risks being overwritten as the new</span>
+                <span class="c1"># attempt's own output syncs in over it.</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_salvage_partial_output</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="n">job</span><span class="p">)</span>
+                <span class="n">result</span><span class="p">,</span> <span class="n">stdout</span><span class="p">,</span> <span class="n">stderr</span> <span class="o">=</span> <span class="n">_start_and_wait</span><span class="p">(</span><span class="n">force_rerun</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                <span class="s2">"Job </span><span class="si">%d</span><span class="s2"> completed successfully."</span><span class="p">,</span>
+                <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
+                <span class="n">extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"job_succeeded"</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">:</span> <span class="n">_item_data</span><span class="p">(</span><span class="n">job</span><span class="p">)},</span>
+            <span class="p">)</span>
+            <span class="c1"># A job "succeeding" only means the remote function returned</span>
+            <span class="c1"># without raising -- it can still have logged warnings (e.g. a</span>
+            <span class="c1"># near-total silent prediction-failure rate, previously</span>
+            <span class="c1"># invisible because this stdout/stderr was captured into</span>
+            <span class="c1"># _stdout/_stderr and immediately discarded) to its own</span>
+            <span class="c1"># stdout/stderr. Log it at DEBUG, matching the failure path</span>
+            <span class="c1"># below, so results/alomancy.log (which always captures DEBUG</span>
+            <span class="c1"># regardless of console verbosity) has it for postmortem.</span>
+            <span class="k">if</span> <span class="n">stdout</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Job </span><span class="si">%d</span><span class="s2"> stdout:</span><span class="se">\n</span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">stdout</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">stderr</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Job </span><span class="si">%d</span><span class="s2"> stderr:</span><span class="se">\n</span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">stderr</span><span class="p">)</span>
+            <span class="n">progress</span><span class="o">.</span><span class="n">TRACKER</span><span class="o">.</span><span class="n">finished</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_batch_id</span><span class="p">,</span> <span class="n">index</span><span class="p">,</span> <span class="n">ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">index</span><span class="p">,</span> <span class="n">result</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="s2">"Job </span><span class="si">%d</span><span class="s2"> failed: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+                <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
+                <span class="n">exc</span><span class="p">,</span>
+                <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+                    <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"job_died"</span>
+                    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">exc</span><span class="p">,</span> <span class="n">ExPyReJobDiedError</span><span class="p">)</span>
+                    <span class="k">else</span> <span class="s2">"job_failed"</span><span class="p">,</span>
+                    <span class="s2">"data"</span><span class="p">:</span> <span class="n">_item_data</span><span class="p">(</span><span class="n">job</span><span class="p">),</span>
+                <span class="p">},</span>
+            <span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Job </span><span class="si">%d</span><span class="s2"> failure traceback:"</span><span class="p">,</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">exc_info</span><span class="o">=</span><span class="n">exc</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">failures</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">=</span> <span class="n">failure_signature</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span>
+            <span class="n">progress</span><span class="o">.</span><span class="n">TRACKER</span><span class="o">.</span><span class="n">finished</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_batch_id</span><span class="p">,</span> <span class="n">index</span><span class="p">,</span> <span class="n">ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_salvage_partial_output</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="n">job</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">index</span><span class="p">,</span> <span class="kc">None</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_salvage_partial_output</span><span class="p">(</span><span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">job</span><span class="p">:</span> <span class="n">ExPyRe</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Best-effort recovery of a died/failed job's on-disk output.</span>
+
+<span class="sd">        ExPyRe's own output_files stage-out (the "if self.status ==</span>
+<span class="sd">        'succeeded'" block in expyre's get_results()) only runs for jobs</span>
+<span class="sd">        that finish cleanly. A job that dies -- e.g. ExPyReJobDiedError, a</span>
+<span class="sd">        hard crash (segfault, missing GPU driver, OOM-kill) with no</span>
+<span class="sd">        _succeeded/_error sentinel ever written -- never reaches that code,</span>
+<span class="sd">        so its output is discarded even when the data genuinely exists:</span>
+<span class="sd">        get_remotes() (called by sync_remote_results_status() on every</span>
+<span class="sd">        get_results() polling iteration while remote status isn't yet</span>
+<span class="sd">        'done', including the final iteration where it transitions to</span>
+<span class="sd">        'done') rsyncs the job's *entire* remote stage directory back into</span>
+<span class="sd">        its local stage_dir regardless of eventual success -- unconditional,</span>
+<span class="sd">        not filtered by output_files. Whatever a crashing remote process</span>
+<span class="sd">        managed to write before dying (e.g. run_md's MD trajectory, flushed</span>
+<span class="sd">        to disk on every snapshot) is therefore usually already sitting in</span>
+<span class="sd">        job.stage_dir; this just performs the same local-to-cwd copy</span>
+<span class="sd">        ExPyRe's own succeeded path would have done (ExPyRe._copy, reusing</span>
+<span class="sd">        the same output_files list ExPyRe itself already recorded in</span>
+<span class="sd">        job.stage_dir/_expyre_output_files at job construction time), for</span>
+<span class="sd">        whichever output files actually exist.</span>
+
+<span class="sd">        This matters most for structure_generation: a hard crash mid-MD-run</span>
+<span class="sd">        (e.g. a numerically unstable structure from a gap in the</span>
+<span class="sd">        committee's PES -- exactly the kind of structure active learning</span>
+<span class="sd">        most needs) would otherwise silently drop that run's entire</span>
+<span class="sd">        trajectory, discarding the most informative candidate along with</span>
+<span class="sd">        it. Never raises: a failed salvage attempt (nothing was written</span>
+<span class="sd">        yet, or the glob doesn't match) is logged at DEBUG and ignored, so</span>
+<span class="sd">        it can never mask or replace the original job failure above.</span>
+<span class="sd">        """</span>
+        <span class="n">marker</span> <span class="o">=</span> <span class="n">job</span><span class="o">.</span><span class="n">stage_dir</span> <span class="o">/</span> <span class="s2">"_expyre_output_files"</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">marker</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="k">return</span>
+        <span class="n">output_files</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">marker</span><span class="o">.</span><span class="n">read_text</span><span class="p">()</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span> <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="p">]</span>
+        <span class="k">for</span> <span class="n">out_file</span> <span class="ow">in</span> <span class="n">output_files</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">ExPyRe</span><span class="o">.</span><span class="n">_copy</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">stage_dir</span><span class="p">,</span> <span class="n">Path</span><span class="o">.</span><span class="n">cwd</span><span class="p">(),</span> <span class="n">out_file</span><span class="p">)</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                    <span class="s2">"Job </span><span class="si">%d</span><span class="s2"> died/failed but salvaged partial output: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+                    <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
+                    <span class="n">out_file</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">copy_exc</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+                    <span class="s2">"Job </span><span class="si">%d</span><span class="s2">: nothing to salvage for output </span><span class="si">%s</span><span class="s2"> (</span><span class="si">%s</span><span class="s2">)."</span><span class="p">,</span>
+                    <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
+                    <span class="n">out_file</span><span class="p">,</span>
+                    <span class="n">copy_exc</span><span class="p">,</span>
+                <span class="p">)</span>
+
+<div class="viewcode-block" id="RemoteJobExecutor.run_all_jobs_bounded">
+<a class="viewcode-back" href="../../../reference/api/remote_submission.html#alomancy.remote_submission.executor.RemoteJobExecutor.run_all_jobs_bounded">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">run_all_jobs_bounded</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Start and wait for all submitted jobs, keeping at most</span>
+<span class="sd">        remote_info.max_num_of_concurrent_jobs started at once. The instant one</span>
+<span class="sd">        finishes (success or failure), the next pending job is started to</span>
+<span class="sd">        fill its slot -- ThreadPoolExecutor provides this rolling-window</span>
+<span class="sd">        scheduling for free. Returned results stay index-aligned with the</span>
+<span class="sd">        job_configs passed to submit_multiple_jobs, regardless of the order</span>
+<span class="sd">        jobs actually complete in. Every individual ssh-invoking call (job</span>
+<span class="sd">        start, and each job's own status/result sync while being monitored)</span>
+<span class="sd">        is serialized per HPC host regardless of max_num_of_concurrent_jobs -- see</span>
+<span class="sd">        _get_ssh_call_lock -- but the surrounding wait/poll cadence keeps</span>
+<span class="sd">        real concurrency."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">jobs</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">[]</span>
+
+        <span class="n">_ensure_expyre_db_thread_safe</span><span class="p">()</span>
+        <span class="n">_ensure_expyre_sync_serialized</span><span class="p">()</span>
+
+        <span class="n">max_num_of_concurrent_jobs</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="p">,</span> <span class="s2">"max_num_of_concurrent_jobs"</span><span class="p">,</span> <span class="mi">20</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">max_num_of_concurrent_jobs</span> <span class="ow">or</span> <span class="n">max_num_of_concurrent_jobs</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="s2">"max_num_of_concurrent_jobs=</span><span class="si">%s</span><span class="s2"> is invalid; falling back to 1 "</span>
+                <span class="s2">"(serial submission)."</span><span class="p">,</span>
+                <span class="n">max_num_of_concurrent_jobs</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">max_num_of_concurrent_jobs</span> <span class="o">=</span> <span class="mi">1</span>
+        <span class="n">max_workers</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">max_num_of_concurrent_jobs</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">jobs</span><span class="p">))</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="s2">"Running </span><span class="si">%d</span><span class="s2"> remote job(s), at most </span><span class="si">%d</span><span class="s2"> at once."</span><span class="p">,</span>
+            <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">jobs</span><span class="p">),</span>
+            <span class="n">max_workers</span><span class="p">,</span>
+            <span class="n">extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"jobs_started"</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"n"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">jobs</span><span class="p">)}},</span>
+        <span class="p">)</span>
+
+        <span class="n">results</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">jobs</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_batch_id</span> <span class="o">=</span> <span class="n">progress</span><span class="o">.</span><span class="n">TRACKER</span><span class="o">.</span><span class="n">register</span><span class="p">(</span>
+            <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="p">,</span> <span class="s2">"job_name"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"remote jobs"</span><span class="p">,</span>
+            <span class="p">[</span>
+                <span class="p">(</span>
+                    <span class="nb">getattr</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="s2">"_alomancy_item"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="o">.</span><span class="n">sys_name</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">jobs</span>
+            <span class="p">],</span>
+            <span class="n">loop</span><span class="o">=</span><span class="nb">next</span><span class="p">(</span>
+                <span class="p">(</span>
+                    <span class="n">loop</span>
+                    <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">jobs</span>
+                    <span class="k">if</span> <span class="p">(</span><span class="n">loop</span> <span class="o">:=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="s2">"_alomancy_loop"</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                <span class="p">),</span>
+                <span class="kc">None</span><span class="p">,</span>
+            <span class="p">),</span>
+            <span class="n">check_interval</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="p">,</span> <span class="s2">"check_interval"</span><span class="p">,</span> <span class="mi">10</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="p">(</span>
+                <span class="n">progress</span><span class="o">.</span><span class="n">ProgressMonitor</span><span class="p">(),</span>
+                <span class="n">ThreadPoolExecutor</span><span class="p">(</span>
+                    <span class="n">max_workers</span><span class="o">=</span><span class="n">max_workers</span><span class="p">,</span>
+                    <span class="c1"># Workers log as their submitter: a background job's</span>
+                    <span class="c1"># events carry its own loop and phase.</span>
+                    <span class="n">initializer</span><span class="o">=</span><span class="n">logging_config</span><span class="o">.</span><span class="n">inherit_thread_tags</span><span class="p">,</span>
+                    <span class="n">initargs</span><span class="o">=</span><span class="p">(</span><span class="n">logging_config</span><span class="o">.</span><span class="n">thread_tags</span><span class="p">(),),</span>
+                <span class="p">)</span> <span class="k">as</span> <span class="n">pool</span><span class="p">,</span>
+            <span class="p">):</span>
+                <span class="n">futures</span> <span class="o">=</span> <span class="p">{</span>
+                    <span class="n">pool</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_run_single_job</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">job</span><span class="p">):</span> <span class="n">i</span>
+                    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">job</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">jobs</span><span class="p">)</span>
+                <span class="p">}</span>
+                <span class="k">for</span> <span class="n">future</span> <span class="ow">in</span> <span class="n">as_completed</span><span class="p">(</span><span class="n">futures</span><span class="p">):</span>
+                    <span class="n">index</span> <span class="o">=</span> <span class="n">futures</span><span class="p">[</span><span class="n">future</span><span class="p">]</span>
+                    <span class="k">try</span><span class="p">:</span>
+                        <span class="n">index</span><span class="p">,</span> <span class="n">result</span> <span class="o">=</span> <span class="n">future</span><span class="o">.</span><span class="n">result</span><span class="p">()</span>
+                        <span class="n">results</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">=</span> <span class="n">result</span>
+                    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+                        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                            <span class="s2">"Job </span><span class="si">%d</span><span class="s2"> worker raised unexpectedly: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">exc</span>
+                        <span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">progress</span><span class="o">.</span><span class="n">TRACKER</span><span class="o">.</span><span class="n">unregister</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_batch_id</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">results</span></div>
+
+
+<div class="viewcode-block" id="RemoteJobExecutor.cleanup_jobs">
+<a class="viewcode-back" href="../../../reference/api/remote_submission.html#alomancy.remote_submission.executor.RemoteJobExecutor.cleanup_jobs">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">cleanup_jobs</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Mark every job processed, and wipe the local (and remote) stage</span>
+<span class="sd">        directory for jobs that succeeded.</span>
+
+<span class="sd">        ExPyRe's own mark_processed() is pure DB bookkeeping -- it never</span>
+<span class="sd">        touches the stage directory, which for a succeeded job already has</span>
+<span class="sd">        its useful output safely copied out to cwd (ExPyRe's own</span>
+<span class="sd">        "if self.status == 'succeeded'" copy-out block inside get_results(),</span>
+<span class="sd">        which runs before this method is ever reached). Left unwiped, every</span>
+<span class="sd">        job's full stage directory -- for mlip_committee jobs, this includes</span>
+<span class="sd">        every checkpoint file rsynced during training -- accumulates on</span>
+<span class="sd">        local disk forever. Observed in production: 297 leftover</span>
+<span class="sd">        run_mlip_committee_* stage directories, 249GB, going back to a run's</span>
+<span class="sd">        very first loop, repeatedly triggering "No space left on device"</span>
+<span class="sd">        during later jobs' mid-training syncs -- which in turn caused at</span>
+<span class="sd">        least one job's get_results() to fail outright and its local</span>
+<span class="sd">        prediction-eval output to end up corrupted/stale rather than the</span>
+<span class="sd">        successful run's actual data.</span>
+
+<span class="sd">        Failed/died jobs are deliberately left alone: _salvage_partial_output</span>
+<span class="sd">        (called from _run_single_job's except block) may already have</span>
+<span class="sd">        recovered what it could, but the stage directory itself can still be</span>
+<span class="sd">        useful for manual postmortem, so only a job that actually finished</span>
+<span class="sd">        (status == 'succeeded') gets wiped here.</span>
+
+<span class="sd">        job.clean(wipe=True) shells out over ssh to also delete the remote</span>
+<span class="sd">        stage directory, so each call is serialized through the same</span>
+<span class="sd">        per-host lock every other ssh-invoking call in this module uses</span>
+<span class="sd">        (_get_ssh_call_lock) -- this runs in the main thread after</span>
+<span class="sd">        run_all_jobs_bounded() returns, so there's no cross-thread race to</span>
+<span class="sd">        guard against, just avoiding an unbounded flurry of concurrent ssh</span>
+<span class="sd">        sessions to one host.</span>
+
+<span class="sd">        mark_processed() is skipped for jobs still in an "ongoing" status</span>
+<span class="sd">        (created/submitted/started -- matching expyre's own JobsDB.status_group</span>
+<span class="sd">        definition) rather than called unconditionally: this is the case</span>
+<span class="sd">        where _run_single_job exhausted its resume-on-transport-failure</span>
+<span class="sd">        retries (see _get_results_with_resume) and gave up while the remote</span>
+<span class="sd">        Slurm job may still genuinely be running. expyre's own</span>
+<span class="sd">        can_produce_results status group (jobsdb.py) -- consulted by</span>
+<span class="sd">        try_restart_from_prev when a later ExPyRe(...) call with the same</span>
+<span class="sd">        name/args is constructed -- excludes 'processed', so marking one of</span>
+<span class="sd">        these processed here would make it permanently unreattachable on a</span>
+<span class="sd">        restart even though the underlying Slurm job might finish</span>
+<span class="sd">        successfully on its own a few minutes later. 'failed'/'died' jobs</span>
+<span class="sd">        (definitively terminal) are still marked processed as before.</span>
+<span class="sd">        """</span>
+        <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">jobs</span><span class="p">:</span>
+            <span class="n">status</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">status</span> <span class="o">==</span> <span class="s2">"succeeded"</span><span class="p">:</span>
+                <span class="n">job_name</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">job</span><span class="p">))</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="k">with</span> <span class="n">_ssh_call_lock</span><span class="p">(</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="o">.</span><span class="n">sys_name</span><span class="p">,</span>
+                        <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">remote_info</span><span class="p">,</span> <span class="s2">"lock_timeout"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>
+                        <span class="sa">f</span><span class="s2">"cleanup of job </span><span class="si">{</span><span class="n">job_name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                    <span class="p">):</span>
+                        <span class="n">job</span><span class="o">.</span><span class="n">clean</span><span class="p">(</span><span class="n">wipe</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+                <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+                        <span class="s2">"Failed to wipe stage directory for job </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+                        <span class="n">job_name</span><span class="p">,</span>
+                        <span class="n">exc</span><span class="p">,</span>
+                    <span class="p">)</span>
+            <span class="k">if</span> <span class="n">status</span> <span class="ow">in</span> <span class="n">_ONGOING_JOB_STATUSES</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+                    <span class="s2">"Job </span><span class="si">%s</span><span class="s2"> still has ongoing status </span><span class="si">%r</span><span class="s2"> after giving up on it; "</span>
+                    <span class="s2">"leaving unprocessed so a future run can reattach to it."</span><span class="p">,</span>
+                    <span class="nb">getattr</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">job</span><span class="p">)),</span>
+                    <span class="n">status</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="n">job</span><span class="o">.</span><span class="n">mark_processed</span><span class="p">()</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">run_and_wait</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">function</span><span class="p">:</span> <span class="n">Callable</span><span class="p">,</span>
+        <span class="n">job_configs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
+        <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">]:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"run_and_wait working directory: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">())</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">submit_multiple_jobs</span><span class="p">(</span><span class="n">function</span><span class="p">,</span> <span class="n">job_configs</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="n">results</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">run_all_jobs_bounded</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">cleanup_jobs</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">results</span></div>
+
+
+
+<div class="viewcode-block" id="failure_signature">
+<a class="viewcode-back" href="../../../reference/api/remote_submission.html#alomancy.remote_submission.executor.failure_signature">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">failure_signature</span><span class="p">(</span><span class="n">exc</span><span class="p">:</span> <span class="ne">BaseException</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The exception's type and message with paths replaced, so the same</span>
+<span class="sd">    error in different jobs (each with its own stage directory) compares</span>
+<span class="sd">    equal: e.g. ``UnknownFileTypeError: Empty file: &lt;path&gt;``."""</span>
+    <span class="n">message</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\S*/\S+"</span><span class="p">,</span> <span class="s2">"&lt;path&gt;"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">))</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">message</span><span class="si">}</span><span class="s2">"</span></div>
+
+
+
+<div class="viewcode-block" id="submit_n">
+<a class="viewcode-back" href="../../../reference/api/remote_submission.html#alomancy.remote_submission.executor.submit_n">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">submit_n</span><span class="p">(</span>
+    <span class="n">function</span><span class="p">:</span> <span class="n">Callable</span><span class="p">,</span>
+    <span class="n">job_configs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
+    <span class="n">remote_info</span><span class="p">:</span> <span class="n">RemoteInfo</span><span class="p">,</span>
+    <span class="n">failures</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Generic N-times remote submission primitive: submit `function` once</span>
+<span class="sd">    per entry in `job_configs`, wait for every result, and clean up.</span>
+
+<span class="sd">    This is the one shared mechanism the modular AL architecture's</span>
+<span class="sd">    submission shapes are built from (see the registry/skeleton design):</span>
+<span class="sd">    the skeleton calls it directly to drive a trainer's N-times committee</span>
+<span class="sd">    loop (one job_configs entry per fit); a generator/evaluator module's</span>
+<span class="sd">    own local orchestrator entry point calls it internally to fan out</span>
+<span class="sd">    however many jobs it needs (one per selected MD seed, one per DFT</span>
+<span class="sd">    structure) -- the caller decides the shape, this function only handles</span>
+<span class="sd">    "submit these, wait, return index-aligned results, clean up".</span>
+
+<span class="sd">    Each entry of `job_configs` is the same shape `submit_multiple_jobs`/</span>
+<span class="sd">    `run_and_wait` already accept: a dict with `function_kwargs` (required)</span>
+<span class="sd">    and optionally `input_files`, `output_files`, `job_name`, `function`</span>
+<span class="sd">    (a per-job override of `function`, e.g. for mixed GO/SP batches).</span>
+
+<span class="sd">    Returns a list aligned to `job_configs` by index; a job whose worker</span>
+<span class="sd">    raised, or that could not be resumed to completion, contributes `None`</span>
+<span class="sd">    at its index rather than raising -- callers are expected to count</span>
+<span class="sd">    failures themselves and decide whether enough of the batch succeeded</span>
+<span class="sd">    to proceed (see the plan's partial-aware, failure-counted restart</span>
+<span class="sd">    design), not to treat a `None` as fatal on its own.</span>
+
+<span class="sd">    A thin wrapper around `RemoteJobExecutor.run_and_wait` -- it exists as</span>
+<span class="sd">    its own function so module entry points (trainer, generator, evaluator)</span>
+<span class="sd">    can depend on one stable, generic submission primitive without each</span>
+<span class="sd">    needing to know about `RemoteJobExecutor`/`RemoteInfo` construction</span>
+<span class="sd">    directly.</span>
+<span class="sd">    """</span>
+    <span class="n">executor</span> <span class="o">=</span> <span class="n">RemoteJobExecutor</span><span class="p">(</span><span class="n">remote_info</span><span class="p">)</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="n">executor</span><span class="o">.</span><span class="n">run_and_wait</span><span class="p">(</span><span class="n">function</span><span class="p">,</span> <span class="n">job_configs</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">failures</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># index -&gt; failure_signature for each job that raised.</span>
+        <span class="n">failures</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">executor</span><span class="o">.</span><span class="n">failures</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">results</span></div>
+
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2025-2026, Julian Holland
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../../_static/documentation_options.js?v=3469de9b"></script>
+    <script src="../../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=fd10adb8"></script>
+    </body>
+</html>

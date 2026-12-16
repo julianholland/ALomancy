@@ -1,0 +1,799 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="External property validation" href="external_property_validation.html"><link rel="prev" title="Configuration loading" href="configs.html">
+        <link rel="prefetch" href="../../_static/alomancy_logo.png" as="image">
+
+    <!-- Generated with Sphinx 8.1.3 and Furo 2025.12.19 -->
+        <title>Remote submission - ALomancy 0.0.post1</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../index.html"><div class="brand">ALomancy 0.0.post1</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../../_static/alomancy_logo.png" alt="Logo"/>
+  </div>
+  
+  
+</a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/first_run.html">Run your first active-learning loop</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/install.html">Install ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/set_up_an_hpc.html">Set up an HPC system</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/swap_modules.html">Swap any stage of the workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/start_from_existing_data.html">Start a run from existing data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/monitor_and_stop_a_run.html">Monitor and stop a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/fix_common_errors.html">Fix common start-up errors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/label_with_vasp.html">Label structures with VASP</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/label_with_fhi_aims.html">Label structures with FHI-aims</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/label_with_orca.html">Label structures with ORCA</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/filter_training_data.html">Filter the training and test sets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/write_a_workflow.html">Write a workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/add_an_mlip_trainer.html">Add an MLIP trainer</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul class="current">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../configuration/index.html">Configuration reference</a><input aria-label="Toggle navigation of Configuration reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/general.html">General settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/initialization.html">Initialization settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/training.html">Training settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/structure_generation.html">Structure generation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/high_accuracy_evaluation.html">High-accuracy evaluation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/external_property_validation.html">External property validation settings</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../cli.html">Command-line reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../modules.html">Modules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reports.html">Loop reports</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../deprecations.html">Deprecations and planned breaking changes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+<li class="toctree-l1 current has-children"><a class="reference internal" href="index.html">API reference</a><input aria-label="Toggle navigation of API reference" checked="" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="core.html">Core workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mlip.html">MLIP trainers and engines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="structure_generation.html">Structure generation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="high_accuracy_evaluation.html">High-accuracy evaluation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="database.html">Database</a></li>
+<li class="toctree-l2"><a class="reference internal" href="configs.html">Configuration loading</a></li>
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Remote submission</a></li>
+<li class="toctree-l2"><a class="reference internal" href="external_property_validation.html">External property validation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="utils.html">Utilities</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../explanation/how_alomancy_works.html">How ALomancy works</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../explanation/train_test_split.html">Starting data and the train/test split</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Contributing</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../contributing/index.html">Contribute to ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../contributing/writing_docs.html">Write documentation</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="https://github.com/julianholland/ALomancy/blob/master/docs/reference/api/remote_submission.rst?plain=true" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div><div class="edit-this-page">
+  <a class="muted-link" href="https://github.com/julianholland/ALomancy/edit/master/docs/reference/api/remote_submission.rst" rel="edit" title="Edit this page">
+    <svg><use href="#svg-pencil"></use></svg>
+    <span class="visually-hidden">Edit this page</span>
+  </a>
+</div><div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section id="remote-submission">
+<h1>Remote submission<a class="headerlink" href="#remote-submission" title="Link to this heading">¶</a></h1>
+<p>Submitting jobs to HPC systems through ExPyRe.</p>
+<section id="module-alomancy.remote_submission.executor">
+<span id="alomancy-remote-submission-executor"></span><h2><code class="docutils literal notranslate"><span class="pre">alomancy.remote_submission.executor</span></code><a class="headerlink" href="#module-alomancy.remote_submission.executor" title="Link to this heading">¶</a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.remote_submission.executor.acquire_local_expyre_lock">
+<span class="sig-prename descclassname"><span class="pre">alomancy.remote_submission.executor.</span></span><span class="sig-name descname"><span class="pre">acquire_local_expyre_lock</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/remote_submission/executor.html#acquire_local_expyre_lock"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.remote_submission.executor.acquire_local_expyre_lock" title="Link to this definition">¶</a></dt>
+<dd><p>Exclusively lock this process’s resolved ExPyRe local_stage_dir,
+raising immediately if another alomancy process already holds it.</p>
+<p>_ensure_expyre_db_thread_safe/_get_ssh_call_lock above only serialize
+<em>threads within this one process</em> – a plain threading.Lock gives zero
+protection between two separate alomancy processes (e.g. concurrent AL
+runs on different machines) that resolve to the same local_stage_dir,
+which happens whenever they share a jobs.db over a shared home
+directory (see alomancy/__init__.py’s _ensure_local_expyre_root, which
+gives each run its own local_stage_dir by default and makes this a
+last-resort guard rather than the primary defense). A second process
+mutating that same sqlite file/job-stage-dir tree outside this
+process’s control can make a job’s row vanish out from under this
+process’s poll loop, surfacing as a bare IndexError deep in expyre
+(func.py’s “list(config.db.jobs(id=…))[0]” pattern) with no
+indication of why – exactly the failure mode this guard exists to
+turn into an immediate, actionable error instead.</p>
+<p>fcntl.flock (not a hand-rolled PID file) is used because the OS
+releases it automatically the moment this process’s file descriptor
+closes – including on a crash or kill -9 – so a dead process can
+never leave a stale lock blocking a legitimate restart. POSIX-only,
+which matches this codebase’s Linux/HPC-only environment.</p>
+<p>Call once, early (pre_run_checks, before any remote submission); the
+lock is held for the rest of this process’s lifetime by keeping the
+open file handle referenced in _expyre_root_lock_handle. A no-op if
+this process already holds it, or if expyre has no local_stage_dir
+resolved yet (e.g. no HPC configured) – nothing to guard in that case.</p>
+<p>The check-and-set of _expyre_root_lock_handle is itself guarded by
+_expyre_root_lock_guard (double-checked locking, matching
+_get_ssh_call_lock’s pattern above): fcntl.flock is scoped per <em>open
+file description</em>, not per-process, so if this function ever ran from
+two threads in the same process at once, both could see the handle as
+unset and each open() a fresh file description to the same lock_path –
+the second would then fail to flock() against the first and raise
+“another alomancy process already holds the lock” against its own
+process. In current usage pre_run_checks() only ever calls this once
+from the main thread before any worker threads start, so this can’t
+actually happen today, but the guard costs nothing and keeps this
+function safe under any future call pattern.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.remote_submission.executor.relogin">
+<span class="sig-prename descclassname"><span class="pre">alomancy.remote_submission.executor.</span></span><span class="sig-name descname"><span class="pre">relogin</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sys_name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/remote_submission/executor.html#relogin"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.remote_submission.executor.relogin" title="Link to this definition">¶</a></dt>
+<dd><p>Log in to <em>sys_name</em>’s host again, interactively, by reopening the
+run’s ssh master (utils/ssh_master.py). Called from the live panel’s L
+key with the terminal handed over (progress.terminal_handoff). Every
+system on the same host is restored with it. Returns whether ssh works
+again.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>sys_name</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.remote_submission.executor.check_ssh_masters">
+<span class="sig-prename descclassname"><span class="pre">alomancy.remote_submission.executor.</span></span><span class="sig-name descname"><span class="pre">check_ssh_masters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">now</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/remote_submission/executor.html#check_ssh_masters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.remote_submission.executor.check_ssh_masters" title="Link to this definition">¶</a></dt>
+<dd><p>The master watch (run by the live monitor every
+progress.SSH_WATCH_INTERVAL s): a dead master is reopened silently
+where a key login works, otherwise its systems show “login needed”
+right away instead of after the next failed poll. After a failed
+reopen the next one waits twice as long (SSH_WATCH_INTERVAL up to
+REOPEN_BACKOFF_MAX); the liveness check itself (local, no login)
+still runs every time, so a login from the panel is seen at once.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>now</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em> | </em><em>None</em>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="alomancy.remote_submission.executor.RemoteJobExecutor">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">alomancy.remote_submission.executor.</span></span><span class="sig-name descname"><span class="pre">RemoteJobExecutor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">remote_info</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/remote_submission/executor.html#RemoteJobExecutor"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.remote_submission.executor.RemoteJobExecutor" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>General-purpose remote job submission utility.</p>
+<p>Handles submitting arbitrary functions to remote compute resources
+using the ExPyRe framework.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>remote_info</strong> (<a class="reference internal" href="configs.html#alomancy.configs.remote_info.RemoteInfo" title="alomancy.configs.remote_info.RemoteInfo"><em>RemoteInfo</em></a>)</p>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.remote_submission.executor.RemoteJobExecutor.submit_job">
+<span class="sig-name descname"><span class="pre">submit_job</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">function</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">function_kwargs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">input_files</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_files</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">job_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">item</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">resources</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">items</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">expyre_kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/remote_submission/executor.html#RemoteJobExecutor.submit_job"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.remote_submission.executor.RemoteJobExecutor.submit_job" title="Link to this definition">¶</a></dt>
+<dd><p><em>resources</em>: this job’s own expyre Resources; None uses the
+executor’s remote_info.resources. <em>items</em>: the per-structure or
+per-run items a job computing several at once stands for (see
+_item_data).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>function</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><em>Callable</em></a>)</p></li>
+<li><p><strong>function_kwargs</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a><em>]</em>)</p></li>
+<li><p><strong>input_files</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>Path</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
+<li><p><strong>output_files</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>Path</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
+<li><p><strong>job_name</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>None</em>)</p></li>
+<li><p><strong>item</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>None</em>)</p></li>
+<li><p><strong>resources</strong> (<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a><em> | </em><em>None</em>)</p></li>
+<li><p><strong>items</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><em>ExPyRe</em></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.remote_submission.executor.RemoteJobExecutor.run_all_jobs_bounded">
+<span class="sig-name descname"><span class="pre">run_all_jobs_bounded</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/remote_submission/executor.html#RemoteJobExecutor.run_all_jobs_bounded"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.remote_submission.executor.RemoteJobExecutor.run_all_jobs_bounded" title="Link to this definition">¶</a></dt>
+<dd><p>Start and wait for all submitted jobs, keeping at most
+remote_info.max_num_of_concurrent_jobs started at once. The instant one
+finishes (success or failure), the next pending job is started to
+fill its slot – ThreadPoolExecutor provides this rolling-window
+scheduling for free. Returned results stay index-aligned with the
+job_configs passed to submit_multiple_jobs, regardless of the order
+jobs actually complete in. Every individual ssh-invoking call (job
+start, and each job’s own status/result sync while being monitored)
+is serialized per HPC host regardless of max_num_of_concurrent_jobs – see
+_get_ssh_call_lock – but the surrounding wait/poll cadence keeps
+real concurrency.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a>[<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.remote_submission.executor.RemoteJobExecutor.cleanup_jobs">
+<span class="sig-name descname"><span class="pre">cleanup_jobs</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/remote_submission/executor.html#RemoteJobExecutor.cleanup_jobs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.remote_submission.executor.RemoteJobExecutor.cleanup_jobs" title="Link to this definition">¶</a></dt>
+<dd><p>Mark every job processed, and wipe the local (and remote) stage
+directory for jobs that succeeded.</p>
+<p>ExPyRe’s own mark_processed() is pure DB bookkeeping – it never
+touches the stage directory, which for a succeeded job already has
+its useful output safely copied out to cwd (ExPyRe’s own
+“if self.status == ‘succeeded’” copy-out block inside get_results(),
+which runs before this method is ever reached). Left unwiped, every
+job’s full stage directory – for mlip_committee jobs, this includes
+every checkpoint file rsynced during training – accumulates on
+local disk forever. Observed in production: 297 leftover
+run_mlip_committee_* stage directories, 249GB, going back to a run’s
+very first loop, repeatedly triggering “No space left on device”
+during later jobs’ mid-training syncs – which in turn caused at
+least one job’s get_results() to fail outright and its local
+prediction-eval output to end up corrupted/stale rather than the
+successful run’s actual data.</p>
+<p>Failed/died jobs are deliberately left alone: _salvage_partial_output
+(called from _run_single_job’s except block) may already have
+recovered what it could, but the stage directory itself can still be
+useful for manual postmortem, so only a job that actually finished
+(status == ‘succeeded’) gets wiped here.</p>
+<p>job.clean(wipe=True) shells out over ssh to also delete the remote
+stage directory, so each call is serialized through the same
+per-host lock every other ssh-invoking call in this module uses
+(_get_ssh_call_lock) – this runs in the main thread after
+run_all_jobs_bounded() returns, so there’s no cross-thread race to
+guard against, just avoiding an unbounded flurry of concurrent ssh
+sessions to one host.</p>
+<p>mark_processed() is skipped for jobs still in an “ongoing” status
+(created/submitted/started – matching expyre’s own JobsDB.status_group
+definition) rather than called unconditionally: this is the case
+where _run_single_job exhausted its resume-on-transport-failure
+retries (see _get_results_with_resume) and gave up while the remote
+Slurm job may still genuinely be running. expyre’s own
+can_produce_results status group (jobsdb.py) – consulted by
+try_restart_from_prev when a later ExPyRe(…) call with the same
+name/args is constructed – excludes ‘processed’, so marking one of
+these processed here would make it permanently unreattachable on a
+restart even though the underlying Slurm job might finish
+successfully on its own a few minutes later. ‘failed’/’died’ jobs
+(definitively terminal) are still marked processed as before.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.remote_submission.executor.failure_signature">
+<span class="sig-prename descclassname"><span class="pre">alomancy.remote_submission.executor.</span></span><span class="sig-name descname"><span class="pre">failure_signature</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">exc</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/remote_submission/executor.html#failure_signature"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.remote_submission.executor.failure_signature" title="Link to this definition">¶</a></dt>
+<dd><p>The exception’s type and message with paths replaced, so the same
+error in different jobs (each with its own stage directory) compares
+equal: e.g. <code class="docutils literal notranslate"><span class="pre">UnknownFileTypeError:</span> <span class="pre">Empty</span> <span class="pre">file:</span> <span class="pre">&lt;path&gt;</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>exc</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#BaseException" title="(in Python v3.15)"><em>BaseException</em></a>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.remote_submission.executor.submit_n">
+<span class="sig-prename descclassname"><span class="pre">alomancy.remote_submission.executor.</span></span><span class="sig-name descname"><span class="pre">submit_n</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">function</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">job_configs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">remote_info</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">failures</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/remote_submission/executor.html#submit_n"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.remote_submission.executor.submit_n" title="Link to this definition">¶</a></dt>
+<dd><p>Generic N-times remote submission primitive: submit <cite>function</cite> once
+per entry in <cite>job_configs</cite>, wait for every result, and clean up.</p>
+<p>This is the one shared mechanism the modular AL architecture’s
+submission shapes are built from (see the registry/skeleton design):
+the skeleton calls it directly to drive a trainer’s N-times committee
+loop (one job_configs entry per fit); a generator/evaluator module’s
+own local orchestrator entry point calls it internally to fan out
+however many jobs it needs (one per selected MD seed, one per DFT
+structure) – the caller decides the shape, this function only handles
+“submit these, wait, return index-aligned results, clean up”.</p>
+<p>Each entry of <cite>job_configs</cite> is the same shape <cite>submit_multiple_jobs</cite>/
+<cite>run_and_wait</cite> already accept: a dict with <cite>function_kwargs</cite> (required)
+and optionally <cite>input_files</cite>, <cite>output_files</cite>, <cite>job_name</cite>, <cite>function</cite>
+(a per-job override of <cite>function</cite>, e.g. for mixed GO/SP batches).</p>
+<p>Returns a list aligned to <cite>job_configs</cite> by index; a job whose worker
+raised, or that could not be resumed to completion, contributes <cite>None</cite>
+at its index rather than raising – callers are expected to count
+failures themselves and decide whether enough of the batch succeeded
+to proceed (see the plan’s partial-aware, failure-counted restart
+design), not to treat a <cite>None</cite> as fatal on its own.</p>
+<p>A thin wrapper around <cite>RemoteJobExecutor.run_and_wait</cite> – it exists as
+its own function so module entry points (trainer, generator, evaluator)
+can depend on one stable, generic submission primitive without each
+needing to know about <cite>RemoteJobExecutor</cite>/<cite>RemoteInfo</cite> construction
+directly.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>function</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><em>Callable</em></a>)</p></li>
+<li><p><strong>job_configs</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a><em>]</em><em>]</em>)</p></li>
+<li><p><strong>remote_info</strong> (<a class="reference internal" href="configs.html#alomancy.configs.remote_info.RemoteInfo" title="alomancy.configs.remote_info.RemoteInfo"><em>RemoteInfo</em></a>)</p></li>
+<li><p><strong>failures</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
+<li><p><strong>kwargs</strong> (<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a>[<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-alomancy.remote_submission.submitters">
+<span id="alomancy-remote-submission-submitters"></span><h2><code class="docutils literal notranslate"><span class="pre">alomancy.remote_submission.submitters</span></code><a class="headerlink" href="#module-alomancy.remote_submission.submitters" title="Link to this heading">¶</a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.remote_submission.submitters.dft_job_name">
+<span class="sig-prename descclassname"><span class="pre">alomancy.remote_submission.submitters.</span></span><span class="sig-name descname"><span class="pre">dft_job_name</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">function</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">index</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/remote_submission/submitters.html#dft_job_name"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.remote_submission.submitters.dft_job_name" title="Link to this definition">¶</a></dt>
+<dd><p>Short ExPyRe job name for one DFT structure, e.g. “sp_vasp_0”.</p>
+<p>ExPyRe adds its own <code class="docutils literal notranslate"><span class="pre">run_</span></code> prefix, so the function’s is dropped, and the
+section name (“high_accuracy_evaluation”) is left out: every character
+here ends up in the remote run directory (the evaluator’s
+max_output_dir_len, check_remote_path_length).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>function</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><em>Callable</em></a>)</p></li>
+<li><p><strong>index</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.remote_submission.submitters.projected_remote_output_dir">
+<span class="sig-prename descclassname"><span class="pre">alomancy.remote_submission.submitters.</span></span><span class="sig-name descname"><span class="pre">projected_remote_output_dir</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">remote_rundir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">job_name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">out_dir</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/remote_submission/submitters.html#projected_remote_output_dir"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.remote_submission.submitters.projected_remote_output_dir" title="Link to this definition">¶</a></dt>
+<dd><p>The remote directory a job’s <em>out_dir</em> (relative to the job’s stage
+directory) will have, with placeholder characters standing in for
+ExPyRe’s hash and random suffix. Exact in length, which is what
+check_remote_path_length needs.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>remote_rundir</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>job_name</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>out_dir</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.remote_submission.submitters.check_remote_path_length">
+<span class="sig-prename descclassname"><span class="pre">alomancy.remote_submission.submitters.</span></span><span class="sig-name descname"><span class="pre">check_remote_path_length</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">remote_rundir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">context</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/remote_submission/submitters.html#check_remote_path_length"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.remote_submission.submitters.check_remote_path_length" title="Link to this definition">¶</a></dt>
+<dd><p>Raise ValueError if <em>path</em> (from projected_remote_output_dir) is
+longer than <em>limit</em>, the evaluator’s own max_output_dir_len (registry
+entry point; e.g. run_vasp.MAX_OUTPUT_DIR_LEN). None: no limit.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>limit</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em> | </em><em>None</em>)</p></li>
+<li><p><strong>remote_rundir</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>context</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.remote_submission.submitters.expyre_remote_rundir">
+<span class="sig-prename descclassname"><span class="pre">alomancy.remote_submission.submitters.</span></span><span class="sig-name descname"><span class="pre">expyre_remote_rundir</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sys_name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/remote_submission/submitters.html#expyre_remote_rundir"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.remote_submission.submitters.expyre_remote_rundir" title="Link to this definition">¶</a></dt>
+<dd><p>The remote directory ExPyRe puts <em>sys_name</em>’s jobs in, or None if
+ExPyRe has no such system (it then fails on its own at submission) or
+runs it locally.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>sys_name</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a> | None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.remote_submission.submitters.ase_remote_submitter">
+<span class="sig-prename descclassname"><span class="pre">alomancy.remote_submission.submitters.</span></span><span class="sig-name descname"><span class="pre">ase_remote_submitter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">remote_info</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">base_name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">input_atoms_list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">function</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">per_structure_function</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">function_kwargs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_output_dir_len</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bundles</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bundle_function</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bundle_resources</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slots</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/remote_submission/submitters.html#ase_remote_submitter"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.remote_submission.submitters.ase_remote_submitter" title="Link to this definition">¶</a></dt>
+<dd><p>Submit one job per structure in input_atoms_list to a shared
+RemoteJobExecutor pool (bounded by remote_info.max_num_of_concurrent_jobs).</p>
+<p>per_structure_function, when given, must be the same length as
+input_atoms_list and picks which function each structure’s job runs
+(e.g. a mix of geometry-optimisation and single-point evaluation jobs
+sharing one submission queue instead of running as separate batches).
+When omitted, every structure uses the single shared <cite>function</cite>.
+Every job is named by dft_job_name (“go_vasp_3”, “sp_qe_0”), and its
+remote run directory is checked against max_output_dir_len (the
+evaluator’s registry entry point; None checks nothing) before anything
+is submitted.</p>
+<p>bundles (high_accuracy_evaluation/bundles.py): groups of indices into
+input_atoms_list run one after another in one job each, by
+<em>bundle_function</em> (run_sp_bundle) with that structure’s own
+per_structure_function / function as its single-point worker, and
+with <em>bundle_resources</em> (expyre Resources) as the job’s resources. Every
+structure, bundled or not, keeps the output directory
+<code class="docutils literal notranslate"><span class="pre">ase_output_&lt;its</span> <span class="pre">index&gt;</span></code>, registered as its job’s output.</p>
+<p>slots: the <code class="docutils literal notranslate"><span class="pre">(batch,</span> <span class="pre">slot)</span></code> of each structure (its output directory
+<code class="docutils literal notranslate"><span class="pre">batch_&lt;batch&gt;/ase_output_&lt;slot&gt;</span></code> and its job-name index), default
+<code class="docutils literal notranslate"><span class="pre">(batch,</span> <span class="pre">its</span> <span class="pre">position)</span></code>. A restart passes the places the structures
+had when they were first submitted (high_accuracy_calc_interface’s batch
+manifests), so every job is the same as before and ExPyRe reconnects to
+the one still queued instead of submitting it again; one submission can
+mix such structures with ones placed in a new batch.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>remote_info</strong> (<a class="reference internal" href="configs.html#alomancy.configs.remote_info.RemoteInfo" title="alomancy.configs.remote_info.RemoteInfo"><em>RemoteInfo</em></a>)</p></li>
+<li><p><strong>base_name</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>input_atoms_list</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><em>Atoms</em><em>]</em>)</p></li>
+<li><p><strong>function</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><em>Callable</em></a><em> | </em><em>None</em>)</p></li>
+<li><p><strong>per_structure_function</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><em>Callable</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
+<li><p><strong>batch</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p></li>
+<li><p><strong>function_kwargs</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
+<li><p><strong>max_output_dir_len</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em> | </em><em>None</em>)</p></li>
+<li><p><strong>bundles</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>]</em><em>] </em><em>| </em><em>None</em>)</p></li>
+<li><p><strong>bundle_function</strong> (<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><em>Callable</em></a><em> | </em><em>None</em>)</p></li>
+<li><p><strong>bundle_resources</strong> (<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a><em> | </em><em>None</em>)</p></li>
+<li><p><strong>slots</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>]</em><em>] </em><em>| </em><em>None</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="external_property_validation.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">External property validation</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="configs.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Configuration loading</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2025-2026, Julian Holland
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Remote submission</a><ul>
+<li><a class="reference internal" href="#module-alomancy.remote_submission.executor"><code class="docutils literal notranslate"><span class="pre">alomancy.remote_submission.executor</span></code></a><ul>
+<li><a class="reference internal" href="#alomancy.remote_submission.executor.acquire_local_expyre_lock"><code class="docutils literal notranslate"><span class="pre">acquire_local_expyre_lock()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.remote_submission.executor.relogin"><code class="docutils literal notranslate"><span class="pre">relogin()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.remote_submission.executor.check_ssh_masters"><code class="docutils literal notranslate"><span class="pre">check_ssh_masters()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.remote_submission.executor.RemoteJobExecutor"><code class="docutils literal notranslate"><span class="pre">RemoteJobExecutor</span></code></a><ul>
+<li><a class="reference internal" href="#alomancy.remote_submission.executor.RemoteJobExecutor.submit_job"><code class="docutils literal notranslate"><span class="pre">RemoteJobExecutor.submit_job()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.remote_submission.executor.RemoteJobExecutor.run_all_jobs_bounded"><code class="docutils literal notranslate"><span class="pre">RemoteJobExecutor.run_all_jobs_bounded()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.remote_submission.executor.RemoteJobExecutor.cleanup_jobs"><code class="docutils literal notranslate"><span class="pre">RemoteJobExecutor.cleanup_jobs()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#alomancy.remote_submission.executor.failure_signature"><code class="docutils literal notranslate"><span class="pre">failure_signature()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.remote_submission.executor.submit_n"><code class="docutils literal notranslate"><span class="pre">submit_n()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-alomancy.remote_submission.submitters"><code class="docutils literal notranslate"><span class="pre">alomancy.remote_submission.submitters</span></code></a><ul>
+<li><a class="reference internal" href="#alomancy.remote_submission.submitters.dft_job_name"><code class="docutils literal notranslate"><span class="pre">dft_job_name()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.remote_submission.submitters.projected_remote_output_dir"><code class="docutils literal notranslate"><span class="pre">projected_remote_output_dir()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.remote_submission.submitters.check_remote_path_length"><code class="docutils literal notranslate"><span class="pre">check_remote_path_length()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.remote_submission.submitters.expyre_remote_rundir"><code class="docutils literal notranslate"><span class="pre">expyre_remote_rundir()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.remote_submission.submitters.ase_remote_submitter"><code class="docutils literal notranslate"><span class="pre">ase_remote_submitter()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../../_static/documentation_options.js?v=3469de9b"></script>
+    <script src="../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=fd10adb8"></script>
+    </body>
+</html>

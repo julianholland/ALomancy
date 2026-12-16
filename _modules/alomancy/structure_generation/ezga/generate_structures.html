@@ -1,0 +1,1381 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html">
+        <link rel="prefetch" href="../../../../_static/alomancy_logo.png" as="image">
+
+    <!-- Generated with Sphinx 8.1.3 and Furo 2025.12.19 -->
+        <title>alomancy.structure_generation.ezga.generate_structures - ALomancy 0.0.post1</title>
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../../../index.html"><div class="brand">ALomancy 0.0.post1</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../../../../_static/alomancy_logo.png" alt="Logo"/>
+  </div>
+  
+  
+</a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/first_run.html">Run your first active-learning loop</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/install.html">Install ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/set_up_an_hpc.html">Set up an HPC system</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/swap_modules.html">Swap any stage of the workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/start_from_existing_data.html">Start a run from existing data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/monitor_and_stop_a_run.html">Monitor and stop a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/fix_common_errors.html">Fix common start-up errors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/label_with_vasp.html">Label structures with VASP</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/label_with_fhi_aims.html">Label structures with FHI-aims</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/label_with_orca.html">Label structures with ORCA</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/filter_training_data.html">Filter the training and test sets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/write_a_workflow.html">Write a workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/add_an_mlip_trainer.html">Add an MLIP trainer</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../../reference/configuration/index.html">Configuration reference</a><input aria-label="Toggle navigation of Configuration reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/general.html">General settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/initialization.html">Initialization settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/training.html">Training settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/structure_generation.html">Structure generation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/high_accuracy_evaluation.html">High-accuracy evaluation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/external_property_validation.html">External property validation settings</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/cli.html">Command-line reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/modules.html">Modules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/reports.html">Loop reports</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/glossary.html">Glossary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/deprecations.html">Deprecations and planned breaking changes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/changelog.html">Changelog</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../../reference/api/index.html">API reference</a><input aria-label="Toggle navigation of API reference" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/core.html">Core workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/mlip.html">MLIP trainers and engines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/structure_generation.html">Structure generation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/high_accuracy_evaluation.html">High-accuracy evaluation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/database.html">Database</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/configs.html">Configuration loading</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/remote_submission.html">Remote submission</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/external_property_validation.html">External property validation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/utils.html">Utilities</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../explanation/how_alomancy_works.html">How ALomancy works</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../explanation/train_test_split.html">Starting data and the train/test split</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Contributing</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../contributing/index.html">Contribute to ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../contributing/writing_docs.html">Write documentation</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for alomancy.structure_generation.ezga.generate_structures</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""EZGA structure generator (``structure_generation.generator: "ezga"``).</span>
+
+<span class="sd">``structure_generation.ezga_kwargs`` is EZGA's own config (the dict its YAML</span>
+<span class="sd">holds), plus ALomancy keys: ``structure_selection_kwargs``, ``local``,</span>
+<span class="sd">and ``atom_mutation_elements`` / ``extra_mutation_funcs``, which shape the</span>
+<span class="sd">default mutations (see _mutation_defaults). ALomancy fills in what it</span>
+<span class="sd">owns: the calculator (the loop's best model, wrapped in EZGA's</span>
+<span class="sd">``ase_calculator`` with the user's</span>
+<span class="sd">``simulator.calculator`` settings), the seeds, the output and database</span>
+<span class="sd">paths, ``resume`` and ``rng``. The search runs as one remote job on</span>
+<span class="sd">``structure_generation.hpc`` (or in-process with ``local: true``), and the</span>
+<span class="sd">candidates are read back from EZGA's database: the offspring of the most</span>
+<span class="sd">recent generations, up to ``num_of_structures_to_generate``.</span>
+<span class="sd">"""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">itertools</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase</span><span class="w"> </span><span class="kn">import</span> <span class="n">Atoms</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">write</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.mlip.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">CalculatorSpec</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.clean_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">drop_unwritable_info</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.file_saving_and_parsing</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_xyz</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.seed_selection</span><span class="w"> </span><span class="kn">import</span> <span class="n">mark_structures_for_dft</span><span class="p">,</span> <span class="n">select_diverse_seeds</span>
+
+<span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+
+<span class="n">_EZGA_DIRNAME</span> <span class="o">=</span> <span class="s2">"ezga"</span>
+<span class="n">_CANDIDATES_FILENAME</span> <span class="o">=</span> <span class="s2">"ezga_candidates.xyz"</span>
+<span class="n">_SEEDS_FILENAME</span> <span class="o">=</span> <span class="s2">"ezga_seeds.xyz"</span>
+<span class="n">_INITIAL_POPULATION_FILENAME</span> <span class="o">=</span> <span class="s2">"initial_population.xyz"</span>
+<span class="n">_DEFAULT_NUM_OF_SEEDS</span> <span class="o">=</span> <span class="mi">8</span>
+<span class="n">_MODULE</span> <span class="o">=</span> <span class="s2">"alomancy.structure_generation.ezga.generate_structures"</span>
+
+<span class="c1"># ezga_kwargs keys that are ALomancy's, popped before EZGA sees the config.</span>
+<span class="c1"># atom_mutation_elements and extra_mutation_funcs are expanded into</span>
+<span class="c1"># mutation_funcs by _resolve and never reach the resolved config; listed</span>
+<span class="c1"># here too so they can't leak to EZGA.</span>
+<span class="n">_ALOMANCY_KEYS</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">"structure_selection_kwargs"</span><span class="p">,</span>
+    <span class="s2">"local"</span><span class="p">,</span>
+    <span class="s2">"atom_mutation_elements"</span><span class="p">,</span>
+    <span class="s2">"extra_mutation_funcs"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">_MUTATION_DEFAULT_KEYS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"atom_mutation_elements"</span><span class="p">,</span> <span class="s2">"extra_mutation_funcs"</span><span class="p">)</span>
+<span class="n">_SELECTION_KEYS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"num_of_seeds"</span><span class="p">,</span> <span class="s2">"enforce_chemical_diversity"</span><span class="p">}</span>
+
+<span class="c1"># EZGA settings ALomancy sets itself; a user value raises.</span>
+<span class="n">_OWNED_KEYS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"output_path"</span><span class="p">:</span> <span class="s2">"ALomancy writes each loop's search to its own directory"</span><span class="p">,</span>
+    <span class="s2">"resume"</span><span class="p">:</span> <span class="s2">"every search starts fresh (ALomancy restarts a crashed search)"</span><span class="p">,</span>
+    <span class="s2">"rng"</span><span class="p">:</span> <span class="s2">"EZGA is seeded from general.seed"</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="n">_OWNED_POPULATION_KEYS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"dataset_path"</span><span class="p">:</span> <span class="s2">"the seeds are ALomancy's training structures"</span><span class="p">,</span>
+    <span class="s2">"db_path"</span><span class="p">:</span> <span class="s2">"ALomancy reads the candidates from this database"</span><span class="p">,</span>
+    <span class="s2">"db_ro_path"</span><span class="p">:</span> <span class="s2">"ALomancy reads the candidates from this database"</span><span class="p">,</span>
+    <span class="s2">"storage"</span><span class="p">:</span> <span class="s2">"the candidates are read from EZGA's database, so it must persist"</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="c1"># ase_calculator's own arguments that aren't settings: the model is the</span>
+<span class="c1"># loop's best model.</span>
+<span class="n">_OWNED_CALCULATOR_KEYS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"calculator"</span><span class="p">}</span>
+
+<span class="c1"># The 1.0.3 ezga_kwargs keys, with where each setting lives now.</span>
+<span class="n">_REMOVED_KEYS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"population_size"</span><span class="p">:</span> <span class="s2">"multiobjective.size"</span><span class="p">,</span>
+    <span class="s2">"mutation_operators"</span><span class="p">:</span> <span class="s2">"mutation_funcs (EZGA's own list of mutation factories)"</span><span class="p">,</span>
+    <span class="s2">"min_atoms"</span><span class="p">:</span> <span class="p">(</span>
+        <span class="s2">"the min_atoms argument of bounded_mutation_remove, or "</span>
+        <span class="s2">"structure_generation.structure_selection_kwargs.atom_number_range"</span>
+    <span class="p">),</span>
+    <span class="s2">"max_atoms"</span><span class="p">:</span> <span class="p">(</span>
+        <span class="s2">"the max_atoms argument of bounded_mutation_add, or "</span>
+        <span class="s2">"structure_generation.structure_selection_kwargs.atom_number_range"</span>
+    <span class="p">),</span>
+<span class="p">}</span>
+
+<span class="c1"># Element-independent defaults, after the EZGA wiki's MLIP active-learning</span>
+<span class="c1"># example (Examples/MLIP-Active-Learning): a wide population (100), a low,</span>
+<span class="c1"># constant selection temperature, a looser collision check, composition</span>
+<span class="c1"># niching and full relaxations. The mutations and the composition feature</span>
+<span class="c1"># depend on general.elements and are added by _default_kwargs;</span>
+<span class="c1"># max_generations is derived from num_of_structures_to_generate (_resolve).</span>
+<span class="n">_EZGA_KWARGS_DEFAULTS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"structure_selection_kwargs"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"num_of_seeds"</span><span class="p">:</span> <span class="n">_DEFAULT_NUM_OF_SEEDS</span><span class="p">,</span>
+        <span class="s2">"enforce_chemical_diversity"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"local"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="s2">"population"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"filter_duplicates"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"collision_factor"</span><span class="p">:</span> <span class="mf">0.6</span><span class="p">},</span>
+    <span class="s2">"thermostat"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"initial_temperature"</span><span class="p">:</span> <span class="mf">0.05</span><span class="p">,</span> <span class="s2">"constant_temperature"</span><span class="p">:</span> <span class="kc">True</span><span class="p">},</span>
+    <span class="s2">"multiobjective"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"size"</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span> <span class="s2">"composition_repulsion_weight"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">},</span>
+    <span class="s2">"variation"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"initial_mutation_rate"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span>
+        <span class="s2">"min_mutation_rate"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span>
+        <span class="s2">"crossover_probability"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"simulator"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"mode"</span><span class="p">:</span> <span class="s2">"sampling"</span><span class="p">,</span>
+        <span class="s2">"calculator"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"fmax"</span><span class="p">:</span> <span class="mf">0.05</span><span class="p">,</span> <span class="s2">"steps_max"</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span> <span class="s2">"optimizer"</span><span class="p">:</span> <span class="s2">"FIRE"</span><span class="p">},</span>
+    <span class="p">},</span>
+<span class="p">}</span>
+<span class="c1"># Without max_generations, enough generations for twice</span>
+<span class="c1"># num_of_structures_to_generate, and at least this many.</span>
+<span class="n">_MIN_DERIVED_GENERATIONS</span> <span class="o">=</span> <span class="mi">5</span>
+
+<span class="c1"># Keys of mutation/feature factories that name chemical species.</span>
+<span class="n">_SPECIES_KEYS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"species"</span><span class="p">,</span>
+    <span class="s2">"species_add"</span><span class="p">,</span>
+    <span class="s2">"species_remove"</span><span class="p">,</span>
+    <span class="s2">"bound"</span><span class="p">,</span>
+    <span class="s2">"molecule"</span><span class="p">,</span>
+    <span class="s2">"IDs"</span><span class="p">,</span>
+    <span class="s2">"ID1"</span><span class="p">,</span>
+    <span class="s2">"ID2"</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="n">_MOLECULE_KEYS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"species"</span><span class="p">,</span>
+    <span class="s2">"species_add"</span><span class="p">,</span>
+    <span class="s2">"species_remove"</span><span class="p">,</span>
+    <span class="s2">"molecule"</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="c1"># hise.overrides keys (dot paths) ALomancy owns, as at the top level.</span>
+<span class="n">_OWNED_OVERRIDE_KEYS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"output_path"</span><span class="p">,</span>
+    <span class="s2">"resume"</span><span class="p">,</span>
+    <span class="s2">"rng"</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">(</span><span class="sa">f</span><span class="s2">"population.</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_OWNED_POPULATION_KEYS</span><span class="p">),</span>
+<span class="p">}</span>
+<span class="n">_CALCULATOR_OVERRIDE</span> <span class="o">=</span> <span class="s2">"simulator.calculator"</span>
+
+
+<div class="viewcode-block" id="objective_energy_per_atom">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.ezga.generate_structures.objective_energy_per_atom">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">objective_energy_per_atom</span><span class="p">(</span><span class="n">scale</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Any</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return an EZGA objective based on potential energy per atom."""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute</span><span class="p">(</span><span class="n">dataset</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+        <span class="n">energies</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">dataset</span><span class="o">.</span><span class="n">get_all_energies</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">compositions</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">get_all_compositions</span><span class="p">(</span><span class="n">return_species</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">atom_counts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">compositions</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">energies</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="n">atom_counts</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"EZGA energies and compositions contain different numbers "</span>
+                <span class="s2">"of structures."</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">atom_counts</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Cannot compute energy per atom for an empty structure."</span><span class="p">)</span>
+        <span class="c1"># Initial EZGA seeds have not been evaluated by the model yet and therefore</span>
+        <span class="c1"># carry NaN energies.  Match EZGA objective_energy semantics by using a</span>
+        <span class="c1"># neutral zero until the simulator populates their energies.</span>
+        <span class="n">clean_energies</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan_to_num</span><span class="p">(</span><span class="n">energies</span><span class="p">,</span> <span class="n">nan</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">scale</span> <span class="o">*</span> <span class="n">clean_energies</span> <span class="o">/</span> <span class="n">atom_counts</span>
+
+    <span class="k">return</span> <span class="n">compute</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_bounded</span><span class="p">(</span>
+    <span class="n">mutation</span><span class="p">:</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">min_atoms</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">max_atoms</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Wrap an EZGA mutation so a result outside [min_atoms, max_atoms]</span>
+<span class="sd">    (or an input already at the limit it would cross) is rejected (None,</span>
+<span class="sd">    EZGA's no-op). Passes EZGA's rng through so the search stays seeded."""</span>
+    <span class="n">takes_rng</span> <span class="o">=</span> <span class="s2">"rng"</span> <span class="ow">in</span> <span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">mutation</span><span class="p">)</span><span class="o">.</span><span class="n">parameters</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">apply</span><span class="p">(</span><span class="n">structure</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">rng</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">Generator</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+        <span class="n">n</span> <span class="o">=</span> <span class="n">structure</span><span class="o">.</span><span class="n">AtomPositionManager</span><span class="o">.</span><span class="n">atomCount</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">max_atoms</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">n</span> <span class="o">&gt;=</span> <span class="n">max_atoms</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+            <span class="n">min_atoms</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">n</span> <span class="o">&lt;=</span> <span class="n">min_atoms</span>
+        <span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">mutation</span><span class="p">(</span><span class="n">structure</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="n">rng</span><span class="p">)</span> <span class="k">if</span> <span class="n">takes_rng</span> <span class="k">else</span> <span class="n">mutation</span><span class="p">(</span><span class="n">structure</span><span class="p">)</span>
+        <span class="n">candidate</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)</span> <span class="k">else</span> <span class="n">result</span>
+        <span class="k">if</span> <span class="n">candidate</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">n_new</span> <span class="o">=</span> <span class="n">candidate</span><span class="o">.</span><span class="n">AtomPositionManager</span><span class="o">.</span><span class="n">atomCount</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">max_atoms</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">n_new</span> <span class="o">&gt;</span> <span class="n">max_atoms</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+            <span class="n">min_atoms</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">n_new</span> <span class="o">&lt;</span> <span class="n">min_atoms</span>
+        <span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="n">result</span>
+
+    <span class="k">return</span> <span class="n">apply</span>
+
+
+<div class="viewcode-block" id="bounded_mutation_add">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.ezga.generate_structures.bounded_mutation_add">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">bounded_mutation_add</span><span class="p">(</span>
+    <span class="n">species</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+    <span class="n">max_atoms</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">bound</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">collision_tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.0</span><span class="p">,</span>
+    <span class="n">slab</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""EZGA's add mutation, never growing a structure past *max_atoms*."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">ezga.variation.mutation</span><span class="w"> </span><span class="kn">import</span> <span class="n">mutation_add</span>
+
+    <span class="n">mutation</span> <span class="o">=</span> <span class="n">mutation_add</span><span class="p">(</span>
+        <span class="n">species</span><span class="o">=</span><span class="n">species</span><span class="p">,</span> <span class="n">bound</span><span class="o">=</span><span class="n">bound</span><span class="p">,</span> <span class="n">collision_tolerance</span><span class="o">=</span><span class="n">collision_tolerance</span><span class="p">,</span> <span class="n">slab</span><span class="o">=</span><span class="n">slab</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">_bounded</span><span class="p">(</span><span class="n">mutation</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">max_atoms</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="bounded_mutation_remove">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">bounded_mutation_remove</span><span class="p">(</span>
+    <span class="n">species</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">min_atoms</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""EZGA's remove mutation, never shrinking a structure below *min_atoms*."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">ezga.variation.mutation</span><span class="w"> </span><span class="kn">import</span> <span class="n">mutation_remove</span>
+
+    <span class="k">return</span> <span class="n">_bounded</span><span class="p">(</span><span class="n">mutation_remove</span><span class="p">(</span><span class="n">species</span><span class="o">=</span><span class="n">species</span><span class="p">),</span> <span class="n">min_atoms</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="bounded_mutation_remove_molecule">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove_molecule">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">bounded_mutation_remove_molecule</span><span class="p">(</span>
+    <span class="n">molecule</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">min_atoms</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Remove one whole *molecule* (formula or ``smiles-...``, e.g.</span>
+<span class="sd">    ``"smiles-O"``): a connected fragment of exactly that molecule's</span>
+<span class="sd">    elements, picked with EZGA's rng. None (EZGA's no-op) when there is</span>
+<span class="sd">    none, or when the result would have fewer than *min_atoms* atoms. Not</span>
+<span class="sd">    in the defaults: list it in ezga_kwargs.mutation_funcs yourself."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">ezga.variation.mutation_adsorbates</span><span class="w"> </span><span class="kn">import</span> <span class="n">identify_adsorbates</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.molecules</span><span class="w"> </span><span class="kn">import</span> <span class="n">molecule_symbols</span>
+
+    <span class="n">target</span> <span class="o">=</span> <span class="n">molecule_symbols</span><span class="p">(</span><span class="n">molecule</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">in_molecule</span><span class="p">(</span><span class="n">idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">structure</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">structure</span><span class="o">.</span><span class="n">AtomPositionManager</span><span class="o">.</span><span class="n">atomLabelsList</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="ow">in</span> <span class="n">target</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">mutation</span><span class="p">(</span><span class="n">structure</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">rng</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">Generator</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+        <span class="n">rng</span> <span class="o">=</span> <span class="n">rng</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">()</span>
+        <span class="n">found</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">fragment</span>
+            <span class="k">for</span> <span class="n">fragment</span> <span class="ow">in</span> <span class="n">identify_adsorbates</span><span class="p">(</span><span class="n">structure</span><span class="p">,</span> <span class="p">[</span><span class="n">in_molecule</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">Counter</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">label</span><span class="p">)</span> <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">fragment</span><span class="o">.</span><span class="n">labels</span><span class="p">)</span> <span class="o">==</span> <span class="n">target</span>
+        <span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">found</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">child</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">structure</span><span class="p">)</span>
+        <span class="n">child</span><span class="o">.</span><span class="n">AtomPositionManager</span><span class="o">.</span><span class="n">remove_atom</span><span class="p">(</span><span class="n">found</span><span class="p">[</span><span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">))]</span><span class="o">.</span><span class="n">indices</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">child</span>
+
+    <span class="k">return</span> <span class="n">_bounded</span><span class="p">(</span><span class="n">mutation</span><span class="p">,</span> <span class="n">min_atoms</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_default_kwargs</span><span class="p">(</span>
+    <span class="n">elements</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+    <span class="n">atom_number_range</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="n">atom_mutation_elements</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The defaults: rattle, strain and the composition feature over all of</span>
+<span class="sd">    general.elements; a bounded add and remove per element of</span>
+<span class="sd">    *atom_mutation_elements* (default general.elements) and a swap per</span>
+<span class="sd">    ordered pair of them, with the limits from the seed filter's</span>
+<span class="sd">    atom_number_range (unbounded when it isn't set, or with HiSE: _resolve</span>
+<span class="sd">    passes None)."""</span>
+    <span class="n">atom_elements</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span>
+        <span class="n">elements</span> <span class="k">if</span> <span class="n">atom_mutation_elements</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">atom_mutation_elements</span>
+    <span class="p">)</span>
+    <span class="n">min_atoms</span> <span class="o">=</span> <span class="n">max_atoms</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">atom_number_range</span> <span class="ow">and</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">atom_number_range</span><span class="p">)</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">):</span>
+        <span class="n">min_atoms</span><span class="p">,</span> <span class="n">max_atoms</span> <span class="o">=</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">atom_number_range</span><span class="p">)</span>
+    <span class="n">mutations</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">{</span>
+            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"ezga.variation.mutation.mutation_rattle"</span><span class="p">,</span>
+            <span class="s2">"std"</span><span class="p">:</span> <span class="mf">0.05</span><span class="p">,</span>
+            <span class="s2">"species"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">elements</span><span class="p">),</span>
+        <span class="p">},</span>
+        <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"ezga.variation.mutation.mutation_random_strain"</span><span class="p">,</span> <span class="s2">"max_strain"</span><span class="p">:</span> <span class="mf">0.02</span><span class="p">},</span>
+    <span class="p">]</span>
+    <span class="k">for</span> <span class="n">element</span> <span class="ow">in</span> <span class="n">atom_elements</span><span class="p">:</span>
+        <span class="n">mutations</span> <span class="o">+=</span> <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_MODULE</span><span class="si">}</span><span class="s2">.bounded_mutation_add"</span><span class="p">,</span>
+                <span class="s2">"species"</span><span class="p">:</span> <span class="p">[</span><span class="n">element</span><span class="p">],</span>
+                <span class="s2">"max_atoms"</span><span class="p">:</span> <span class="n">max_atoms</span><span class="p">,</span>
+            <span class="p">},</span>
+            <span class="p">{</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_MODULE</span><span class="si">}</span><span class="s2">.bounded_mutation_remove"</span><span class="p">,</span>
+                <span class="s2">"species"</span><span class="p">:</span> <span class="n">element</span><span class="p">,</span>
+                <span class="s2">"min_atoms"</span><span class="p">:</span> <span class="n">min_atoms</span><span class="p">,</span>
+            <span class="p">},</span>
+        <span class="p">]</span>
+    <span class="n">mutations</span> <span class="o">+=</span> <span class="p">[</span>
+        <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"ezga.variation.mutation.mutation_swap"</span><span class="p">,</span> <span class="s2">"ID1"</span><span class="p">:</span> <span class="n">a</span><span class="p">,</span> <span class="s2">"ID2"</span><span class="p">:</span> <span class="n">b</span><span class="p">}</span>
+        <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">itertools</span><span class="o">.</span><span class="n">permutations</span><span class="p">(</span><span class="n">atom_elements</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="p">]</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="o">**</span><span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">_EZGA_KWARGS_DEFAULTS</span><span class="p">),</span>
+        <span class="s2">"mutation_funcs"</span><span class="p">:</span> <span class="n">mutations</span><span class="p">,</span>
+        <span class="s2">"evaluator"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"features_funcs"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"ezga.evaluator.features.feature_composition_vector"</span><span class="p">,</span>
+                    <span class="s2">"IDs"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">elements</span><span class="p">),</span>
+                <span class="p">}</span>
+            <span class="p">],</span>
+            <span class="s2">"objectives_funcs"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"type"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_MODULE</span><span class="si">}</span><span class="s2">.objective_energy_per_atom"</span><span class="p">}],</span>
+        <span class="p">},</span>
+    <span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_merge</span><span class="p">(</span><span class="n">defaults</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">user</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""User settings over the defaults: dicts merge key by key at every</span>
+<span class="sd">    level; anything else (lists such as mutation_funcs, scalars) replaces</span>
+<span class="sd">    the default."""</span>
+    <span class="n">merged</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">defaults</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">user</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">merged</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">),</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="n">merged</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">_merge</span><span class="p">(</span><span class="n">merged</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="n">value</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">merged</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">merged</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_species</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">elements</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">where</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Raise on a species name outside general.elements anywhere in a</span>
+<span class="sd">    mutation or evaluator entry. Under the keys that take molecules</span>
+<span class="sd">    (_MOLECULE_KEYS) a name that isn't an element must be a molecule SAGE</span>
+<span class="sd">    builds (a formula or ``smiles-...``) made of general.elements."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">ase.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">chemical_symbols</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.molecules</span><span class="w"> </span><span class="kn">import</span> <span class="n">validate_molecules</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">value</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_SPECIES_KEYS</span> <span class="ow">and</span> <span class="n">item</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="n">item</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="n">item</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="nb">list</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">):</span>
+                    <span class="n">unknown</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+                        <span class="p">{</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="nb">str</span><span class="p">)}</span> <span class="o">-</span> <span class="n">elements</span>
+                    <span class="p">)</span>
+                    <span class="c1"># An element symbol outside general.elements is an</span>
+                    <span class="c1"># error under any key; other names may be molecules.</span>
+                    <span class="n">molecules</span> <span class="o">=</span> <span class="p">(</span>
+                        <span class="p">[</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">unknown</span> <span class="k">if</span> <span class="n">n</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">chemical_symbols</span><span class="p">]</span>
+                        <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_MOLECULE_KEYS</span>
+                        <span class="k">else</span> <span class="p">[]</span>
+                    <span class="p">)</span>
+                    <span class="n">bad</span> <span class="o">=</span> <span class="p">[</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">unknown</span> <span class="k">if</span> <span class="n">n</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">molecules</span><span class="p">]</span>
+                    <span class="k">if</span> <span class="n">bad</span><span class="p">:</span>
+                        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                            <span class="sa">f</span><span class="s2">"structure_generation.ezga_kwargs.</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> "</span>
+                            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">bad</span><span class="si">}</span><span class="s2"> not in general.elements </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">elements</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+                            <span class="o">+</span> <span class="p">(</span>
+                                <span class="s2">"."</span>
+                                <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_MOLECULE_KEYS</span>
+                                <span class="k">else</span> <span class="sa">f</span><span class="s2">" (</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> takes elements, not molecules)."</span>
+                            <span class="p">)</span>
+                        <span class="p">)</span>
+                    <span class="k">if</span> <span class="n">molecules</span><span class="p">:</span>
+                        <span class="n">validate_molecules</span><span class="p">(</span>
+                            <span class="n">molecules</span><span class="p">,</span>
+                            <span class="nb">sorted</span><span class="p">(</span><span class="n">elements</span><span class="p">),</span>
+                            <span class="sa">f</span><span class="s2">"structure_generation.ezga_kwargs.</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                        <span class="p">)</span>
+            <span class="n">_check_species</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">elements</span><span class="p">,</span> <span class="n">where</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">list</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">value</span><span class="p">:</span>
+            <span class="n">_check_species</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">elements</span><span class="p">,</span> <span class="n">where</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_molecule_names</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Molecule names (not element symbols) under the molecule keys</span>
+<span class="sd">    anywhere in a list of mutation entries, in order, once each."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">ase.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">chemical_symbols</span>
+
+    <span class="n">found</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">value</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_MOLECULE_KEYS</span> <span class="ow">and</span> <span class="n">item</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="n">item</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="n">item</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="nb">list</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">):</span>
+                    <span class="n">found</span> <span class="o">+=</span> <span class="p">[</span>
+                        <span class="n">n</span>
+                        <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span>
+                        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">n</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">chemical_symbols</span>
+                    <span class="p">]</span>
+            <span class="n">found</span> <span class="o">+=</span> <span class="n">_molecule_names</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">list</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">value</span><span class="p">:</span>
+            <span class="n">found</span> <span class="o">+=</span> <span class="n">_molecule_names</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">found</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_mutation_defaults</span><span class="p">(</span><span class="n">user</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">elements</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""(atom_mutation_elements, extra_mutation_funcs) from the user's</span>
+<span class="sd">    ezga_kwargs. Without molecules in extra_mutation_funcs,</span>
+<span class="sd">    atom_mutation_elements defaults to general.elements; with them it must</span>
+<span class="sd">    be stated, since the default would add and remove the molecules'</span>
+<span class="sd">    elements as single atoms."""</span>
+    <span class="n">where</span> <span class="o">=</span> <span class="s2">"structure_generation.ezga_kwargs"</span>
+    <span class="k">if</span> <span class="s2">"mutation_funcs"</span> <span class="ow">in</span> <span class="n">user</span><span class="p">:</span>
+        <span class="n">both</span> <span class="o">=</span> <span class="p">[</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_MUTATION_DEFAULT_KEYS</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">user</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">both</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">: mutation_funcs replaces the default mutations, so "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">' and '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">both</span><span class="p">)</span><span class="si">}</span><span class="s2"> would be ignored; put those mutations in "</span>
+                <span class="s2">"mutation_funcs instead (docs/tutorials/explore_with_ezga.md)."</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">elements</span><span class="p">),</span> <span class="p">[]</span>
+    <span class="n">extras</span> <span class="o">=</span> <span class="n">user</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"extra_mutation_funcs"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">extras</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.extra_mutation_funcs must be a list of mutation entries "</span>
+            <span class="sa">f</span><span class="s2">"(as in mutation_funcs), got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">extras</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="n">atom_elements</span> <span class="o">=</span> <span class="n">user</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"atom_mutation_elements"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">atom_elements</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">molecules</span> <span class="o">=</span> <span class="n">_molecule_names</span><span class="p">(</span><span class="n">extras</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">molecules</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.extra_mutation_funcs adds molecules </span><span class="si">{</span><span class="n">molecules</span><span class="si">}</span><span class="s2">, so state "</span>
+                <span class="s2">"which elements get single-atom add/remove/swap mutations with "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.atom_mutation_elements, e.g. ['Pd'] for a Pd surface: by "</span>
+                <span class="sa">f</span><span class="s2">"default every element of general.elements </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">elements</span><span class="p">)</span><span class="si">}</span><span class="s2"> "</span>
+                <span class="s2">"would be added and removed as single atoms. Or write "</span>
+                <span class="s2">"mutation_funcs in full. See docs/tutorials/explore_with_ezga.md."</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">elements</span><span class="p">),</span> <span class="n">extras</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">atom_elements</span><span class="p">,</span> <span class="nb">list</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span>
+        <span class="nb">isinstance</span><span class="p">(</span><span class="n">element</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">for</span> <span class="n">element</span> <span class="ow">in</span> <span class="n">atom_elements</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.atom_mutation_elements must be a list of element symbols, "</span>
+            <span class="sa">f</span><span class="s2">"e.g. ['Pd'], got </span><span class="si">{</span><span class="n">atom_elements</span><span class="si">!r}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="n">strays</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">atom_elements</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">elements</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">strays</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.atom_mutation_elements </span><span class="si">{</span><span class="n">strays</span><span class="si">}</span><span class="s2"> not in general.elements "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">elements</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">atom_elements</span><span class="p">),</span> <span class="n">extras</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_positive_int</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">and</span> <span class="n">value</span> <span class="o">&gt;</span> <span class="mi">0</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_resolve</span><span class="p">(</span><span class="n">sg_config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">elements</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""ezga_kwargs merged over the defaults, after rejecting removed and</span>
+<span class="sd">    ALomancy-owned keys. Idempotent: resolving the result changes nothing."""</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">sg_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ezga_kwargs"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"structure_generation.ezga_kwargs must be a mapping (EZGA's own "</span>
+            <span class="sa">f</span><span class="s2">"config), got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">user</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="n">removed</span> <span class="o">=</span> <span class="p">[</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_REMOVED_KEYS</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">user</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">removed</span><span class="p">:</span>
+        <span class="n">moves</span> <span class="o">=</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">_REMOVED_KEYS</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">removed</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"structure_generation.ezga_kwargs is now EZGA's own config "</span>
+            <span class="sa">f</span><span class="s2">"(docs/reference/deprecations.md). Removed keys: </span><span class="si">{</span><span class="n">moves</span><span class="si">}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="n">problems</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">why</span><span class="si">}</span><span class="s2">)"</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">why</span> <span class="ow">in</span> <span class="n">_OWNED_KEYS</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">user</span><span class="p">]</span>
+    <span class="n">population</span> <span class="o">=</span> <span class="n">user</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"population"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="n">problems</span> <span class="o">+=</span> <span class="p">[</span>
+        <span class="sa">f</span><span class="s2">"population.</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">why</span><span class="si">}</span><span class="s2">)"</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">why</span> <span class="ow">in</span> <span class="n">_OWNED_POPULATION_KEYS</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">population</span>
+    <span class="p">]</span>
+    <span class="n">calculator</span> <span class="o">=</span> <span class="p">(</span><span class="n">user</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"simulator"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"calculator"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">calculator</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"structure_generation.ezga_kwargs.simulator.calculator holds the "</span>
+            <span class="s2">"settings of EZGA's ase_calculator (fmax, steps_max, nvt_steps, ...); "</span>
+            <span class="s2">"the model is the loop's best model. Got "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">calculator</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="n">problems</span> <span class="o">+=</span> <span class="p">[</span>
+        <span class="sa">f</span><span class="s2">"simulator.calculator.</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> (the model is the loop's best model)"</span>
+        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span>
+            <span class="nb">set</span><span class="p">(</span><span class="n">calculator</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">_OWNED_CALCULATOR_KEYS</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">,</span> <span class="s2">"factory"</span><span class="p">})</span>
+        <span class="p">)</span>
+    <span class="p">]</span>
+    <span class="n">overrides</span> <span class="o">=</span> <span class="p">(</span><span class="n">user</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"hise"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"overrides"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="n">problems</span> <span class="o">+=</span> <span class="p">[</span>
+        <span class="sa">f</span><span class="s2">"hise.overrides.</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> (as at the top level)"</span>
+        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">overrides</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">_OWNED_OVERRIDE_KEYS</span><span class="p">)</span>
+    <span class="p">]</span>
+    <span class="k">for</span> <span class="n">stage</span><span class="p">,</span> <span class="n">settings</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">_stage_calculator_overrides</span><span class="p">(</span><span class="n">user</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]):</span>
+        <span class="n">problems</span> <span class="o">+=</span> <span class="p">[</span>
+            <span class="sa">f</span><span class="s2">"hise.overrides.</span><span class="si">{</span><span class="n">_CALCULATOR_OVERRIDE</span><span class="si">}</span><span class="s2">[</span><span class="si">{</span><span class="n">stage</span><span class="si">}</span><span class="s2">].</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> (the model is "</span>
+            <span class="s2">"the loop's best model)"</span>
+            <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span>
+                <span class="nb">set</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">_OWNED_CALCULATOR_KEYS</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">,</span> <span class="s2">"factory"</span><span class="p">})</span>
+            <span class="p">)</span>
+        <span class="p">]</span>
+    <span class="k">if</span> <span class="n">problems</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"structure_generation.ezga_kwargs must not set: "</span>
+            <span class="o">+</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">problems</span><span class="p">)</span>
+            <span class="o">+</span> <span class="s2">". ALomancy sets these itself."</span>
+        <span class="p">)</span>
+    <span class="c1"># The seed filter's range is sized for the seeds; HiSE tiles them into</span>
+    <span class="c1"># larger cells, where it would refuse every add and remove.</span>
+    <span class="n">atom_number_range</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="kc">None</span>
+        <span class="k">if</span> <span class="s2">"hise"</span> <span class="ow">in</span> <span class="n">user</span>
+        <span class="k">else</span> <span class="p">(</span><span class="n">sg_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"structure_selection_kwargs"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+            <span class="s2">"atom_number_range"</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">atom_elements</span><span class="p">,</span> <span class="n">extras</span> <span class="o">=</span> <span class="n">_mutation_defaults</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">elements</span><span class="p">)</span>
+    <span class="n">resolved</span> <span class="o">=</span> <span class="n">_merge</span><span class="p">(</span>
+        <span class="n">_default_kwargs</span><span class="p">(</span><span class="n">elements</span><span class="p">,</span> <span class="n">atom_number_range</span><span class="p">,</span> <span class="n">atom_elements</span><span class="p">),</span>
+        <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">user</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_MUTATION_DEFAULT_KEYS</span><span class="p">},</span>
+    <span class="p">)</span>
+    <span class="c1"># Expanded here, so resolving the result again (it has mutation_funcs</span>
+    <span class="c1"># and neither key) changes nothing.</span>
+    <span class="n">resolved</span><span class="p">[</span><span class="s2">"mutation_funcs"</span><span class="p">]</span> <span class="o">=</span> <span class="n">resolved</span><span class="p">[</span><span class="s2">"mutation_funcs"</span><span class="p">]</span> <span class="o">+</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">extras</span><span class="p">)</span>
+    <span class="n">size</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="p">(</span><span class="n">resolved</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"multiobjective"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"size"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="s2">"max_generations"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">resolved</span> <span class="ow">and</span> <span class="n">_positive_int</span><span class="p">(</span><span class="n">size</span><span class="p">):</span>
+        <span class="n">to_generate</span> <span class="o">=</span> <span class="n">sg_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"num_of_structures_to_generate"</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span>
+        <span class="n">resolved</span><span class="p">[</span><span class="s2">"max_generations"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span>
+            <span class="n">_MIN_DERIVED_GENERATIONS</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">to_generate</span> <span class="o">/</span> <span class="n">size</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">resolved</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_stage_calculator_overrides</span><span class="p">(</span><span class="n">ezga_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""hise.overrides["simulator.calculator"]: one dict of ase_calculator</span>
+<span class="sd">    settings per HiSE stage (None without one). Raises if it isn't a list</span>
+<span class="sd">    of dicts."""</span>
+    <span class="n">overrides</span> <span class="o">=</span> <span class="p">(</span><span class="n">ezga_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"hise"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"overrides"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="n">_CALCULATOR_OVERRIDE</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">overrides</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">stages</span> <span class="o">=</span> <span class="n">overrides</span><span class="p">[</span><span class="n">_CALCULATOR_OVERRIDE</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">stages</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">stages</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"structure_generation.ezga_kwargs.hise.overrides."</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_CALCULATOR_OVERRIDE</span><span class="si">}</span><span class="s2"> must be a list with one dict of "</span>
+            <span class="s2">"ase_calculator settings per stage (the model is the loop's best "</span>
+            <span class="s2">"model)."</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">stages</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_last_stage_value</span><span class="p">(</span><span class="n">ezga_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">dotted</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A setting as the last HiSE stage sees it: its hise.overrides entry</span>
+<span class="sd">    if there is one, else *default* (the top-level value)."""</span>
+    <span class="n">overrides</span> <span class="o">=</span> <span class="p">(</span><span class="n">ezga_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"hise"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"overrides"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">overrides</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">dotted</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">values</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">and</span> <span class="n">values</span> <span class="k">else</span> <span class="n">default</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_ezga_config</span><span class="p">(</span>
+    <span class="n">ezga_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">output_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
+    <span class="n">make_calculator</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span> <span class="n">Any</span><span class="p">],</span>
+    <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""EZGA's config dict: the user's settings plus everything ALomancy</span>
+<span class="sd">    owns. *make_calculator* turns ase_calculator settings into the live</span>
+<span class="sd">    object for simulator.calculator (and for each HiSE stage's calculator</span>
+<span class="sd">    override, its settings over the top-level ones), so nothing has to</span>
+<span class="sd">    round-trip through YAML."""</span>
+    <span class="n">config</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">key</span><span class="p">:</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">ezga_kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_ALOMANCY_KEYS</span>
+    <span class="p">}</span>
+    <span class="n">config</span><span class="p">[</span><span class="s2">"output_path"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">output_dir</span><span class="p">)</span>
+    <span class="n">config</span><span class="p">[</span><span class="s2">"resume"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">config</span><span class="p">[</span><span class="s2">"rng"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+    <span class="n">population</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"population"</span><span class="p">,</span> <span class="p">{})</span>
+    <span class="n">population</span><span class="p">[</span><span class="s2">"dataset_path"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">output_dir</span> <span class="o">/</span> <span class="n">_INITIAL_POPULATION_FILENAME</span><span class="p">)</span>
+    <span class="n">population</span><span class="p">[</span><span class="s2">"db_path"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">output_dir</span> <span class="o">/</span> <span class="s2">"db"</span><span class="p">)</span>
+    <span class="n">population</span><span class="p">[</span><span class="s2">"db_ro_path"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">output_dir</span> <span class="o">/</span> <span class="s2">"db_ro"</span><span class="p">)</span>
+    <span class="n">population</span><span class="p">[</span><span class="s2">"storage"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"composite"</span>
+    <span class="n">settings</span> <span class="o">=</span> <span class="n">_calculator_settings</span><span class="p">(</span><span class="n">ezga_kwargs</span><span class="p">)</span>
+    <span class="n">config</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"simulator"</span><span class="p">,</span> <span class="p">{})[</span><span class="s2">"calculator"</span><span class="p">]</span> <span class="o">=</span> <span class="n">make_calculator</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span>
+    <span class="n">stages</span> <span class="o">=</span> <span class="n">_stage_calculator_overrides</span><span class="p">(</span><span class="n">ezga_kwargs</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">stages</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">config</span><span class="p">[</span><span class="s2">"hise"</span><span class="p">][</span><span class="s2">"overrides"</span><span class="p">][</span><span class="n">_CALCULATOR_OVERRIDE</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">make_calculator</span><span class="p">({</span><span class="o">**</span><span class="n">settings</span><span class="p">,</span> <span class="o">**</span><span class="n">stage</span><span class="p">})</span> <span class="k">for</span> <span class="n">stage</span> <span class="ow">in</span> <span class="n">stages</span>
+        <span class="p">]</span>
+    <span class="k">return</span> <span class="n">config</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_calculator_settings</span><span class="p">(</span><span class="n">ezga_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">ezga_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"simulator"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"calculator"</span><span class="p">,</span> <span class="p">{}))</span>
+
+
+<div class="viewcode-block" id="validate_kwargs">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.ezga.generate_structures.validate_kwargs">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">validate_kwargs</span><span class="p">(</span><span class="n">sg_config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">elements</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Construction-time check (registry hook): resolve ezga_kwargs and</span>
+<span class="sd">    store the result back into *sg_config*, so the summary and generate()</span>
+<span class="sd">    see the full config. EZGA's own schema (pydantic, unknown keys</span>
+<span class="sd">    rejected) checks the config and every factory is imported, so a typo</span>
+<span class="sd">    fails now rather than at the first loop's generation phase."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">ezga.factory</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_config</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">ezga.simulator.ase_calculator</span><span class="w"> </span><span class="kn">import</span> <span class="n">ase_calculator</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">elements</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s1">'general.elements is required (list of atomic symbols, e.g. ["C", "O"]).'</span>
+        <span class="p">)</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">sg_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ezga_kwargs"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="n">atom_number_range</span> <span class="o">=</span> <span class="p">(</span><span class="n">sg_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"structure_selection_kwargs"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+        <span class="s2">"atom_number_range"</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="nb">isinstance</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span>
+        <span class="ow">and</span> <span class="s2">"hise"</span> <span class="ow">in</span> <span class="n">user</span>
+        <span class="ow">and</span> <span class="s2">"mutation_funcs"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">user</span>
+        <span class="ow">and</span> <span class="n">atom_number_range</span>
+        <span class="ow">and</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">atom_number_range</span><span class="p">)</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"structure_generation.structure_selection_kwargs.atom_number_range "</span>
+            <span class="s2">"</span><span class="si">%s</span><span class="s2"> only filters EZGA's seeds here: with HiSE the structures are "</span>
+            <span class="s2">"tiled into larger cells, so the default add/remove mutations are "</span>
+            <span class="s2">"unbounded. Write mutation_funcs to bound them per your cells."</span><span class="p">,</span>
+            <span class="nb">list</span><span class="p">(</span><span class="n">atom_number_range</span><span class="p">),</span>
+            <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"ezga_atom_range_seeds_only"</span><span class="p">,</span>
+                <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"atom_number_range"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">atom_number_range</span><span class="p">)},</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+    <span class="n">resolved</span> <span class="o">=</span> <span class="n">_resolve</span><span class="p">(</span><span class="n">sg_config</span><span class="p">,</span> <span class="n">elements</span><span class="p">)</span>
+    <span class="n">_check_species</span><span class="p">(</span><span class="n">resolved</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"mutation_funcs"</span><span class="p">),</span> <span class="nb">set</span><span class="p">(</span><span class="n">elements</span><span class="p">),</span> <span class="s2">"mutation_funcs"</span><span class="p">)</span>
+    <span class="n">_check_species</span><span class="p">(</span><span class="n">resolved</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"evaluator"</span><span class="p">),</span> <span class="nb">set</span><span class="p">(</span><span class="n">elements</span><span class="p">),</span> <span class="s2">"evaluator"</span><span class="p">)</span>
+
+    <span class="n">selection</span> <span class="o">=</span> <span class="n">resolved</span><span class="p">[</span><span class="s2">"structure_selection_kwargs"</span><span class="p">]</span>
+    <span class="n">unknown</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">selection</span><span class="p">)</span> <span class="o">-</span> <span class="n">_SELECTION_KEYS</span>
+    <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"structure_generation.ezga_kwargs.structure_selection_kwargs: unknown "</span>
+            <span class="sa">f</span><span class="s2">"keys </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">unknown</span><span class="p">)</span><span class="si">}</span><span class="s2"> (known: </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">_SELECTION_KEYS</span><span class="p">)</span><span class="si">}</span><span class="s2">)."</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">_positive_int</span><span class="p">(</span><span class="n">selection</span><span class="p">[</span><span class="s2">"num_of_seeds"</span><span class="p">]):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"structure_generation.ezga_kwargs.structure_selection_kwargs."</span>
+            <span class="sa">f</span><span class="s2">"num_of_seeds must be a positive integer, got </span><span class="si">{</span><span class="n">selection</span><span class="p">[</span><span class="s1">'num_of_seeds'</span><span class="p">]</span><span class="si">!r}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">resolved</span><span class="p">[</span><span class="s2">"local"</span><span class="p">],</span> <span class="nb">bool</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"structure_generation.ezga_kwargs.local must be true or false, "</span>
+            <span class="sa">f</span><span class="s2">"got </span><span class="si">{</span><span class="n">resolved</span><span class="p">[</span><span class="s1">'local'</span><span class="p">]</span><span class="si">!r}</span><span class="s2">."</span>
+        <span class="p">)</span>
+
+    <span class="n">calculator_params</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">ase_calculator</span><span class="p">)</span><span class="o">.</span><span class="n">parameters</span><span class="p">)</span>
+    <span class="n">calculator_settings</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"simulator.calculator"</span><span class="p">:</span> <span class="n">_calculator_settings</span><span class="p">(</span><span class="n">resolved</span><span class="p">)}</span>
+    <span class="k">for</span> <span class="n">stage</span><span class="p">,</span> <span class="n">settings</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">_stage_calculator_overrides</span><span class="p">(</span><span class="n">resolved</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]):</span>
+        <span class="n">calculator_settings</span><span class="p">[</span><span class="sa">f</span><span class="s2">"hise.overrides.</span><span class="si">{</span><span class="n">_CALCULATOR_OVERRIDE</span><span class="si">}</span><span class="s2">[</span><span class="si">{</span><span class="n">stage</span><span class="si">}</span><span class="s2">]"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">settings</span>
+        <span class="p">)</span>
+    <span class="k">for</span> <span class="n">where</span><span class="p">,</span> <span class="n">settings</span> <span class="ow">in</span> <span class="n">calculator_settings</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">unknown</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span> <span class="o">-</span> <span class="n">calculator_params</span>
+        <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"structure_generation.ezga_kwargs.</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">: unknown "</span>
+                <span class="sa">f</span><span class="s2">"ase_calculator settings </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">unknown</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span>
+            <span class="p">)</span>
+
+    <span class="c1"># Only the last HiSE stage's database is read, so its settings count.</span>
+    <span class="n">generations</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">_last_stage_value</span><span class="p">(</span>
+        <span class="n">resolved</span><span class="p">,</span> <span class="s2">"max_generations"</span><span class="p">,</span> <span class="n">resolved</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"max_generations"</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">size</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">_last_stage_value</span><span class="p">(</span>
+        <span class="n">resolved</span><span class="p">,</span>
+        <span class="s2">"multiobjective.size"</span><span class="p">,</span>
+        <span class="p">(</span><span class="n">resolved</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"multiobjective"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"size"</span><span class="p">),</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">_positive_int</span><span class="p">(</span><span class="n">generations</span><span class="p">)</span> <span class="ow">and</span> <span class="n">_positive_int</span><span class="p">(</span><span class="n">size</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"structure_generation.ezga_kwargs.max_generations and "</span>
+            <span class="s2">"multiobjective.size must be positive integers (for HiSE, the "</span>
+            <span class="s2">"last stage's): together they set how many structures EZGA makes "</span>
+            <span class="s2">"(max_generations x size), which must cover structure_generation."</span>
+            <span class="sa">f</span><span class="s2">"num_of_structures_to_generate. Got max_generations=</span><span class="si">{</span><span class="n">generations</span><span class="si">!r}</span><span class="s2">, "</span>
+            <span class="sa">f</span><span class="s2">"multiobjective.size=</span><span class="si">{</span><span class="n">size</span><span class="si">!r}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="n">to_generate</span> <span class="o">=</span> <span class="n">sg_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"num_of_structures_to_generate"</span><span class="p">)</span>
+    <span class="n">expected</span> <span class="o">=</span> <span class="n">generations</span> <span class="o">*</span> <span class="n">size</span>
+    <span class="k">if</span> <span class="n">to_generate</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">expected</span> <span class="o">&lt;</span> <span class="n">to_generate</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"EZGA makes about max_generations x multiobjective.size = </span><span class="si">{</span><span class="n">expected</span><span class="si">}</span><span class="s2"> "</span>
+            <span class="s2">"structures, fewer than structure_generation."</span>
+            <span class="sa">f</span><span class="s2">"num_of_structures_to_generate (</span><span class="si">{</span><span class="n">to_generate</span><span class="si">}</span><span class="s2">). Raise either setting."</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">to_generate</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">expected</span> <span class="o">&lt;</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">to_generate</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"EZGA makes about max_generations x multiobjective.size = </span><span class="si">%d</span><span class="s2"> "</span>
+            <span class="s2">"structures, less than twice structure_generation."</span>
+            <span class="s2">"num_of_structures_to_generate (</span><span class="si">%d</span><span class="s2">): duplicates and failed "</span>
+            <span class="s2">"relaxations can leave it short of candidates."</span><span class="p">,</span>
+            <span class="n">expected</span><span class="p">,</span>
+            <span class="n">to_generate</span><span class="p">,</span>
+            <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"ezga_few_structures_configured"</span><span class="p">,</span>
+                <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"expected"</span><span class="p">:</span> <span class="n">expected</span><span class="p">,</span> <span class="s2">"to_generate"</span><span class="p">:</span> <span class="n">to_generate</span><span class="p">},</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+
+    <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">tmp</span><span class="p">:</span>
+        <span class="c1"># load_config mutates its input; the placeholder calculator is never</span>
+        <span class="c1"># called.</span>
+        <span class="n">load_config</span><span class="p">(</span>
+            <span class="n">_ezga_config</span><span class="p">(</span>
+                <span class="n">resolved</span><span class="p">,</span>
+                <span class="n">output_dir</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="n">tmp</span><span class="p">),</span>
+                <span class="n">make_calculator</span><span class="o">=</span><span class="k">lambda</span> <span class="n">_settings</span><span class="p">:</span> <span class="k">lambda</span> <span class="o">**</span><span class="n">_</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+                <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+    <span class="n">sg_config</span><span class="p">[</span><span class="s2">"ezga_kwargs"</span><span class="p">]</span> <span class="o">=</span> <span class="n">resolved</span></div>
+
+
+
+<div class="viewcode-block" id="run_ezga">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.ezga.generate_structures.run_ezga">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">run_ezga</span><span class="p">(</span>
+    <span class="n">seeds</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span>
+    <span class="n">calculator_spec</span><span class="p">:</span> <span class="n">CalculatorSpec</span><span class="p">,</span>
+    <span class="n">ezga_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+    <span class="n">output_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">803</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Remote worker (module-level: ExPyRe pickles it by reference): run one</span>
+<span class="sd">    EZGA search (or, with a ``hise`` block, EZGA's HiSE stages) from *seeds*</span>
+<span class="sd">    with the trained model, built once on the node. Every structure EZGA</span>
+<span class="sd">    evaluates is stored in a database: ``&lt;output_dir&gt;/db``, or for HiSE the</span>
+<span class="sd">    last stage's directory. Returns that database's path relative to</span>
+<span class="sd">    *output_dir*, which generate() reads after the job (a failed job</span>
+<span class="sd">    returns None)."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">ezga.factory</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_default_engine</span><span class="p">,</span> <span class="n">load_config</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">ezga.simulator.ase_calculator</span><span class="w"> </span><span class="kn">import</span> <span class="n">ase_calculator</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">seeds</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"EZGA requires at least one seed structure."</span><span class="p">)</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">output_dir</span><span class="p">)</span>
+    <span class="n">out</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">write</span><span class="p">(</span><span class="n">out</span> <span class="o">/</span> <span class="n">_INITIAL_POPULATION_FILENAME</span><span class="p">,</span> <span class="n">seeds</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"extxyz"</span><span class="p">)</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">calculator_spec</span><span class="o">.</span><span class="n">build</span><span class="p">()</span>
+    <span class="n">config</span> <span class="o">=</span> <span class="n">_ezga_config</span><span class="p">(</span>
+        <span class="n">ezga_kwargs</span><span class="p">,</span>
+        <span class="n">output_dir</span><span class="o">=</span><span class="n">out</span><span class="p">,</span>
+        <span class="n">make_calculator</span><span class="o">=</span><span class="k">lambda</span> <span class="n">settings</span><span class="p">:</span> <span class="n">ase_calculator</span><span class="p">(</span><span class="n">calculator</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="o">**</span><span class="n">settings</span><span class="p">),</span>
+        <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="s2">"hise"</span> <span class="ow">in</span> <span class="n">config</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">ezga.hise.manager</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_hise</span>
+
+        <span class="n">stage_dirs</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">run_hise</span><span class="p">(</span><span class="n">load_config</span><span class="p">(</span><span class="n">config</span><span class="p">))</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+        <span class="n">db</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">stage_dirs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">resolve</span><span class="p">()))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">engine</span> <span class="o">=</span> <span class="n">build_default_engine</span><span class="p">(</span><span class="n">load_config</span><span class="p">(</span><span class="n">config</span><span class="p">))</span>
+        <span class="n">engine</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
+        <span class="k">del</span> <span class="n">engine</span>
+        <span class="n">db</span> <span class="o">=</span> <span class="s2">"db"</span>
+    <span class="n">_finalize_databases</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">db</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_finalize_databases</span><span class="p">(</span><span class="n">out</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""finalize_sqlite on every database EZGA wrote under *out* (db/,</span>
+<span class="sd">    db_ro/, each HiSE stage), once EZGA's own connections are gone, so the</span>
+<span class="sd">    copy that comes back from a remote job has no -wal to go stale."""</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">gc</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.database.global_database</span><span class="w"> </span><span class="kn">import</span> <span class="n">finalize_sqlite</span>
+
+    <span class="n">gc</span><span class="o">.</span><span class="n">collect</span><span class="p">()</span>  <span class="c1"># let go of any connection EZGA's objects still hold</span>
+    <span class="k">for</span> <span class="n">sqlite_path</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">rglob</span><span class="p">(</span><span class="s2">"db_index.sqlite"</span><span class="p">)):</span>
+        <span class="n">finalize_sqlite</span><span class="p">(</span><span class="n">sqlite_path</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="read_offspring">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.ezga.generate_structures.read_offspring">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_offspring</span><span class="p">(</span><span class="n">db_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Every structure EZGA's latest run generated, from its database: the</span>
+<span class="sd">    containers with a generation number (the seeds have none) and the</span>
+<span class="sd">    newest run_uid. A HiSE stage's database also holds the earlier stages'</span>
+<span class="sd">    structures, carried with their own run_uid and generation numbers.</span>
+<span class="sd">    Geometry only, plus ezga_generation / ezga_operation /</span>
+<span class="sd">    ezga_mutation_list (indices into mutation_funcs; mutation children</span>
+<span class="sd">    only, a crossover child's list is its parent's) / ezga_seed_db_id (the</span>
+<span class="sd">    global_db_id of the seed it descends from) / ezga_energy (the model's</span>
+<span class="sd">    energy, not a label)."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.database.global_database</span><span class="w"> </span><span class="kn">import</span> <span class="n">atoms_from_container</span><span class="p">,</span> <span class="n">read_storage</span>
+
+    <span class="n">generated</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">container</span> <span class="ow">in</span> <span class="n">read_storage</span><span class="p">(</span><span class="n">db_path</span><span class="p">):</span>
+        <span class="n">metadata</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">container</span><span class="o">.</span><span class="n">AtomPositionManager</span><span class="o">.</span><span class="n">metadata</span> <span class="ow">or</span> <span class="p">{})</span>
+        <span class="k">if</span> <span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"generation"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">generated</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">container</span><span class="p">,</span> <span class="n">metadata</span><span class="p">))</span>
+    <span class="n">started</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">metadata</span> <span class="ow">in</span> <span class="n">generated</span><span class="p">:</span>
+        <span class="n">run</span><span class="p">,</span> <span class="n">created</span> <span class="o">=</span> <span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"run_uid"</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"created_at"</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+        <span class="n">started</span><span class="p">[</span><span class="n">run</span><span class="p">]</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">created</span><span class="p">,</span> <span class="n">started</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">run</span><span class="p">,</span> <span class="n">created</span><span class="p">))</span>
+    <span class="n">latest</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">started</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">run</span><span class="p">:</span> <span class="n">started</span><span class="p">[</span><span class="n">run</span><span class="p">])</span> <span class="k">if</span> <span class="n">started</span> <span class="k">else</span> <span class="kc">None</span>
+
+    <span class="n">offspring</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">container</span><span class="p">,</span> <span class="n">metadata</span> <span class="ow">in</span> <span class="n">generated</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"run_uid"</span><span class="p">)</span> <span class="o">!=</span> <span class="n">latest</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">atoms</span> <span class="o">=</span> <span class="n">atoms_from_container</span><span class="p">(</span><span class="n">container</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"ezga_generation"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"generation"</span><span class="p">])</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"operation"</span><span class="p">),</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"ezga_operation"</span><span class="p">]</span> <span class="o">=</span> <span class="n">metadata</span><span class="p">[</span><span class="s2">"operation"</span><span class="p">]</span>
+        <span class="n">mutations</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"mutation_list"</span><span class="p">,</span> <span class="p">[]))</span>
+        <span class="k">if</span> <span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"operation"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"mutation"</span> <span class="ow">and</span> <span class="n">mutations</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+            <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"ezga_mutation_list"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">mutations</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"global_db_id"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"ezga_seed_db_id"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"global_db_id"</span><span class="p">])</span>
+        <span class="n">energy</span> <span class="o">=</span> <span class="n">container</span><span class="o">.</span><span class="n">AtomPositionManager</span><span class="o">.</span><span class="n">energy</span>
+        <span class="k">if</span> <span class="n">energy</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">energy</span><span class="p">):</span>
+            <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"ezga_energy"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">energy</span><span class="p">)</span>
+        <span class="n">offspring</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">atoms</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">offspring</span></div>
+
+
+
+<div class="viewcode-block" id="most_recent">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.ezga.generate_structures.most_recent">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">most_recent</span><span class="p">(</span><span class="n">offspring</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span> <span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Up to *n* structures, newest generations first: whole generations</span>
+<span class="sd">    are taken while they fit, and only the oldest one needed is sampled</span>
+<span class="sd">    (reproducibly, from *seed*)."""</span>
+    <span class="n">by_generation</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">atoms</span> <span class="ow">in</span> <span class="n">offspring</span><span class="p">:</span>
+        <span class="n">by_generation</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"ezga_generation"</span><span class="p">],</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">atoms</span><span class="p">)</span>
+    <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+    <span class="n">chosen</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">generation</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">by_generation</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="n">group</span> <span class="o">=</span> <span class="n">by_generation</span><span class="p">[</span><span class="n">generation</span><span class="p">]</span>
+        <span class="n">room</span> <span class="o">=</span> <span class="n">n</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">chosen</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">room</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">group</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">room</span><span class="p">:</span>
+            <span class="n">chosen</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">picks</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">group</span><span class="p">),</span> <span class="n">room</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+            <span class="n">chosen</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">group</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">picks</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">chosen</span></div>
+
+
+
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="c1"># structure_generator registry entry points</span>
+<span class="c1"># ---------------------------------------------------------------------------</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_sg_dir</span><span class="p">(</span><span class="n">base_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"results"</span><span class="p">,</span> <span class="n">base_name</span><span class="p">,</span> <span class="s2">"structure_generation"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_candidates_path</span><span class="p">(</span><span class="n">base_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">_sg_dir</span><span class="p">(</span><span class="n">base_name</span><span class="p">)</span> <span class="o">/</span> <span class="n">_EZGA_DIRNAME</span> <span class="o">/</span> <span class="n">_CANDIDATES_FILENAME</span>
+
+
+<div class="viewcode-block" id="output_paths">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.ezga.generate_structures.output_paths">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">output_paths</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">base_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>  <span class="c1"># noqa: ARG001</span>
+<span class="w">    </span><span class="sd">"""Restart check: the candidates file generate() writes last."""</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">_candidates_path</span><span class="p">(</span><span class="n">base_name</span><span class="p">)]</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">read_existing_result</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">base_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]:</span>  <span class="c1"># noqa: ARG001</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">_candidates_path</span><span class="p">(</span><span class="n">base_name</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"No cached EZGA result at </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">read_xyz</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_seeds</span><span class="p">(</span>
+    <span class="n">seed_atoms</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span> <span class="n">selection</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">base_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""At most num_of_seeds diverse seeds from the eligible structures,</span>
+<span class="sd">    saved so a restart searches from the same ones."""</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">_sg_dir</span><span class="p">(</span><span class="n">base_name</span><span class="p">)</span> <span class="o">/</span> <span class="n">_SEEDS_FILENAME</span>
+    <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">read_xyz</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">seed_atoms</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"EZGA has no seed structures: no training structure passed "</span>
+            <span class="s2">"structure_generation.structure_selection_kwargs."</span>
+        <span class="p">)</span>
+    <span class="n">seeds</span> <span class="o">=</span> <span class="n">select_diverse_seeds</span><span class="p">(</span>
+        <span class="n">base_name</span><span class="o">=</span><span class="n">base_name</span><span class="p">,</span>
+        <span class="n">job_name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
+        <span class="n">eligible_structures</span><span class="o">=</span><span class="n">seed_atoms</span><span class="p">,</span>
+        <span class="n">num_of_md_starts</span><span class="o">=</span><span class="nb">min</span><span class="p">(</span><span class="n">selection</span><span class="p">[</span><span class="s2">"num_of_seeds"</span><span class="p">],</span> <span class="nb">len</span><span class="p">(</span><span class="n">seed_atoms</span><span class="p">)),</span>
+        <span class="n">enforce_chemical_diversity</span><span class="o">=</span><span class="n">selection</span><span class="p">[</span><span class="s2">"enforce_chemical_diversity"</span><span class="p">],</span>
+        <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">write</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">seeds</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"extxyz"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">seeds</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="generate">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.ezga.generate_structures.generate">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span>
+    <span class="n">seed_atoms</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span>
+    <span class="n">calculator_spec</span><span class="p">:</span> <span class="n">CalculatorSpec</span><span class="p">,</span>
+    <span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">base_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">hpc</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+    <span class="n">max_time</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">elements</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+    <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">803</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Run one EZGA search from diverse seeds as a remote job (or locally</span>
+<span class="sd">    with ezga_kwargs.local), then take num_of_structures_to_generate</span>
+<span class="sd">    candidates from its database, newest generations first."""</span>
+    <span class="n">candidates_path</span> <span class="o">=</span> <span class="n">_candidates_path</span><span class="p">(</span><span class="n">base_name</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">candidates_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">read_xyz</span><span class="p">(</span><span class="n">candidates_path</span><span class="p">))</span>
+
+    <span class="n">ezga_kwargs</span> <span class="o">=</span> <span class="n">_resolve</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">elements</span><span class="p">)</span>
+    <span class="n">seeds</span> <span class="o">=</span> <span class="n">_seeds</span><span class="p">(</span>
+        <span class="n">seed_atoms</span><span class="p">,</span>
+        <span class="n">ezga_kwargs</span><span class="p">[</span><span class="s2">"structure_selection_kwargs"</span><span class="p">],</span>
+        <span class="n">base_name</span><span class="o">=</span><span class="n">base_name</span><span class="p">,</span>
+        <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
+        <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">ezga_dir</span> <span class="o">=</span> <span class="n">candidates_path</span><span class="o">.</span><span class="n">parent</span>
+    <span class="k">if</span> <span class="n">ezga_dir</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="c1"># A search that didn't finish: EZGA would append to its database.</span>
+        <span class="n">moved</span> <span class="o">=</span> <span class="n">ezga_dir</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_EZGA_DIRNAME</span><span class="si">}</span><span class="s2">.failed_</span><span class="si">{</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="si">:</span><span class="s2">%Y%m%d_%H%M%S</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+        <span class="n">shutil</span><span class="o">.</span><span class="n">move</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">ezga_dir</span><span class="p">),</span> <span class="nb">str</span><span class="p">(</span><span class="n">moved</span><span class="p">))</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"An unfinished EZGA search for </span><span class="si">%s</span><span class="s2"> was moved to </span><span class="si">%s</span><span class="s2">; starting a new one."</span><span class="p">,</span>
+            <span class="n">base_name</span><span class="p">,</span>
+            <span class="n">moved</span><span class="p">,</span>
+            <span class="n">extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"ezga_restarted"</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"moved_to"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">moved</span><span class="p">)}},</span>
+        <span class="p">)</span>
+
+    <span class="n">kwargs</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"seeds"</span><span class="p">:</span> <span class="n">seeds</span><span class="p">,</span>
+        <span class="s2">"calculator_spec"</span><span class="p">:</span> <span class="n">calculator_spec</span><span class="p">,</span>
+        <span class="s2">"ezga_kwargs"</span><span class="p">:</span> <span class="n">ezga_kwargs</span><span class="p">,</span>
+        <span class="s2">"output_dir"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">ezga_dir</span><span class="p">),</span>
+        <span class="s2">"seed"</span><span class="p">:</span> <span class="n">seed</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="k">if</span> <span class="n">ezga_kwargs</span><span class="p">[</span><span class="s2">"local"</span><span class="p">]:</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">run_ezga</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.configs.remote_info</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_remote_info</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.remote_submission.executor</span><span class="w"> </span><span class="kn">import</span> <span class="n">submit_n</span>
+
+        <span class="n">remote_info</span> <span class="o">=</span> <span class="n">get_remote_info</span><span class="p">(</span>
+            <span class="p">{</span><span class="s2">"hpc"</span><span class="p">:</span> <span class="n">hpc</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="s2">"max_time"</span><span class="p">:</span> <span class="n">max_time</span><span class="p">},</span>
+            <span class="n">input_files</span><span class="o">=</span><span class="p">[</span><span class="n">calculator_spec</span><span class="o">.</span><span class="n">model_path</span><span class="p">],</span>
+        <span class="p">)</span>
+        <span class="p">[</span><span class="n">result</span><span class="p">]</span> <span class="o">=</span> <span class="n">submit_n</span><span class="p">(</span>
+            <span class="n">run_ezga</span><span class="p">,</span>
+            <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">"function_kwargs"</span><span class="p">:</span> <span class="n">kwargs</span><span class="p">,</span>
+                    <span class="s2">"output_files"</span><span class="p">:</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">ezga_dir</span><span class="p">)],</span>
+                    <span class="s2">"item"</span><span class="p">:</span> <span class="s2">"ezga_search"</span><span class="p">,</span>
+                <span class="p">}</span>
+            <span class="p">],</span>
+            <span class="n">remote_info</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">result</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"The EZGA search for </span><span class="si">{</span><span class="n">base_name</span><span class="si">}</span><span class="s2"> failed (see the job's logs). "</span>
+                <span class="s2">"Nothing was cached, so a restart will retry."</span>
+            <span class="p">)</span>
+
+    <span class="n">db_path</span> <span class="o">=</span> <span class="n">ezga_dir</span> <span class="o">/</span> <span class="n">result</span>
+    <span class="n">offspring</span> <span class="o">=</span> <span class="n">read_offspring</span><span class="p">(</span><span class="n">db_path</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">offspring</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"The EZGA search for </span><span class="si">{</span><span class="n">base_name</span><span class="si">}</span><span class="s2"> generated no structures (</span><span class="si">{</span><span class="n">db_path</span><span class="si">}</span><span class="s2">). "</span>
+            <span class="s2">"Nothing was cached, so a restart will retry."</span>
+        <span class="p">)</span>
+    <span class="n">to_generate</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"num_of_structures_to_generate"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">offspring</span><span class="p">))</span>
+    <span class="n">candidates</span> <span class="o">=</span> <span class="n">most_recent</span><span class="p">(</span><span class="n">offspring</span><span class="p">,</span> <span class="n">to_generate</span><span class="p">,</span> <span class="n">seed</span><span class="p">)</span>
+    <span class="n">mark_structures_for_dft</span><span class="p">(</span><span class="n">candidates</span><span class="p">,</span> <span class="n">base_name</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">atoms</span> <span class="ow">in</span> <span class="n">candidates</span><span class="p">:</span>
+        <span class="n">drop_unwritable_info</span><span class="p">(</span><span class="n">atoms</span><span class="p">)</span>
+    <span class="n">generations</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">({</span><span class="n">a</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"ezga_generation"</span><span class="p">]</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">offspring</span><span class="p">})</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+        <span class="s2">"EZGA for </span><span class="si">%s</span><span class="s2">: </span><span class="si">%d</span><span class="s2"> seed(s), </span><span class="si">%d</span><span class="s2"> generation(s), </span><span class="si">%d</span><span class="s2"> structure(s) generated, "</span>
+        <span class="s2">"</span><span class="si">%d</span><span class="s2"> taken as candidates."</span><span class="p">,</span>
+        <span class="n">base_name</span><span class="p">,</span>
+        <span class="nb">len</span><span class="p">(</span><span class="n">seeds</span><span class="p">),</span>
+        <span class="nb">len</span><span class="p">(</span><span class="n">generations</span><span class="p">),</span>
+        <span class="nb">len</span><span class="p">(</span><span class="n">offspring</span><span class="p">),</span>
+        <span class="nb">len</span><span class="p">(</span><span class="n">candidates</span><span class="p">),</span>
+        <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"ezga_summary"</span><span class="p">,</span>
+            <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">"seeds"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">seeds</span><span class="p">),</span>
+                <span class="s2">"generations"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">generations</span><span class="p">),</span>
+                <span class="s2">"generated"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">offspring</span><span class="p">),</span>
+                <span class="s2">"candidates"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">candidates</span><span class="p">),</span>
+                <span class="s2">"oldest_generation_used"</span><span class="p">:</span> <span class="nb">min</span><span class="p">(</span>
+                    <span class="n">a</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"ezga_generation"</span><span class="p">]</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">candidates</span>
+                <span class="p">),</span>
+            <span class="p">},</span>
+        <span class="p">},</span>
+    <span class="p">)</span>
+    <span class="n">write</span><span class="p">(</span><span class="n">candidates_path</span><span class="p">,</span> <span class="n">candidates</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"extxyz"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">candidates</span></div>
+
+
+
+<div class="viewcode-block" id="report_section">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.ezga.generate_structures.report_section">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">report_section</span><span class="p">(</span><span class="n">stats</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Loop-report section for this module (see analysis/report/sections.py)."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.analysis.report.sections</span><span class="w"> </span><span class="kn">import</span> <span class="n">ezga_section</span>
+
+    <span class="k">return</span> <span class="n">ezga_section</span><span class="p">(</span><span class="n">stats</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
+
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2025-2026, Julian Holland
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../../../_static/documentation_options.js?v=3469de9b"></script>
+    <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../../_static/copybutton.js?v=fd10adb8"></script>
+    </body>
+</html>

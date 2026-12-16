@@ -1,0 +1,1184 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html">
+        <link rel="prefetch" href="../../../../_static/alomancy_logo.png" as="image">
+
+    <!-- Generated with Sphinx 8.1.3 and Furo 2025.12.19 -->
+        <title>alomancy.high_accuracy_evaluation.orca.run_orca - ALomancy 0.0.post1</title>
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../../../index.html"><div class="brand">ALomancy 0.0.post1</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../../../../_static/alomancy_logo.png" alt="Logo"/>
+  </div>
+  
+  
+</a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/first_run.html">Run your first active-learning loop</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/install.html">Install ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/set_up_an_hpc.html">Set up an HPC system</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/swap_modules.html">Swap any stage of the workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/start_from_existing_data.html">Start a run from existing data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/monitor_and_stop_a_run.html">Monitor and stop a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/fix_common_errors.html">Fix common start-up errors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/label_with_vasp.html">Label structures with VASP</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/label_with_fhi_aims.html">Label structures with FHI-aims</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/label_with_orca.html">Label structures with ORCA</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/filter_training_data.html">Filter the training and test sets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/write_a_workflow.html">Write a workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/add_an_mlip_trainer.html">Add an MLIP trainer</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../../reference/configuration/index.html">Configuration reference</a><input aria-label="Toggle navigation of Configuration reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/general.html">General settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/initialization.html">Initialization settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/training.html">Training settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/structure_generation.html">Structure generation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/high_accuracy_evaluation.html">High-accuracy evaluation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/external_property_validation.html">External property validation settings</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/cli.html">Command-line reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/modules.html">Modules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/reports.html">Loop reports</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/glossary.html">Glossary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/deprecations.html">Deprecations and planned breaking changes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/changelog.html">Changelog</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../../reference/api/index.html">API reference</a><input aria-label="Toggle navigation of API reference" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/core.html">Core workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/mlip.html">MLIP trainers and engines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/structure_generation.html">Structure generation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/high_accuracy_evaluation.html">High-accuracy evaluation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/database.html">Database</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/configs.html">Configuration loading</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/remote_submission.html">Remote submission</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/external_property_validation.html">External property validation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/utils.html">Utilities</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../explanation/how_alomancy_works.html">How ALomancy works</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../explanation/train_test_split.html">Starting data and the train/test split</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Contributing</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../contributing/index.html">Contribute to ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../contributing/writing_docs.html">Write documentation</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for alomancy.high_accuracy_evaluation.orca.run_orca</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""ORCA backend (registry ``dft_evaluator`` / ``orca``).</span>
+
+<span class="sd">ORCA is a molecular code: no periodic boundary conditions (periodic input</span>
+<span class="sd">raises), and besides DFT it runs wavefunction methods (MP2, coupled</span>
+<span class="sd">cluster, multireference) whose cost grows steeply with system size, so</span>
+<span class="sd">structures above ``orca_kwargs.max_num_of_atoms_correlated`` are dropped</span>
+<span class="sd">before submission when such a method is configured (max_num_of_atoms).</span>
+
+<span class="sd">Parallelism goes in the input file (``%pal nprocs``, ``%maxcore``), not</span>
+<span class="sd">the launch command: ORCA must be started by its absolute path and spawns</span>
+<span class="sd">its own ``mpirun`` (OpenMPI comes from the HPC profile's ``pre_cmds``).</span>
+<span class="sd">Both come from the HPC profile's node_info through</span>
+<span class="sd">utils/dft_utils.resolve_parallel_resources, unless the user sets them</span>
+<span class="sd">(``orca_kwargs.nprocs``/``maxcore``, a ``%pal``/``%maxcore`` block in</span>
+<span class="sd">``orcablocks``, or a ``PALn`` keyword): a user value wins, and raises when</span>
+<span class="sd">the job can't hold it.</span>
+
+<span class="sd">Runs remotely (module-level functions only): changes need</span>
+<span class="sd">``alomancy upgrade-hpc``.</span>
+<span class="sd">"""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numbers</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase</span><span class="w"> </span><span class="kn">import</span> <span class="n">Atoms</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.calculators.orca</span><span class="w"> </span><span class="kn">import</span> <span class="n">ORCA</span><span class="p">,</span> <span class="n">OrcaProfile</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ground_state_magnetic_moments</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.high_accuracy_evaluation.level_of_theory</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">LevelOfTheory</span><span class="p">,</span>
+    <span class="n">functional_rung</span><span class="p">,</span>
+    <span class="n">is_hartree_fock</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.high_accuracy_evaluation.spin</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_spin_polarisation</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.dft_utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">_run_go</span><span class="p">,</span>
+    <span class="n">_run_sp</span><span class="p">,</span>
+    <span class="n">resolve_parallel_resources</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+
+<span class="c1"># Registry entry points (see registry.py).</span>
+<span class="n">MAX_OUTPUT_DIR_LEN</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">SUPPORTS_PERIODIC</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="n">SUPPORTS_NON_PERIODIC</span> <span class="o">=</span> <span class="kc">True</span>
+
+<span class="n">_WHERE</span> <span class="o">=</span> <span class="s2">"high_accuracy_evaluation.orca_kwargs"</span>
+
+<span class="n">ORCA_KWARGS_DEFAULTS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"orcasimpleinput"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># required</span>
+    <span class="s2">"orcablocks"</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="s2">"charge"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+    <span class="c1"># None: from the HPC profile (resolve_parallel_resources).</span>
+    <span class="s2">"nprocs"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="s2">"maxcore"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># MB per process</span>
+    <span class="c1"># Correlated / multireference methods only; None turns the cap off.</span>
+    <span class="s2">"max_num_of_atoms_correlated"</span><span class="p">:</span> <span class="mi">20</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="c1"># Added to orcasimpleinput when missing: EnGrad makes ORCA write the</span>
+<span class="c1"># gradient (forces) to orca.engrad, which ASE reads; SCFConvergenceForced</span>
+<span class="c1"># makes ORCA abort when the SCF doesn't converge instead of carrying on</span>
+<span class="c1"># and printing energies and forces from an unconverged density.</span>
+<span class="n">_REQUIRED_KEYWORDS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"EnGrad"</span><span class="p">,</span> <span class="s2">"SCFConvergenceForced"</span><span class="p">)</span>
+
+<span class="c1"># Cost classes (classify_orca_method).</span>
+<span class="n">MEAN_FIELD</span> <span class="o">=</span> <span class="s2">"mean_field"</span>
+<span class="n">SEMI_EMPIRICAL</span> <span class="o">=</span> <span class="s2">"semi_empirical"</span>
+<span class="n">CORRELATED</span> <span class="o">=</span> <span class="s2">"correlated"</span>
+<span class="n">MULTIREFERENCE</span> <span class="o">=</span> <span class="s2">"multireference"</span>
+<span class="n">_CAPPED_COST_CLASSES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="n">CORRELATED</span><span class="p">,</span> <span class="n">MULTIREFERENCE</span><span class="p">})</span>
+<span class="c1"># Without analytic gradients in ORCA (forces from finite differences:</span>
+<span class="c1"># about 6N energy calculations per structure). Checked against the ORCA</span>
+<span class="c1"># version in use when the run starts (validate_kwargs warns).</span>
+<span class="n">_NUMERICAL_GRADIENT_FAMILIES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="s2">"ccsd"</span><span class="p">,</span>
+        <span class="s2">"ccsd(t)"</span><span class="p">,</span>
+        <span class="s2">"ccsdt"</span><span class="p">,</span>
+        <span class="s2">"qcisd"</span><span class="p">,</span>
+        <span class="s2">"qcisd(t)"</span><span class="p">,</span>
+        <span class="s2">"cisd"</span><span class="p">,</span>
+        <span class="s2">"cepa"</span><span class="p">,</span>
+        <span class="s2">"cpf"</span><span class="p">,</span>
+        <span class="s2">"acpf"</span><span class="p">,</span>
+        <span class="s2">"aqcc"</span><span class="p">,</span>
+        <span class="s2">"bccd"</span><span class="p">,</span>
+        <span class="s2">"bccd(t)"</span><span class="p">,</span>
+        <span class="s2">"lccsd"</span><span class="p">,</span>
+        <span class="s2">"nevpt2"</span><span class="p">,</span>
+        <span class="s2">"caspt2"</span><span class="p">,</span>
+        <span class="s2">"mrci"</span><span class="p">,</span>
+        <span class="s2">"mrci+q"</span><span class="p">,</span>
+    <span class="p">}</span>
+<span class="p">)</span>
+
+<span class="n">_WAVEFUNCTION_PREFIXES</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">"ri-"</span><span class="p">,</span>
+    <span class="s2">"dlpno-"</span><span class="p">,</span>
+    <span class="s2">"lpno-"</span><span class="p">,</span>
+    <span class="s2">"scs-"</span><span class="p">,</span>
+    <span class="s2">"sos-"</span><span class="p">,</span>
+    <span class="s2">"oo-"</span><span class="p">,</span>
+    <span class="s2">"local-"</span><span class="p">,</span>
+    <span class="s2">"sc-"</span><span class="p">,</span>
+    <span class="s2">"fic-"</span><span class="p">,</span>
+    <span class="s2">"pc-"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">_CORRELATED_FAMILIES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="s2">"mp2"</span><span class="p">,</span>
+        <span class="s2">"mp3"</span><span class="p">,</span>
+        <span class="s2">"mp4"</span><span class="p">,</span>
+        <span class="s2">"ccd"</span><span class="p">,</span>
+        <span class="s2">"ccsd"</span><span class="p">,</span>
+        <span class="s2">"ccsd(t)"</span><span class="p">,</span>
+        <span class="s2">"ccsd(t1)"</span><span class="p">,</span>
+        <span class="s2">"ccsdt"</span><span class="p">,</span>
+        <span class="s2">"qcisd"</span><span class="p">,</span>
+        <span class="s2">"qcisd(t)"</span><span class="p">,</span>
+        <span class="s2">"cisd"</span><span class="p">,</span>
+        <span class="s2">"cisd(t)"</span><span class="p">,</span>
+        <span class="s2">"cepa"</span><span class="p">,</span>
+        <span class="s2">"cepa/1"</span><span class="p">,</span>
+        <span class="s2">"cpf"</span><span class="p">,</span>
+        <span class="s2">"cpf/1"</span><span class="p">,</span>
+        <span class="s2">"acpf"</span><span class="p">,</span>
+        <span class="s2">"aqcc"</span><span class="p">,</span>
+        <span class="s2">"lccsd"</span><span class="p">,</span>
+        <span class="s2">"bccd"</span><span class="p">,</span>
+        <span class="s2">"bccd(t)"</span><span class="p">,</span>
+    <span class="p">}</span>
+<span class="p">)</span>
+<span class="n">_MULTIREFERENCE_FAMILIES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"casscf"</span><span class="p">,</span> <span class="s2">"nevpt2"</span><span class="p">,</span> <span class="s2">"caspt2"</span><span class="p">,</span> <span class="s2">"mrci"</span><span class="p">,</span> <span class="s2">"mrci+q"</span><span class="p">,</span> <span class="s2">"mrddci"</span><span class="p">,</span> <span class="s2">"sorci"</span><span class="p">}</span>
+<span class="p">)</span>
+<span class="c1"># Blocks that run a multireference / correlated calculation whatever the</span>
+<span class="c1"># simple input says.</span>
+<span class="n">_MULTIREFERENCE_BLOCKS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"</span><span class="si">%c</span><span class="s2">asscf"</span><span class="p">,</span> <span class="s2">"%mrci"</span><span class="p">,</span> <span class="s2">"</span><span class="si">%a</span><span class="s2">utoci"</span><span class="p">)</span>
+<span class="n">_SEMI_EMPIRICAL</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="s2">"xtb"</span><span class="p">,</span>
+        <span class="s2">"xtb0"</span><span class="p">,</span>
+        <span class="s2">"xtb1"</span><span class="p">,</span>
+        <span class="s2">"xtb2"</span><span class="p">,</span>
+        <span class="s2">"gfn-xtb"</span><span class="p">,</span>
+        <span class="s2">"gfn0-xtb"</span><span class="p">,</span>
+        <span class="s2">"gfn1-xtb"</span><span class="p">,</span>
+        <span class="s2">"gfn2-xtb"</span><span class="p">,</span>
+        <span class="s2">"native-gfn-xtb"</span><span class="p">,</span>
+        <span class="s2">"native-gfn1-xtb"</span><span class="p">,</span>
+        <span class="s2">"native-gfn2-xtb"</span><span class="p">,</span>
+        <span class="s2">"gfn-ff"</span><span class="p">,</span>
+        <span class="s2">"am1"</span><span class="p">,</span>
+        <span class="s2">"pm3"</span><span class="p">,</span>
+        <span class="s2">"mndo"</span><span class="p">,</span>
+        <span class="s2">"zindo/s"</span><span class="p">,</span>
+    <span class="p">}</span>
+<span class="p">)</span>
+<span class="c1"># Composite "-3c" methods carry their own basis and corrections.</span>
+<span class="n">_COMPOSITE_3C</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^(.+)-3c$"</span><span class="p">)</span>
+
+<span class="n">_RUN_KEYWORDS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="s2">"sp"</span><span class="p">,</span>
+        <span class="s2">"engrad"</span><span class="p">,</span>
+        <span class="s2">"numgrad"</span><span class="p">,</span>
+        <span class="s2">"opt"</span><span class="p">,</span>
+        <span class="s2">"copt"</span><span class="p">,</span>
+        <span class="s2">"zcopt"</span><span class="p">,</span>
+        <span class="s2">"gdiis-copt"</span><span class="p">,</span>
+        <span class="s2">"looseopt"</span><span class="p">,</span>
+        <span class="s2">"tightopt"</span><span class="p">,</span>
+        <span class="s2">"verytightopt"</span><span class="p">,</span>
+        <span class="s2">"freq"</span><span class="p">,</span>
+        <span class="s2">"numfreq"</span><span class="p">,</span>
+        <span class="s2">"scfconvergenceforced"</span><span class="p">,</span>
+        <span class="s2">"miniprint"</span><span class="p">,</span>
+        <span class="s2">"smallprint"</span><span class="p">,</span>
+        <span class="s2">"normalprint"</span><span class="p">,</span>
+        <span class="s2">"largeprint"</span><span class="p">,</span>
+        <span class="s2">"printbasis"</span><span class="p">,</span>
+        <span class="s2">"printmos"</span><span class="p">,</span>
+        <span class="s2">"nopop"</span><span class="p">,</span>
+        <span class="s2">"keepdens"</span><span class="p">,</span>
+        <span class="s2">"moread"</span><span class="p">,</span>
+        <span class="s2">"noautostart"</span><span class="p">,</span>
+        <span class="s2">"autostart"</span><span class="p">,</span>
+        <span class="s2">"slowconv"</span><span class="p">,</span>
+        <span class="s2">"veryslowconv"</span><span class="p">,</span>
+        <span class="s2">"kdiis"</span><span class="p">,</span>
+        <span class="s2">"soscf"</span><span class="p">,</span>
+        <span class="s2">"nososcf"</span><span class="p">,</span>
+        <span class="s2">"noiter"</span><span class="p">,</span>
+        <span class="s2">"uno"</span><span class="p">,</span>
+        <span class="s2">"uco"</span><span class="p">,</span>
+    <span class="p">}</span>
+<span class="p">)</span>
+<span class="n">_SCF_THRESHOLDS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="s2">"sloppyscf"</span><span class="p">,</span>
+        <span class="s2">"loosescf"</span><span class="p">,</span>
+        <span class="s2">"normalscf"</span><span class="p">,</span>
+        <span class="s2">"strongscf"</span><span class="p">,</span>
+        <span class="s2">"tightscf"</span><span class="p">,</span>
+        <span class="s2">"verytightscf"</span><span class="p">,</span>
+        <span class="s2">"extremescf"</span><span class="p">,</span>
+    <span class="p">}</span>
+<span class="p">)</span>
+<span class="n">_RI_APPROXIMATIONS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="s2">"rijcosx"</span><span class="p">,</span>
+        <span class="s2">"ri-j"</span><span class="p">,</span>
+        <span class="s2">"rij"</span><span class="p">,</span>
+        <span class="s2">"rijk"</span><span class="p">,</span>
+        <span class="s2">"ri-jk"</span><span class="p">,</span>
+        <span class="s2">"rijonx"</span><span class="p">,</span>
+        <span class="s2">"nori"</span><span class="p">,</span>
+        <span class="s2">"nocosx"</span><span class="p">,</span>
+        <span class="s2">"cosx"</span><span class="p">,</span>
+        <span class="s2">"ri"</span><span class="p">,</span>
+        <span class="s2">"autoaux"</span><span class="p">,</span>
+        <span class="s2">"loosepno"</span><span class="p">,</span>
+        <span class="s2">"normalpno"</span><span class="p">,</span>
+        <span class="s2">"tightpno"</span><span class="p">,</span>
+        <span class="s2">"frozencore"</span><span class="p">,</span>
+        <span class="s2">"nofrozencore"</span><span class="p">,</span>
+    <span class="p">}</span>
+<span class="p">)</span>
+<span class="n">_RELATIVITY</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"zora"</span><span class="p">:</span> <span class="s2">"scalar_ZORA"</span><span class="p">,</span> <span class="s2">"dkh"</span><span class="p">:</span> <span class="s2">"DKH2"</span><span class="p">,</span> <span class="s2">"dkh2"</span><span class="p">:</span> <span class="s2">"DKH2"</span><span class="p">,</span> <span class="s2">"x2c"</span><span class="p">:</span> <span class="s2">"X2C"</span><span class="p">}</span>
+<span class="n">_DISPERSION</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="c1"># ORCA reads plain D3 as D3BJ.</span>
+    <span class="s2">"d3"</span><span class="p">:</span> <span class="s2">"D3(BJ)"</span><span class="p">,</span>
+    <span class="s2">"d3bj"</span><span class="p">:</span> <span class="s2">"D3(BJ)"</span><span class="p">,</span>
+    <span class="s2">"d3zero"</span><span class="p">:</span> <span class="s2">"D3(0)"</span><span class="p">,</span>
+    <span class="s2">"d4"</span><span class="p">:</span> <span class="s2">"D4"</span><span class="p">,</span>
+    <span class="s2">"d2"</span><span class="p">:</span> <span class="s2">"D2"</span><span class="p">,</span>
+    <span class="s2">"nl"</span><span class="p">:</span> <span class="s2">"VV10"</span><span class="p">,</span>
+    <span class="s2">"scnl"</span><span class="p">:</span> <span class="s2">"VV10(SC)"</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="n">_SPIN</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"rks"</span><span class="p">:</span> <span class="s2">"restricted"</span><span class="p">,</span>
+    <span class="s2">"rhf"</span><span class="p">:</span> <span class="s2">"restricted"</span><span class="p">,</span>
+    <span class="s2">"uks"</span><span class="p">:</span> <span class="s2">"unrestricted"</span><span class="p">,</span>
+    <span class="s2">"uhf"</span><span class="p">:</span> <span class="s2">"unrestricted"</span><span class="p">,</span>
+    <span class="s2">"roks"</span><span class="p">:</span> <span class="s2">"restricted_open"</span><span class="p">,</span>
+    <span class="s2">"rohf"</span><span class="p">:</span> <span class="s2">"restricted_open"</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="n">_SOLVATION</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^(cpcm|cpcmc|smd|alpb|ddcosmo)(\(.*\))?$"</span><span class="p">)</span>
+<span class="n">_GRID</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^(defgrid\d|grid\d+|finalgrid\d+|nofinalgrid|gridx\d+)$"</span><span class="p">)</span>
+<span class="n">_BASIS_PREFIXES</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">"def2-"</span><span class="p">,</span>
+    <span class="s2">"def-"</span><span class="p">,</span>
+    <span class="s2">"ma-def2"</span><span class="p">,</span>
+    <span class="s2">"zora-def2"</span><span class="p">,</span>
+    <span class="s2">"dkh-def2"</span><span class="p">,</span>
+    <span class="s2">"old-"</span><span class="p">,</span>
+    <span class="s2">"cc-p"</span><span class="p">,</span>
+    <span class="s2">"aug-cc"</span><span class="p">,</span>
+    <span class="s2">"jun-cc"</span><span class="p">,</span>
+    <span class="s2">"may-cc"</span><span class="p">,</span>
+    <span class="s2">"apr-cc"</span><span class="p">,</span>
+    <span class="s2">"6-31"</span><span class="p">,</span>
+    <span class="s2">"6-311"</span><span class="p">,</span>
+    <span class="s2">"3-21"</span><span class="p">,</span>
+    <span class="s2">"sto-"</span><span class="p">,</span>
+    <span class="s2">"pcseg"</span><span class="p">,</span>
+    <span class="s2">"aug-pcseg"</span><span class="p">,</span>
+    <span class="s2">"pc-"</span><span class="p">,</span>
+    <span class="s2">"x2c-"</span><span class="p">,</span>
+    <span class="s2">"sarc"</span><span class="p">,</span>
+    <span class="s2">"minix"</span><span class="p">,</span>
+    <span class="s2">"ano-"</span><span class="p">,</span>
+    <span class="s2">"saug-"</span><span class="p">,</span>
+    <span class="s2">"pcsseg"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">_BASIS_NAMES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"svp"</span><span class="p">,</span> <span class="s2">"tzvp"</span><span class="p">,</span> <span class="s2">"tzvpp"</span><span class="p">,</span> <span class="s2">"qzvp"</span><span class="p">,</span> <span class="s2">"qzvpp"</span><span class="p">,</span> <span class="s2">"minis"</span><span class="p">,</span> <span class="s2">"midix"</span><span class="p">,</span> <span class="s2">"mini"</span><span class="p">}</span>
+<span class="p">)</span>
+<span class="n">_PAL_TOKEN</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^pal(\d+)$"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">)</span>
+<span class="n">_PAL_BLOCK</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"%pal\b(.*?)\bend\b"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span> <span class="o">|</span> <span class="n">re</span><span class="o">.</span><span class="n">DOTALL</span><span class="p">)</span>
+<span class="n">_PAL_NPROCS</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\bnprocs\s+(\d+)"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">)</span>
+<span class="n">_MAXCORE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"%maxcore\s+(\S+)"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="ParsedOrcaInput">
+<a class="viewcode-back" href="../../../../reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.orca.run_orca.ParsedOrcaInput">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ParsedOrcaInput</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""orcasimpleinput, sorted into what the keywords mean."""</span>
+
+    <span class="n">method</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">method_class</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">cost_class</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">rung</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">numerical_gradients</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">basis</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">dispersion</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"none"</span>
+    <span class="n">relativity</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"none"</span>
+    <span class="n">spin_treatment</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"per_structure"</span>
+    <span class="n">solvation</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"none"</span>
+    <span class="n">approximations</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+    <span class="n">scf_threshold</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">grid</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">pal</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_wavefunction_family</span><span class="p">(</span><span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""``dlpno-ccsd(t)`` -&gt; ``ccsd(t)``; ``ri-mp2-f12`` -&gt; ``mp2``."""</span>
+    <span class="n">family</span> <span class="o">=</span> <span class="n">token</span>
+    <span class="n">changed</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="k">while</span> <span class="n">changed</span><span class="p">:</span>
+        <span class="n">changed</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">for</span> <span class="n">prefix</span> <span class="ow">in</span> <span class="n">_WAVEFUNCTION_PREFIXES</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">family</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">prefix</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">family</span><span class="p">)</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">prefix</span><span class="p">):</span>
+                <span class="n">family</span> <span class="o">=</span> <span class="n">family</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">prefix</span><span class="p">)</span> <span class="p">:]</span>
+                <span class="n">changed</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"-?f12$"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="n">family</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_basis</span><span class="p">(</span><span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">if</span> <span class="s2">"/"</span> <span class="ow">in</span> <span class="n">token</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>  <span class="c1"># auxiliary basis (def2/J, cc-pVTZ/C)</span>
+    <span class="k">return</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">_BASIS_NAMES</span> <span class="ow">or</span> <span class="n">token</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">_BASIS_PREFIXES</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="parse_orca_simple_input">
+<a class="viewcode-back" href="../../../../reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.orca.run_orca.parse_orca_simple_input">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">parse_orca_simple_input</span><span class="p">(</span><span class="n">simpleinput</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">orcablocks</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ParsedOrcaInput</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Sort the keywords of an ORCA simple input line (``!`` optional,</span>
+<span class="sd">    case-insensitive) into method, basis, dispersion, relativity,</span>
+<span class="sd">    solvation, approximations and numerical settings. Keywords it doesn't</span>
+<span class="sd">    know go into ``approximations``, so they still distinguish one level</span>
+<span class="sd">    of theory from another."""</span>
+    <span class="n">parsed</span> <span class="o">=</span> <span class="n">ParsedOrcaInput</span><span class="p">()</span>
+    <span class="n">unknown</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">raw</span> <span class="ow">in</span> <span class="n">simpleinput</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"!"</span><span class="p">,</span> <span class="s2">" "</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">():</span>
+        <span class="n">token</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">pal</span> <span class="o">:=</span> <span class="n">_PAL_TOKEN</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">token</span><span class="p">))</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">parsed</span><span class="o">.</span><span class="n">pal</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">pal</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)))</span>
+        <span class="k">elif</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">_RUN_KEYWORDS</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">elif</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">_SCF_THRESHOLDS</span><span class="p">:</span>
+            <span class="n">parsed</span><span class="o">.</span><span class="n">scf_threshold</span> <span class="o">=</span> <span class="n">raw</span>
+        <span class="k">elif</span> <span class="n">_GRID</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">token</span><span class="p">):</span>
+            <span class="n">parsed</span><span class="o">.</span><span class="n">grid</span> <span class="o">=</span> <span class="n">raw</span>
+        <span class="k">elif</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">_RI_APPROXIMATIONS</span> <span class="ow">or</span> <span class="s2">"/"</span> <span class="ow">in</span> <span class="n">token</span><span class="p">:</span>
+            <span class="n">parsed</span><span class="o">.</span><span class="n">approximations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">_RELATIVITY</span><span class="p">:</span>
+            <span class="n">parsed</span><span class="o">.</span><span class="n">relativity</span> <span class="o">=</span> <span class="n">_RELATIVITY</span><span class="p">[</span><span class="n">token</span><span class="p">]</span>
+        <span class="k">elif</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">_DISPERSION</span><span class="p">:</span>
+            <span class="n">parsed</span><span class="o">.</span><span class="n">dispersion</span> <span class="o">=</span> <span class="n">_DISPERSION</span><span class="p">[</span><span class="n">token</span><span class="p">]</span>
+        <span class="k">elif</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">_SPIN</span><span class="p">:</span>
+            <span class="n">parsed</span><span class="o">.</span><span class="n">spin_treatment</span> <span class="o">=</span> <span class="n">_SPIN</span><span class="p">[</span><span class="n">token</span><span class="p">]</span>
+        <span class="k">elif</span> <span class="n">_SOLVATION</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">token</span><span class="p">):</span>
+            <span class="n">parsed</span><span class="o">.</span><span class="n">solvation</span> <span class="o">=</span> <span class="n">raw</span>
+        <span class="k">elif</span> <span class="n">_is_basis</span><span class="p">(</span><span class="n">token</span><span class="p">):</span>
+            <span class="n">parsed</span><span class="o">.</span><span class="n">basis</span> <span class="o">=</span> <span class="n">raw</span>
+        <span class="k">elif</span> <span class="n">parsed</span><span class="o">.</span><span class="n">method</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">_set_method</span><span class="p">(</span><span class="n">parsed</span><span class="p">,</span> <span class="n">raw</span><span class="p">,</span> <span class="n">token</span><span class="p">):</span>
+            <span class="k">continue</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">unknown</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">block</span> <span class="ow">in</span> <span class="n">orcablocks</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">_MULTIREFERENCE_BLOCKS</span><span class="p">):</span>
+        <span class="n">parsed</span><span class="o">.</span><span class="n">cost_class</span> <span class="o">=</span> <span class="n">MULTIREFERENCE</span>
+        <span class="n">parsed</span><span class="o">.</span><span class="n">method_class</span> <span class="o">=</span> <span class="n">MULTIREFERENCE</span>
+        <span class="n">parsed</span><span class="o">.</span><span class="n">numerical_gradients</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">parsed</span><span class="o">.</span><span class="n">approximations</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">parsed</span><span class="o">.</span><span class="n">approximations</span> <span class="o">+</span> <span class="n">unknown</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">parsed</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_set_method</span><span class="p">(</span><span class="n">parsed</span><span class="p">:</span> <span class="n">ParsedOrcaInput</span><span class="p">,</span> <span class="n">raw</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Record *token* as the method if it names one; False if it doesn't."""</span>
+    <span class="c1"># An active space argument (CASSCF(6,6)) isn't part of the family.</span>
+    <span class="n">family</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\(\d+,\s*\d+\)$"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="n">_wavefunction_family</span><span class="p">(</span><span class="n">token</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">family</span> <span class="ow">in</span> <span class="n">_CORRELATED_FAMILIES</span><span class="p">:</span>
+        <span class="n">parsed</span><span class="o">.</span><span class="n">method</span><span class="p">,</span> <span class="n">parsed</span><span class="o">.</span><span class="n">method_class</span> <span class="o">=</span> <span class="n">raw</span><span class="p">,</span> <span class="n">CORRELATED</span>
+        <span class="n">parsed</span><span class="o">.</span><span class="n">cost_class</span> <span class="o">=</span> <span class="n">CORRELATED</span>
+        <span class="n">parsed</span><span class="o">.</span><span class="n">numerical_gradients</span> <span class="o">=</span> <span class="n">family</span> <span class="ow">in</span> <span class="n">_NUMERICAL_GRADIENT_FAMILIES</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="n">family</span> <span class="ow">in</span> <span class="n">_MULTIREFERENCE_FAMILIES</span><span class="p">:</span>
+        <span class="n">parsed</span><span class="o">.</span><span class="n">method</span><span class="p">,</span> <span class="n">parsed</span><span class="o">.</span><span class="n">method_class</span> <span class="o">=</span> <span class="n">raw</span><span class="p">,</span> <span class="n">MULTIREFERENCE</span>
+        <span class="n">parsed</span><span class="o">.</span><span class="n">cost_class</span> <span class="o">=</span> <span class="n">MULTIREFERENCE</span>
+        <span class="n">parsed</span><span class="o">.</span><span class="n">numerical_gradients</span> <span class="o">=</span> <span class="n">family</span> <span class="ow">in</span> <span class="n">_NUMERICAL_GRADIENT_FAMILIES</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">_SEMI_EMPIRICAL</span><span class="p">:</span>
+        <span class="n">parsed</span><span class="o">.</span><span class="n">method</span><span class="p">,</span> <span class="n">parsed</span><span class="o">.</span><span class="n">method_class</span> <span class="o">=</span> <span class="n">raw</span><span class="p">,</span> <span class="n">SEMI_EMPIRICAL</span>
+        <span class="n">parsed</span><span class="o">.</span><span class="n">cost_class</span> <span class="o">=</span> <span class="n">SEMI_EMPIRICAL</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="n">is_hartree_fock</span><span class="p">(</span><span class="n">token</span><span class="p">):</span>
+        <span class="n">parsed</span><span class="o">.</span><span class="n">method</span><span class="p">,</span> <span class="n">parsed</span><span class="o">.</span><span class="n">method_class</span> <span class="o">=</span> <span class="s2">"HF"</span><span class="p">,</span> <span class="s2">"mean_field_hf"</span>
+        <span class="n">parsed</span><span class="o">.</span><span class="n">cost_class</span> <span class="o">=</span> <span class="n">MEAN_FIELD</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="n">composite</span> <span class="o">=</span> <span class="n">_COMPOSITE_3C</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">composite</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">parsed</span><span class="o">.</span><span class="n">method</span><span class="p">,</span> <span class="n">parsed</span><span class="o">.</span><span class="n">method_class</span> <span class="o">=</span> <span class="n">raw</span><span class="p">,</span> <span class="s2">"dft"</span>
+        <span class="n">parsed</span><span class="o">.</span><span class="n">cost_class</span> <span class="o">=</span> <span class="n">MEAN_FIELD</span>
+        <span class="n">base</span> <span class="o">=</span> <span class="n">composite</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">is_hartree_fock</span><span class="p">(</span><span class="n">base</span><span class="p">):</span>
+            <span class="n">parsed</span><span class="o">.</span><span class="n">method_class</span> <span class="o">=</span> <span class="s2">"mean_field_hf"</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">parsed</span><span class="o">.</span><span class="n">rung</span> <span class="o">=</span> <span class="n">functional_rung</span><span class="p">(</span><span class="n">base</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">parsed</span><span class="o">.</span><span class="n">basis</span> <span class="o">=</span> <span class="s2">"built-in (3c)"</span>
+        <span class="n">parsed</span><span class="o">.</span><span class="n">dispersion</span> <span class="o">=</span> <span class="s2">"built-in (3c)"</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="n">name</span><span class="p">,</span> <span class="n">rung</span> <span class="o">=</span> <span class="n">functional_rung</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">rung</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="n">parsed</span><span class="o">.</span><span class="n">method</span><span class="p">,</span> <span class="n">parsed</span><span class="o">.</span><span class="n">method_class</span><span class="p">,</span> <span class="n">parsed</span><span class="o">.</span><span class="n">rung</span> <span class="o">=</span> <span class="n">name</span><span class="p">,</span> <span class="s2">"dft"</span><span class="p">,</span> <span class="n">rung</span>
+    <span class="c1"># Double hybrids add an MP2 step: they cost what MP2 costs.</span>
+    <span class="n">parsed</span><span class="o">.</span><span class="n">cost_class</span> <span class="o">=</span> <span class="n">CORRELATED</span> <span class="k">if</span> <span class="n">rung</span> <span class="o">==</span> <span class="s2">"double-hybrid"</span> <span class="k">else</span> <span class="n">MEAN_FIELD</span>
+    <span class="n">stripped</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">r</span><span class="s2">"-(d3bj|d3zero|d3|d4|d2)$"</span><span class="p">,</span> <span class="n">token</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">stripped</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">_normalise_name</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="o">!=</span> <span class="n">token</span><span class="p">:</span>
+        <span class="c1"># A dispersion suffix on a plain functional (PBE-D3BJ).</span>
+        <span class="n">parsed</span><span class="o">.</span><span class="n">dispersion</span> <span class="o">=</span> <span class="n">_DISPERSION</span><span class="p">[</span><span class="n">stripped</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)]</span>
+    <span class="k">elif</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">r</span><span class="s2">"-(d|d3|d4|v)$"</span><span class="p">,</span> <span class="n">name</span><span class="o">.</span><span class="n">lower</span><span class="p">()):</span>
+        <span class="c1"># Part of the functional's own definition (wB97X-D3, B97-D, wB97M-V).</span>
+        <span class="n">parsed</span><span class="o">.</span><span class="n">dispersion</span> <span class="o">=</span> <span class="s2">"in functional"</span>
+    <span class="k">return</span> <span class="kc">True</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_normalise_name</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[\s_]"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="n">name</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+
+
+<div class="viewcode-block" id="classify_orca_method">
+<a class="viewcode-back" href="../../../../reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.orca.run_orca.classify_orca_method">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">classify_orca_method</span><span class="p">(</span><span class="n">simpleinput</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">orcablocks</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The cost class of an ORCA method: ``semi_empirical``,</span>
+<span class="sd">    ``mean_field`` (HF, DFT), ``correlated`` (MP2, coupled cluster,</span>
+<span class="sd">    double hybrids) or ``multireference`` (CASSCF, NEVPT2, MRCI); None</span>
+<span class="sd">    when no method keyword is recognised."""</span>
+    <span class="k">return</span> <span class="n">parse_orca_simple_input</span><span class="p">(</span><span class="n">simpleinput</span><span class="p">,</span> <span class="n">orcablocks</span><span class="p">)</span><span class="o">.</span><span class="n">cost_class</span></div>
+
+
+
+<div class="viewcode-block" id="resolve_orca_kwargs">
+<a class="viewcode-back" href="../../../../reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.orca.run_orca.resolve_orca_kwargs">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">resolve_orca_kwargs</span><span class="p">(</span><span class="n">orca_kwargs</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""ORCA_KWARGS_DEFAULTS with the user's orca_kwargs over them."""</span>
+    <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">ORCA_KWARGS_DEFAULTS</span><span class="p">,</span> <span class="o">**</span><span class="p">(</span><span class="n">orca_kwargs</span> <span class="ow">or</span> <span class="p">{})}</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_single_value</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">values</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The one value *name* was given (None if none); raise when it was</span>
+<span class="sd">    given more than once with different values."""</span>
+    <span class="n">distinct</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">({</span><span class="n">v</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">values</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">})</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">distinct</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_WHERE</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> is set more than once with different values "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">distinct</span><span class="si">}</span><span class="s2"> (orca_kwargs.</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">, a %pal/%maxcore block in "</span>
+            <span class="s2">"orcablocks, or a PALn keyword). Set it in one place."</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">distinct</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">distinct</span> <span class="k">else</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_int_setting</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">isdigit</span><span class="p">():</span>
+        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">value</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_WHERE</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be an integer, got </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
+
+
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">_OrcaInputParts</span><span class="p">:</span>
+    <span class="n">keywords</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>  <span class="c1"># simple-input keywords without PALn</span>
+    <span class="n">blocks</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># orcablocks without %pal/%maxcore</span>
+    <span class="n">nprocs</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>  <span class="c1"># user-set, if any</span>
+    <span class="n">maxcore</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_split_user_input</span><span class="p">(</span><span class="n">kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">_OrcaInputParts</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Take the user's parallel settings out of orcasimpleinput and</span>
+<span class="sd">    orcablocks, checking that each is set at most once."""</span>
+    <span class="n">simpleinput</span> <span class="o">=</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">"orcasimpleinput"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">simpleinput</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">simpleinput</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_WHERE</span><span class="si">}</span><span class="s2">.orcasimpleinput is required: the ORCA keyword line, "</span>
+            <span class="s2">"e.g. 'RI-MP2 def2-TZVP def2-TZVP/C' or 'r2SCAN-3c'."</span>
+        <span class="p">)</span>
+    <span class="n">blocks</span> <span class="o">=</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">"orcablocks"</span><span class="p">]</span> <span class="ow">or</span> <span class="s2">""</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">blocks</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_WHERE</span><span class="si">}</span><span class="s2">.orcablocks must be a string, got </span><span class="si">{</span><span class="n">blocks</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
+    <span class="n">tokens</span> <span class="o">=</span> <span class="n">simpleinput</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"!"</span><span class="p">,</span> <span class="s2">" "</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
+    <span class="n">nprocs</span> <span class="o">=</span> <span class="n">_single_value</span><span class="p">(</span>
+        <span class="s2">"nprocs"</span><span class="p">,</span>
+        <span class="p">[</span>
+            <span class="n">_int_setting</span><span class="p">(</span><span class="s2">"nprocs"</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">"nprocs"</span><span class="p">]),</span>
+            <span class="o">*</span><span class="p">(</span>
+                <span class="nb">int</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+                <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">_PAL_BLOCK</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">blocks</span><span class="p">)</span>
+                <span class="k">if</span> <span class="p">(</span><span class="n">m</span> <span class="o">:=</span> <span class="n">_PAL_NPROCS</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">block</span><span class="p">))</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="p">),</span>
+            <span class="o">*</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tokens</span> <span class="k">if</span> <span class="p">(</span><span class="n">m</span> <span class="o">:=</span> <span class="n">_PAL_TOKEN</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">t</span><span class="p">))),</span>
+        <span class="p">],</span>
+    <span class="p">)</span>
+    <span class="n">maxcore</span> <span class="o">=</span> <span class="n">_single_value</span><span class="p">(</span>
+        <span class="s2">"maxcore"</span><span class="p">,</span>
+        <span class="p">[</span>
+            <span class="n">_int_setting</span><span class="p">(</span><span class="s2">"maxcore"</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">"maxcore"</span><span class="p">]),</span>
+            <span class="o">*</span><span class="p">(</span><span class="n">_int_setting</span><span class="p">(</span><span class="s2">"%maxcore"</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">_MAXCORE</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">blocks</span><span class="p">)),</span>
+        <span class="p">],</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">_OrcaInputParts</span><span class="p">(</span>
+        <span class="n">keywords</span><span class="o">=</span><span class="p">[</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tokens</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">_PAL_TOKEN</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">t</span><span class="p">)],</span>
+        <span class="n">blocks</span><span class="o">=</span><span class="n">_MAXCORE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">_PAL_BLOCK</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">blocks</span><span class="p">))</span><span class="o">.</span><span class="n">strip</span><span class="p">(),</span>
+        <span class="n">nprocs</span><span class="o">=</span><span class="n">nprocs</span><span class="p">,</span>
+        <span class="n">maxcore</span><span class="o">=</span><span class="n">maxcore</span><span class="p">,</span>
+    <span class="p">)</span>
+
+
+<div class="viewcode-block" id="build_orca_input">
+<a class="viewcode-back" href="../../../../reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.orca.run_orca.build_orca_input">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">build_orca_input</span><span class="p">(</span><span class="n">orca_kwargs</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">node_info</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The orcasimpleinput and orcablocks ORCA is run with.</span>
+
+<span class="sd">    The user's ``%pal``/``%maxcore`` blocks and ``PALn`` keywords are taken</span>
+<span class="sd">    out and written once, with the values from resolve_parallel_resources</span>
+<span class="sd">    (the user's if given, else the HPC profile's); EnGrad and</span>
+<span class="sd">    SCFConvergenceForced are added when missing."""</span>
+    <span class="n">parts</span> <span class="o">=</span> <span class="n">_split_user_input</span><span class="p">(</span><span class="n">resolve_orca_kwargs</span><span class="p">(</span><span class="n">orca_kwargs</span><span class="p">))</span>
+    <span class="n">resources</span> <span class="o">=</span> <span class="n">resolve_parallel_resources</span><span class="p">(</span>
+        <span class="n">node_info</span><span class="p">,</span>
+        <span class="n">nprocs</span><span class="o">=</span><span class="n">parts</span><span class="o">.</span><span class="n">nprocs</span><span class="p">,</span>
+        <span class="n">mem_per_proc_mb</span><span class="o">=</span><span class="n">parts</span><span class="o">.</span><span class="n">maxcore</span><span class="p">,</span>
+        <span class="n">where</span><span class="o">=</span><span class="n">_WHERE</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">lower</span> <span class="o">=</span> <span class="p">{</span><span class="n">t</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">parts</span><span class="o">.</span><span class="n">keywords</span><span class="p">}</span>
+    <span class="n">keywords</span> <span class="o">=</span> <span class="n">parts</span><span class="o">.</span><span class="n">keywords</span> <span class="o">+</span> <span class="p">[</span>
+        <span class="n">k</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">_REQUIRED_KEYWORDS</span> <span class="k">if</span> <span class="n">k</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">lower</span>
+    <span class="p">]</span>
+    <span class="n">resource_blocks</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"%pal nprocs </span><span class="si">{</span><span class="n">resources</span><span class="o">.</span><span class="n">nprocs</span><span class="si">}</span><span class="s2"> end</span><span class="se">\n</span><span class="s2">%maxcore </span><span class="si">{</span><span class="n">resources</span><span class="o">.</span><span class="n">mem_per_proc_mb</span><span class="si">}</span><span class="s2">"</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"orcasimpleinput"</span><span class="p">:</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">keywords</span><span class="p">),</span>
+        <span class="s2">"orcablocks"</span><span class="p">:</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">b</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="p">(</span><span class="n">resource_blocks</span><span class="p">,</span> <span class="n">parts</span><span class="o">.</span><span class="n">blocks</span><span class="p">)</span> <span class="k">if</span> <span class="n">b</span><span class="p">),</span>
+    <span class="p">}</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_as_int</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""*value* as a Python int when it is a whole number of any numeric</span>
+<span class="sd">    type: extxyz reads info integers back as numpy integers</span>
+<span class="sd">    (np.int64), and floats like 1.0 are accepted too. None otherwise</span>
+<span class="sd">    (bools, strings, fractional values)."""</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">bool_</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">numbers</span><span class="o">.</span><span class="n">Integral</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">numbers</span><span class="o">.</span><span class="n">Real</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">is_integer</span><span class="p">():</span>
+        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">None</span>
+
+
+<div class="viewcode-block" id="structure_charge_and_multiplicity">
+<a class="viewcode-back" href="../../../../reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.orca.run_orca.structure_charge_and_multiplicity">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">structure_charge_and_multiplicity</span><span class="p">(</span>
+    <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">default_charge</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">hund_atoms</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Charge and spin multiplicity for one structure.</span>
+
+<span class="sd">    Charge: ``atoms.info["charge"]``, else *default_charge*. Multiplicity:</span>
+<span class="sd">    ``atoms.info["spin_multiplicity"]``; else, with *hund_atoms*, for a</span>
+<span class="sd">    neutral single atom its ground state's (Hund's rule,</span>
+<span class="sd">    ase.data.ground_state_magnetic_moments + 1: H 2, C 3, O 3); else the</span>
+<span class="sd">    lowest the electron count allows (1 when even, 2 when odd). Raises when</span>
+<span class="sd">    the two can't go together. *hund_atoms* is false only for</span>
+<span class="sd">    high_accuracy_evaluation.spin_polarisation "none": ORCA's spin follows</span>
+<span class="sd">    the multiplicity, so "essential" and "all" both mean Hund's-rule atoms</span>
+<span class="sd">    and the lowest multiplicity otherwise."""</span>
+    <span class="n">charge</span> <span class="o">=</span> <span class="n">_as_int</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"charge"</span><span class="p">,</span> <span class="n">default_charge</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">charge</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"ORCA needs an integer charge, got </span><span class="si">{</span><span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'charge'</span><span class="p">)</span><span class="si">!r}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="n">n_electrons</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">numbers</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span> <span class="o">-</span> <span class="n">charge</span>
+    <span class="k">if</span> <span class="n">n_electrons</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Charge </span><span class="si">{</span><span class="n">charge</span><span class="si">}</span><span class="s2"> leaves </span><span class="si">{</span><span class="n">n_electrons</span><span class="si">}</span><span class="s2"> electrons in "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">atoms</span><span class="o">.</span><span class="n">get_chemical_formula</span><span class="p">()</span><span class="si">}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="n">mult</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"spin_multiplicity"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">mult</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">hund_atoms</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">atoms</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">charge</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">mult</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">ground_state_magnetic_moments</span><span class="p">[</span><span class="n">atoms</span><span class="o">.</span><span class="n">numbers</span><span class="p">[</span><span class="mi">0</span><span class="p">]])</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">mult</span> <span class="o">=</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">n_electrons</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="mi">2</span>
+    <span class="n">mult</span> <span class="o">=</span> <span class="n">_as_int</span><span class="p">(</span><span class="n">mult</span><span class="p">)</span> <span class="k">if</span> <span class="n">_as_int</span><span class="p">(</span><span class="n">mult</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">mult</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">mult</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span>
+        <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">mult</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span>
+        <span class="ow">or</span> <span class="n">mult</span> <span class="o">&lt;</span> <span class="mi">1</span>
+        <span class="ow">or</span> <span class="n">mult</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">&gt;</span> <span class="n">n_electrons</span>
+        <span class="ow">or</span> <span class="p">(</span><span class="n">n_electrons</span> <span class="o">+</span> <span class="n">mult</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">!=</span> <span class="mi">0</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Spin multiplicity </span><span class="si">{</span><span class="n">mult</span><span class="si">!r}</span><span class="s2"> is impossible for "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">atoms</span><span class="o">.</span><span class="n">get_chemical_formula</span><span class="p">()</span><span class="si">}</span><span class="s2"> with charge </span><span class="si">{</span><span class="n">charge</span><span class="si">}</span><span class="s2"> "</span>
+            <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">n_electrons</span><span class="si">}</span><span class="s2"> electrons: an </span><span class="si">{</span><span class="s1">'even'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">n_electrons</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'odd'</span><span class="si">}</span><span class="s2">"</span>
+            <span class="s2">" count needs an "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'odd'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">n_electrons</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'even'</span><span class="si">}</span><span class="s2"> multiplicity). Fix "</span>
+            <span class="s2">"atoms.info['spin_multiplicity'] or atoms.info['charge']."</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">charge</span><span class="p">,</span> <span class="n">mult</span></div>
+
+
+
+<div class="viewcode-block" id="create_orca_calc_object">
+<a class="viewcode-back" href="../../../../reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.orca.run_orca.create_orca_calc_object">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">create_orca_calc_object</span><span class="p">(</span>
+    <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">high_accuracy_eval_job_dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">:</span> <span class="nb">str</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ORCA</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""An ASE ORCA calculator for *atoms* (the stock interface: input from</span>
+<span class="sd">    build_orca_input, charge and multiplicity per structure)."""</span>
+    <span class="k">if</span> <span class="n">atoms</span><span class="o">.</span><span class="n">pbc</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"ORCA has no periodic boundary conditions, but structure "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">atoms</span><span class="o">.</span><span class="n">get_chemical_formula</span><span class="p">()</span><span class="si">}</span><span class="s2"> (config_type "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'config_type'</span><span class="p">,</span><span class="w"> </span><span class="s1">'unknown'</span><span class="p">)</span><span class="si">!r}</span><span class="s2">) has pbc "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">atoms</span><span class="o">.</span><span class="n">pbc</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span><span class="si">}</span><span class="s2">. Only non-periodic structures (pbc all "</span>
+            <span class="s2">"False) can go to ORCA."</span>
+        <span class="p">)</span>
+    <span class="n">hpc</span> <span class="o">=</span> <span class="n">high_accuracy_eval_job_dict</span><span class="p">[</span><span class="s2">"hpc"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">hpc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"orca_path"</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"The HPC profile </span><span class="si">{</span><span class="n">hpc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'hpc_name'</span><span class="p">)</span><span class="si">!r}</span><span class="s2"> has no orca_path (the "</span>
+            <span class="s2">"absolute path of the orca binary)."</span>
+        <span class="p">)</span>
+    <span class="n">orca_kwargs</span> <span class="o">=</span> <span class="n">resolve_orca_kwargs</span><span class="p">(</span><span class="n">high_accuracy_eval_job_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"orca_kwargs"</span><span class="p">))</span>
+    <span class="n">orca_input</span> <span class="o">=</span> <span class="n">build_orca_input</span><span class="p">(</span><span class="n">orca_kwargs</span><span class="p">,</span> <span class="n">hpc</span><span class="p">[</span><span class="s2">"node_info"</span><span class="p">])</span>
+    <span class="n">charge</span><span class="p">,</span> <span class="n">mult</span> <span class="o">=</span> <span class="n">structure_charge_and_multiplicity</span><span class="p">(</span>
+        <span class="n">atoms</span><span class="p">,</span>
+        <span class="n">orca_kwargs</span><span class="p">[</span><span class="s2">"charge"</span><span class="p">],</span>
+        <span class="n">hund_atoms</span><span class="o">=</span><span class="n">resolve_spin_polarisation</span><span class="p">(</span><span class="n">high_accuracy_eval_job_dict</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">"none"</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">ORCA</span><span class="p">(</span>
+        <span class="n">profile</span><span class="o">=</span><span class="n">OrcaProfile</span><span class="p">(</span><span class="n">command</span><span class="o">=</span><span class="n">hpc</span><span class="p">[</span><span class="s2">"orca_path"</span><span class="p">]),</span>
+        <span class="n">directory</span><span class="o">=</span><span class="n">out_dir</span><span class="p">,</span>
+        <span class="n">charge</span><span class="o">=</span><span class="n">charge</span><span class="p">,</span>
+        <span class="n">mult</span><span class="o">=</span><span class="n">mult</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">orca_input</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">run_sp_orca</span><span class="p">(</span>
+    <span class="n">input_structure</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
+    <span class="n">out_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">high_accuracy_eval_job_dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">_run_sp</span><span class="p">(</span>
+        <span class="n">input_structure</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">,</span> <span class="n">high_accuracy_eval_job_dict</span><span class="p">,</span> <span class="n">create_orca_calc_object</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">run_go_orca</span><span class="p">(</span>
+    <span class="n">input_structure</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
+    <span class="n">out_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">high_accuracy_eval_job_dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">_run_go</span><span class="p">(</span>
+        <span class="n">input_structure</span><span class="p">,</span>
+        <span class="n">out_dir</span><span class="p">,</span>
+        <span class="n">high_accuracy_eval_job_dict</span><span class="p">,</span>
+        <span class="n">create_orca_calc_object</span><span class="p">,</span>
+        <span class="n">opt_prefix</span><span class="o">=</span><span class="s2">"orca_opt"</span><span class="p">,</span>
+    <span class="p">)</span>
+
+
+<span class="c1"># -- driver-side entry points (registry) -------------------------------------</span>
+
+
+<div class="viewcode-block" id="resolve_effective_kwargs">
+<a class="viewcode-back" href="../../../../reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.orca.run_orca.resolve_effective_kwargs">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">resolve_effective_kwargs</span><span class="p">(</span><span class="n">orca_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""For the pre-run summary: the defaults merged in and the keywords</span>
+<span class="sd">    build_orca_input adds. nprocs/maxcore show None when they come from</span>
+<span class="sd">    the HPC profile (resolved per job)."""</span>
+    <span class="n">effective</span> <span class="o">=</span> <span class="n">resolve_orca_kwargs</span><span class="p">(</span><span class="n">orca_kwargs</span><span class="p">)</span>
+    <span class="n">simpleinput</span> <span class="o">=</span> <span class="n">effective</span><span class="p">[</span><span class="s2">"orcasimpleinput"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">simpleinput</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">lower</span> <span class="o">=</span> <span class="p">{</span><span class="n">t</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">simpleinput</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"!"</span><span class="p">,</span> <span class="s2">" "</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">()}</span>
+        <span class="n">effective</span><span class="p">[</span><span class="s2">"orcasimpleinput"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+            <span class="p">[</span><span class="n">simpleinput</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span>
+            <span class="o">+</span> <span class="p">[</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">_REQUIRED_KEYWORDS</span> <span class="k">if</span> <span class="n">k</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">lower</span><span class="p">]</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">effective</span></div>
+
+
+
+<div class="viewcode-block" id="max_num_of_atoms">
+<a class="viewcode-back" href="../../../../reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.orca.run_orca.max_num_of_atoms">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">max_num_of_atoms</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The largest structure that may go to ORCA: the cap</span>
+<span class="sd">    (orca_kwargs.max_num_of_atoms_correlated) for correlated and</span>
+<span class="sd">    multireference methods, None (no limit) otherwise."""</span>
+    <span class="n">kwargs</span> <span class="o">=</span> <span class="n">resolve_orca_kwargs</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"orca_kwargs"</span><span class="p">))</span>
+    <span class="n">simpleinput</span> <span class="o">=</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">"orcasimpleinput"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">simpleinput</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">cost</span> <span class="o">=</span> <span class="n">classify_orca_method</span><span class="p">(</span><span class="n">simpleinput</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">"orcablocks"</span><span class="p">]</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">cost</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_CAPPED_COST_CLASSES</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">cap</span> <span class="o">=</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">"max_num_of_atoms_correlated"</span><span class="p">]</span>
+    <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">cap</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">int</span><span class="p">(</span><span class="n">cap</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">level_of_theory</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">hpc</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LevelOfTheory</span><span class="p">:</span>  <span class="c1"># noqa: ARG001</span>
+    <span class="n">kwargs</span> <span class="o">=</span> <span class="n">resolve_orca_kwargs</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"orca_kwargs"</span><span class="p">))</span>
+    <span class="n">parsed</span> <span class="o">=</span> <span class="n">parse_orca_simple_input</span><span class="p">(</span>
+        <span class="n">kwargs</span><span class="p">[</span><span class="s2">"orcasimpleinput"</span><span class="p">]</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">"orcablocks"</span><span class="p">]</span> <span class="ow">or</span> <span class="s2">""</span>
+    <span class="p">)</span>
+    <span class="n">pseudopotentials</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">core</span> <span class="o">=</span> <span class="s2">"all_electron"</span>
+    <span class="n">basis</span> <span class="o">=</span> <span class="p">(</span><span class="n">parsed</span><span class="o">.</span><span class="n">basis</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">basis</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"def2-"</span><span class="p">,</span> <span class="s2">"ma-def2"</span><span class="p">))</span> <span class="ow">and</span> <span class="n">parsed</span><span class="o">.</span><span class="n">relativity</span> <span class="o">==</span> <span class="s2">"none"</span><span class="p">:</span>
+        <span class="c1"># def2 bases come with ECPs for elements beyond Kr.</span>
+        <span class="n">core</span><span class="p">,</span> <span class="n">pseudopotentials</span> <span class="o">=</span> <span class="s2">"ecp"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"Z&gt;36"</span><span class="p">:</span> <span class="s2">"def2-ECP"</span><span class="p">}</span>
+    <span class="n">numerical</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"grid"</span><span class="p">:</span> <span class="n">parsed</span><span class="o">.</span><span class="n">grid</span><span class="p">}</span> <span class="k">if</span> <span class="n">parsed</span><span class="o">.</span><span class="n">grid</span> <span class="k">else</span> <span class="p">{}</span>
+    <span class="k">return</span> <span class="n">LevelOfTheory</span><span class="p">(</span>
+        <span class="n">code</span><span class="o">=</span><span class="s2">"orca"</span><span class="p">,</span>
+        <span class="n">method_class</span><span class="o">=</span><span class="n">parsed</span><span class="o">.</span><span class="n">method_class</span><span class="p">,</span>
+        <span class="n">method</span><span class="o">=</span><span class="n">parsed</span><span class="o">.</span><span class="n">method</span><span class="p">,</span>
+        <span class="n">rung</span><span class="o">=</span><span class="n">parsed</span><span class="o">.</span><span class="n">rung</span><span class="p">,</span>
+        <span class="n">dispersion</span><span class="o">=</span><span class="n">parsed</span><span class="o">.</span><span class="n">dispersion</span><span class="p">,</span>
+        <span class="n">hubbard_u</span><span class="o">=</span><span class="p">{},</span>
+        <span class="n">basis_type</span><span class="o">=</span><span class="s2">"gaussian"</span><span class="p">,</span>
+        <span class="n">basis</span><span class="o">=</span><span class="n">parsed</span><span class="o">.</span><span class="n">basis</span><span class="p">,</span>
+        <span class="n">core_treatment</span><span class="o">=</span><span class="n">core</span><span class="p">,</span>
+        <span class="n">pseudopotentials</span><span class="o">=</span><span class="n">pseudopotentials</span><span class="p">,</span>
+        <span class="n">relativity</span><span class="o">=</span><span class="n">parsed</span><span class="o">.</span><span class="n">relativity</span><span class="p">,</span>
+        <span class="n">spin_treatment</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">"per_structure_lowest_multiplicity"</span>
+            <span class="k">if</span> <span class="n">parsed</span><span class="o">.</span><span class="n">spin_treatment</span> <span class="o">==</span> <span class="s2">"per_structure"</span>
+            <span class="ow">and</span> <span class="n">resolve_spin_polarisation</span><span class="p">(</span><span class="n">config</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"none"</span>
+            <span class="k">else</span> <span class="n">parsed</span><span class="o">.</span><span class="n">spin_treatment</span>
+        <span class="p">),</span>
+        <span class="n">solvation</span><span class="o">=</span><span class="n">parsed</span><span class="o">.</span><span class="n">solvation</span><span class="p">,</span>
+        <span class="n">approximations</span><span class="o">=</span><span class="n">parsed</span><span class="o">.</span><span class="n">approximations</span><span class="p">,</span>
+        <span class="n">scf_threshold</span><span class="o">=</span><span class="n">parsed</span><span class="o">.</span><span class="n">scf_threshold</span><span class="p">,</span>
+        <span class="n">numerical_settings</span><span class="o">=</span><span class="n">numerical</span><span class="p">,</span>
+    <span class="p">)</span>
+
+
+<div class="viewcode-block" id="validate_kwargs">
+<a class="viewcode-back" href="../../../../reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.orca.run_orca.validate_kwargs">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">validate_kwargs</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">hpc</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Construction-time check: orca_kwargs readable and complete, the</span>
+<span class="sd">    parallel settings fit the HPC profile, the cap valid. Warns when the</span>
+<span class="sd">    method isn't recognised (no atom cap applied) or has no analytic</span>
+<span class="sd">    gradients."""</span>
+    <span class="n">orca_kwargs</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"orca_kwargs"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">orca_kwargs</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_WHERE</span><span class="si">}</span><span class="s2"> must be a mapping, got </span><span class="si">{</span><span class="n">orca_kwargs</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
+    <span class="n">resolve_spin_polarisation</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+    <span class="n">unknown</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">orca_kwargs</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">ORCA_KWARGS_DEFAULTS</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_WHERE</span><span class="si">}</span><span class="s2">: unknown keys </span><span class="si">{</span><span class="n">unknown</span><span class="si">}</span><span class="s2">; expected "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">ORCA_KWARGS_DEFAULTS</span><span class="p">)</span><span class="si">}</span><span class="s2">. ORCA settings go in "</span>
+            <span class="s2">"orcasimpleinput (keywords) or orcablocks (% blocks)."</span>
+        <span class="p">)</span>
+    <span class="n">kwargs</span> <span class="o">=</span> <span class="n">resolve_orca_kwargs</span><span class="p">(</span><span class="n">orca_kwargs</span><span class="p">)</span>
+    <span class="n">cap</span> <span class="o">=</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">"max_num_of_atoms_correlated"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">cap</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span>
+        <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">cap</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">cap</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="n">cap</span> <span class="o">&lt;</span> <span class="mi">1</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_WHERE</span><span class="si">}</span><span class="s2">.max_num_of_atoms_correlated must be a positive integer "</span>
+            <span class="sa">f</span><span class="s2">"or null (no cap), got </span><span class="si">{</span><span class="n">cap</span><span class="si">!r}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="n">charge</span> <span class="o">=</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">"charge"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">charge</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">charge</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_WHERE</span><span class="si">}</span><span class="s2">.charge must be an integer, got </span><span class="si">{</span><span class="n">charge</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">hpc</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">hpc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"orca_path"</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"The HPC profile </span><span class="si">{</span><span class="n">hpc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'hpc_name'</span><span class="p">)</span><span class="si">!r}</span><span class="s2"> used by "</span>
+                <span class="s2">"high_accuracy_evaluation has no orca_path: add the absolute "</span>
+                <span class="s2">"path of the orca binary to it in ~/.alomancy/hpc_config.yaml "</span>
+                <span class="s2">"(ORCA must be started by its full path to run in parallel), "</span>
+                <span class="s2">"and load OpenMPI in its pre_cmds."</span>
+            <span class="p">)</span>
+        <span class="n">node_info</span> <span class="o">=</span> <span class="n">hpc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"node_info"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="n">build_orca_input</span><span class="p">(</span><span class="n">kwargs</span><span class="p">,</span> <span class="n">node_info</span><span class="p">)</span>  <span class="c1"># raises if the resources don't fit</span>
+        <span class="k">if</span> <span class="n">node_info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"threads_per_rank"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="s2">"The HPC profile </span><span class="si">%r</span><span class="s2"> sets node_info.threads_per_rank </span><span class="si">%s</span><span class="s2">; ORCA "</span>
+                <span class="s2">"parallelises with MPI processes only (</span><span class="si">%%</span><span class="s2">pal nprocs), so the "</span>
+                <span class="s2">"extra threads per process stay idle."</span><span class="p">,</span>
+                <span class="n">hpc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"hpc_name"</span><span class="p">),</span>
+                <span class="n">node_info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"threads_per_rank"</span><span class="p">),</span>
+            <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">_split_user_input</span><span class="p">(</span><span class="n">kwargs</span><span class="p">)</span>  <span class="c1"># no profile to check the resources against</span>
+
+    <span class="n">parsed</span> <span class="o">=</span> <span class="n">parse_orca_simple_input</span><span class="p">(</span>
+        <span class="n">kwargs</span><span class="p">[</span><span class="s2">"orcasimpleinput"</span><span class="p">],</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">"orcablocks"</span><span class="p">]</span> <span class="ow">or</span> <span class="s2">""</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">parsed</span><span class="o">.</span><span class="n">cost_class</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"Couldn't recognise the method in </span><span class="si">%s</span><span class="s2">.orcasimpleinput </span><span class="si">%r</span><span class="s2">: the "</span>
+            <span class="s2">"level of theory records no method, and the atom cap "</span>
+            <span class="s2">"(max_num_of_atoms_correlated) for correlated methods is not "</span>
+            <span class="s2">"applied. If it is a correlated method, raise an issue so it "</span>
+            <span class="s2">"can be added to the list."</span><span class="p">,</span>
+            <span class="n">_WHERE</span><span class="p">,</span>
+            <span class="n">kwargs</span><span class="p">[</span><span class="s2">"orcasimpleinput"</span><span class="p">],</span>
+            <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"orca_method_unrecognised"</span><span class="p">,</span>
+                <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"orcasimpleinput"</span><span class="p">:</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">"orcasimpleinput"</span><span class="p">]},</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">parsed</span><span class="o">.</span><span class="n">numerical_gradients</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"</span><span class="si">%s</span><span class="s2"> (</span><span class="si">%s</span><span class="s2">) may have no analytic gradients in ORCA: forces would "</span>
+            <span class="s2">"come from finite differences, about 6 x the number of atoms "</span>
+            <span class="s2">"energy calculations per structure. Check the ORCA manual for "</span>
+            <span class="s2">"your version (it may need the NumGrad keyword), and keep "</span>
+            <span class="s2">"max_num_of_atoms_correlated (</span><span class="si">%s</span><span class="s2">) small."</span><span class="p">,</span>
+            <span class="n">parsed</span><span class="o">.</span><span class="n">method</span> <span class="ow">or</span> <span class="s2">"the configured multireference method"</span><span class="p">,</span>
+            <span class="n">kwargs</span><span class="p">[</span><span class="s2">"orcasimpleinput"</span><span class="p">],</span>
+            <span class="n">cap</span><span class="p">,</span>
+            <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"numerical_gradients"</span><span class="p">,</span>
+                <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"method"</span><span class="p">:</span> <span class="n">parsed</span><span class="o">.</span><span class="n">method</span><span class="p">,</span> <span class="s2">"cap"</span><span class="p">:</span> <span class="n">cap</span><span class="p">},</span>
+            <span class="p">},</span>
+        <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="report_section">
+<a class="viewcode-back" href="../../../../reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.orca.run_orca.report_section">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">report_section</span><span class="p">(</span><span class="n">stats</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Loop-report section for this module (see analysis/report/sections.py)."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.analysis.report.sections</span><span class="w"> </span><span class="kn">import</span> <span class="n">dft_section</span>
+
+    <span class="k">return</span> <span class="n">dft_section</span><span class="p">(</span><span class="n">stats</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
+
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2025-2026, Julian Holland
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../../../_static/documentation_options.js?v=3469de9b"></script>
+    <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../../_static/copybutton.js?v=fd10adb8"></script>
+    </body>
+</html>

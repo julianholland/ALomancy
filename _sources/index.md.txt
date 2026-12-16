@@ -1,39 +1,101 @@
-# ALomancy Documentation
+# ALomancy
 
-[![GitHub](https://img.shields.io/badge/GitHub-ALomancy-5B21B6?logo=github)](https://github.com/julianholland/ALomancy)
+ALomancy runs active learning for machine-learned interatomic potentials (MLIPs): it
+trains a model, explores new structures with it, picks the ones worth labelling,
+labels them with DFT on your HPC system, and repeats. You describe the whole run in
+one YAML config.
 
-Welcome to ALomancy - Modular Active Learning Workflows for Modern Computational Chemistry.
+```console
+$ pip install 'alomancy[mace]'
+$ alomancy add-hpc          # once per HPC system
+$ alomancy run config.yaml
+```
+
+New to ALomancy? Start with [Run your first active-learning
+loop](tutorials/first_run.md). It walks through a complete config and what a run
+does with it.
+
+## Find your way around
+
+| You want to | Go to |
+|---|---|
+| Learn by running a complete example | [Tutorials](#tutorials) |
+| Do one specific thing: use VASP, start from your own data, fine-tune a foundation model | [How-to guides](#how-to-guides) |
+| Look up a setting, a command or a report section | [Configuration reference](reference/configuration/index.md), [command-line reference](reference/cli.md), [loop reports](reference/reports.md) |
+| Understand how a run works and why | [How ALomancy works](explanation/how_alomancy_works.md) |
+| See what changed in a release | [Changelog](reference/changelog.md) |
+
+The source code, issues and tested example configs are on
+[GitHub](https://github.com/julianholland/ALomancy).
+
+## Tutorials
 
 ```{toctree}
 :maxdepth: 2
-:caption: Contents:
+:caption: Tutorials
 
-installation
-quickstart
-starting_a_run
-ezga
-reports
-writing_a_workflow
-api/index
-examples
-contributing
-deprecations
+tutorials/first_run
+tutorials/bulk_metal_cold_start
+tutorials/explore_with_ezga
 ```
 
-## Overview
+## How-to guides
 
-ALomancy is a Python framework for running active learning (AL) workflows for training machine-learned inter-atomic potentials (MLIPs). This package focuses on customization and reproducibility to build robust training datasets and train MLIPs.
+```{toctree}
+:maxdepth: 2
+:caption: How-to guides
 
-## Key Features
+how-to/install
+how-to/set_up_an_hpc
+how-to/swap_modules
+how-to/start_from_existing_data
+how-to/monitor_and_stop_a_run
+how-to/fix_common_errors
+how-to/label_with_vasp
+how-to/label_with_fhi_aims
+how-to/label_with_orca
+how-to/fine_tune_a_foundation_model
+how-to/filter_training_data
+how-to/validate_external_properties
+how-to/read_model_predictions
+how-to/curate_formation_energies
+how-to/customise_report_suggestions
+how-to/write_a_workflow
+how-to/add_an_mlip_trainer
+```
 
-- 🚀 **Automated AL Workflows**: End-to-end active learning with minimal manual intervention
-- 🔧 **HPC Integration**: Built-in support for remote job submission on HPC clusters
-- ⚡ **Parallelization**: Ensures that jobs run concurrently where possible
-- 🔄 **Extensible Design**: Abstract base classes for easy customization and extension
-- 📊 **Analysis Tools**: Built-in utilities for monitoring and analyzing AL progress
+## Reference
 
-## Indices and tables
+```{toctree}
+:maxdepth: 2
+:caption: Reference
 
-- {ref}`genindex`
-- {ref}`modindex`
-- {ref}`search`
+reference/configuration/index
+reference/cli
+reference/modules
+reference/reports
+reference/glossary
+reference/deprecations
+reference/changelog
+reference/api/index
+```
+
+## Explanation
+
+```{toctree}
+:maxdepth: 2
+:caption: Explanation
+
+explanation/how_alomancy_works
+explanation/train_test_split
+```
+
+## Contributing
+
+```{toctree}
+:maxdepth: 2
+:caption: Contributing
+
+contributing/index
+contributing/writing_docs
+```

@@ -1,0 +1,630 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
+        <link rel="prefetch" href="../../_static/alomancy_logo.png" as="image">
+
+    <!-- Generated with Sphinx 8.1.3 and Furo 2025.12.19 -->
+        <title>alomancy.registry - ALomancy 0.0.post1</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../index.html"><div class="brand">ALomancy 0.0.post1</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../../_static/alomancy_logo.png" alt="Logo"/>
+  </div>
+  
+  
+</a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/first_run.html">Run your first active-learning loop</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/install.html">Install ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/set_up_an_hpc.html">Set up an HPC system</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/swap_modules.html">Swap any stage of the workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/start_from_existing_data.html">Start a run from existing data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/monitor_and_stop_a_run.html">Monitor and stop a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/fix_common_errors.html">Fix common start-up errors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/label_with_vasp.html">Label structures with VASP</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/label_with_fhi_aims.html">Label structures with FHI-aims</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/label_with_orca.html">Label structures with ORCA</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/filter_training_data.html">Filter the training and test sets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/write_a_workflow.html">Write a workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/add_an_mlip_trainer.html">Add an MLIP trainer</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../reference/configuration/index.html">Configuration reference</a><input aria-label="Toggle navigation of Configuration reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/configuration/general.html">General settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/configuration/initialization.html">Initialization settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/configuration/training.html">Training settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/configuration/structure_generation.html">Structure generation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/configuration/high_accuracy_evaluation.html">High-accuracy evaluation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/configuration/external_property_validation.html">External property validation settings</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../reference/cli.html">Command-line reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../reference/modules.html">Modules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../reference/reports.html">Loop reports</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../reference/glossary.html">Glossary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../reference/deprecations.html">Deprecations and planned breaking changes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../reference/changelog.html">Changelog</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../reference/api/index.html">API reference</a><input aria-label="Toggle navigation of API reference" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/api/core.html">Core workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/api/mlip.html">MLIP trainers and engines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/api/structure_generation.html">Structure generation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/api/high_accuracy_evaluation.html">High-accuracy evaluation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/api/database.html">Database</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/api/configs.html">Configuration loading</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/api/remote_submission.html">Remote submission</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/api/external_property_validation.html">External property validation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/api/utils.html">Utilities</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../explanation/how_alomancy_works.html">How ALomancy works</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../explanation/train_test_split.html">Starting data and the train/test split</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Contributing</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../contributing/index.html">Contribute to ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../contributing/writing_docs.html">Write documentation</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for alomancy.registry</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Generic name -&gt; module dispatch for ALomancy's pluggable module categories.</span>
+
+<span class="sd">One shared mechanism used identically for every category: MLIP trainer, structure</span>
+<span class="sd">generator, DFT evaluator, initialiser, and any future category (e.g. a</span>
+<span class="sd">domain-classification module) that wants the same name -&gt; entry-points</span>
+<span class="sd">dispatch for free.</span>
+
+<span class="sd">Registration is added incrementally as each module lands (see</span>
+<span class="sd">docs/refactor plan) -- ``register()`` never imports anything, so recording</span>
+<span class="sd">a name before its target module exists is harmless as long as nothing</span>
+<span class="sd">calls ``resolve()`` for it yet.</span>
+<span class="sd">"""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">importlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleNamespace</span>
+
+<span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+
+<span class="n">_REGISTRY</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+
+
+<span class="c1"># Entry points every module of a category must name: shared code calls them</span>
+<span class="c1"># unconditionally. Checked at registration, so a plugin missing one fails</span>
+<span class="c1"># with its name, not an AttributeError deep in a run. (Optional ones, e.g.</span>
+<span class="c1"># validate_kwargs and report_section, are looked up with getattr.)</span>
+<span class="n">REQUIRED_ENTRY_POINTS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"dft_evaluator"</span><span class="p">:</span> <span class="p">(</span>
+        <span class="s2">"sp"</span><span class="p">,</span>
+        <span class="s2">"go"</span><span class="p">,</span>
+        <span class="s2">"max_output_dir_len"</span><span class="p">,</span>
+        <span class="s2">"supports_periodic"</span><span class="p">,</span>
+        <span class="s2">"supports_non_periodic"</span><span class="p">,</span>
+        <span class="s2">"max_num_of_atoms"</span><span class="p">,</span>
+        <span class="s2">"level_of_theory"</span><span class="p">,</span>
+        <span class="s2">"resolve_effective_kwargs"</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="s2">"external_property_qoi"</span><span class="p">:</span> <span class="p">(</span>
+        <span class="s2">"run"</span><span class="p">,</span>
+        <span class="s2">"plot"</span><span class="p">,</span>
+        <span class="s2">"reference_frames"</span><span class="p">,</span>
+        <span class="s2">"fit_reference"</span><span class="p">,</span>
+        <span class="s2">"compared_keys"</span><span class="p">,</span>
+    <span class="p">),</span>
+<span class="p">}</span>
+
+
+<div class="viewcode-block" id="register">
+<a class="viewcode-back" href="../../reference/api/core.html#alomancy.registry.register">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="n">category</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">module</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">entry_points</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Record a name -&gt; (module path, entry-point attribute names) mapping.</span>
+
+<span class="sd">    Registration is purely string bookkeeping -- it never imports `module`,</span>
+<span class="sd">    so registering every known backend across all categories costs nothing</span>
+<span class="sd">    at package-import time (heavy deps like torch/mace/lammps stay lazy,</span>
+<span class="sd">    only ever imported inside ``resolve()``).</span>
+
+<span class="sd">    Calling this twice for the same (category, name) overwrites the earlier</span>
+<span class="sd">    entry -- deliberate, so a later registration (e.g. from an optional</span>
+<span class="sd">    plugin package) can override a default without needing a separate API.</span>
+<span class="sd">    """</span>
+    <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">ep</span> <span class="k">for</span> <span class="n">ep</span> <span class="ow">in</span> <span class="n">REQUIRED_ENTRY_POINTS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">category</span><span class="p">,</span> <span class="p">())</span> <span class="k">if</span> <span class="n">ep</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">entry_points</span>
+    <span class="p">]</span>
+    <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"register(</span><span class="si">{</span><span class="n">category</span><span class="si">!r}</span><span class="s2">, </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">): missing entry point(s) "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">missing</span><span class="si">}</span><span class="s2">. Every </span><span class="si">{</span><span class="n">category</span><span class="si">}</span><span class="s2"> must name "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">REQUIRED_ENTRY_POINTS</span><span class="p">[</span><span class="n">category</span><span class="p">])</span><span class="si">}</span><span class="s2"> (see "</span>
+            <span class="s2">"docs/architecture/high_accuracy_evaluation.md, 'Adding an "</span>
+            <span class="s2">"evaluator')."</span>
+        <span class="p">)</span>
+    <span class="n">_REGISTRY</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">category</span><span class="p">,</span> <span class="p">{})[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"module"</span><span class="p">:</span> <span class="n">module</span><span class="p">,</span>
+        <span class="s2">"entry_points"</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">entry_points</span><span class="p">),</span>
+    <span class="p">}</span></div>
+
+
+
+<div class="viewcode-block" id="resolve">
+<a class="viewcode-back" href="../../reference/api/core.html#alomancy.registry.resolve">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">resolve</span><span class="p">(</span><span class="n">category</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SimpleNamespace</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Lazily import the registered module; return its named entry points</span>
+<span class="sd">    as attributes on a SimpleNamespace.</span>
+
+<span class="sd">    Raises ValueError (never AssertionError -- see CLAUDE.md's guidance on</span>
+<span class="sd">    guarding config errors, since a bad `category`/`name` combination is</span>
+<span class="sd">    always ultimately traceable back to user config) naming what *is*</span>
+<span class="sd">    available, for both an unknown category and an unknown name within a</span>
+<span class="sd">    known category.</span>
+<span class="sd">    """</span>
+    <span class="n">known_names</span> <span class="o">=</span> <span class="n">_REGISTRY</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">category</span><span class="p">,</span> <span class="p">{})</span>
+    <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">known_names</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">category</span> <span class="ow">in</span> <span class="n">_REGISTRY</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Unknown </span><span class="si">{</span><span class="n">category</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">. Available names: </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">known_names</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Unknown </span><span class="si">{</span><span class="n">category</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">. Available categories: </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">_REGISTRY</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="n">entry</span> <span class="o">=</span> <span class="n">known_names</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+    <span class="n">mod</span> <span class="o">=</span> <span class="n">importlib</span><span class="o">.</span><span class="n">import_module</span><span class="p">(</span><span class="n">entry</span><span class="p">[</span><span class="s2">"module"</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">SimpleNamespace</span><span class="p">(</span>
+        <span class="o">**</span><span class="p">{</span>
+            <span class="n">attr</span><span class="p">:</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">mod</span><span class="p">,</span> <span class="n">fn_name</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">attr</span><span class="p">,</span> <span class="n">fn_name</span> <span class="ow">in</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"entry_points"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="p">}</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="registered">
+<a class="viewcode-back" href="../../reference/api/core.html#alomancy.registry.registered">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">registered</span><span class="p">(</span><span class="n">category</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Introspection helper: what's registered, optionally scoped to one</span>
+<span class="sd">    category. Returns a shallow copy -- never a live reference to</span>
+<span class="sd">    ``_REGISTRY`` -- so callers can't mutate registration state through it.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">category</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="n">cat</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">names</span><span class="p">)</span> <span class="k">for</span> <span class="n">cat</span><span class="p">,</span> <span class="n">names</span> <span class="ow">in</span> <span class="n">_REGISTRY</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">_REGISTRY</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">category</span><span class="p">,</span> <span class="p">{}))</span></div>
+
+
+
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="c1"># Registration: every currently-known backend, added incrementally as each</span>
+<span class="c1"># module lands. One place answers "what does ALomancy support" -- adding a</span>
+<span class="c1"># backend means editing this file plus the new module, never scattering</span>
+<span class="c1"># registration calls across the codebase (see module docstring).</span>
+<span class="c1"># ---------------------------------------------------------------------------</span>
+
+<span class="c1"># MLIP trainers (training.trainer): each entry's trainer_class is an</span>
+<span class="c1"># ALomancyTrainer subclass (mlip/base.py); build one with</span>
+<span class="c1"># mlip.base.get_trainer(name, config).</span>
+<span class="n">register</span><span class="p">(</span>
+    <span class="s2">"mlip_trainer"</span><span class="p">,</span>
+    <span class="s2">"mace"</span><span class="p">,</span>
+    <span class="s2">"alomancy.mlip.mace.trainer"</span><span class="p">,</span>
+    <span class="n">trainer_class</span><span class="o">=</span><span class="s2">"MaceTrainer"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">register</span><span class="p">(</span>
+    <span class="s2">"mlip_trainer"</span><span class="p">,</span>
+    <span class="s2">"sevennet"</span><span class="p">,</span>
+    <span class="s2">"alomancy.mlip.sevennet.trainer"</span><span class="p">,</span>
+    <span class="n">trainer_class</span><span class="o">=</span><span class="s2">"SevenNetTrainer"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">register</span><span class="p">(</span>
+    <span class="s2">"dft_evaluator"</span><span class="p">,</span>
+    <span class="s2">"qe"</span><span class="p">,</span>
+    <span class="s2">"alomancy.high_accuracy_evaluation.dft.run_qe"</span><span class="p">,</span>
+    <span class="n">sp</span><span class="o">=</span><span class="s2">"run_sp_qe"</span><span class="p">,</span>
+    <span class="n">go</span><span class="o">=</span><span class="s2">"run_go_qe"</span><span class="p">,</span>
+    <span class="n">max_output_dir_len</span><span class="o">=</span><span class="s2">"MAX_OUTPUT_DIR_LEN"</span><span class="p">,</span>
+    <span class="n">supports_periodic</span><span class="o">=</span><span class="s2">"SUPPORTS_PERIODIC"</span><span class="p">,</span>
+    <span class="n">supports_non_periodic</span><span class="o">=</span><span class="s2">"SUPPORTS_NON_PERIODIC"</span><span class="p">,</span>
+    <span class="n">max_num_of_atoms</span><span class="o">=</span><span class="s2">"max_num_of_atoms"</span><span class="p">,</span>
+    <span class="n">level_of_theory</span><span class="o">=</span><span class="s2">"level_of_theory"</span><span class="p">,</span>
+    <span class="n">validate_kwargs</span><span class="o">=</span><span class="s2">"validate_kwargs"</span><span class="p">,</span>
+    <span class="n">resolve_effective_kwargs</span><span class="o">=</span><span class="s2">"resolve_effective_kwargs"</span><span class="p">,</span>
+    <span class="n">report_section</span><span class="o">=</span><span class="s2">"report_section"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">register</span><span class="p">(</span>
+    <span class="s2">"dft_evaluator"</span><span class="p">,</span>
+    <span class="s2">"vasp"</span><span class="p">,</span>
+    <span class="s2">"alomancy.high_accuracy_evaluation.dft.run_vasp"</span><span class="p">,</span>
+    <span class="n">sp</span><span class="o">=</span><span class="s2">"run_sp_vasp"</span><span class="p">,</span>
+    <span class="n">go</span><span class="o">=</span><span class="s2">"run_go_vasp"</span><span class="p">,</span>
+    <span class="n">max_output_dir_len</span><span class="o">=</span><span class="s2">"MAX_OUTPUT_DIR_LEN"</span><span class="p">,</span>
+    <span class="n">supports_periodic</span><span class="o">=</span><span class="s2">"SUPPORTS_PERIODIC"</span><span class="p">,</span>
+    <span class="n">supports_non_periodic</span><span class="o">=</span><span class="s2">"SUPPORTS_NON_PERIODIC"</span><span class="p">,</span>
+    <span class="n">max_num_of_atoms</span><span class="o">=</span><span class="s2">"max_num_of_atoms"</span><span class="p">,</span>
+    <span class="n">level_of_theory</span><span class="o">=</span><span class="s2">"level_of_theory"</span><span class="p">,</span>
+    <span class="n">validate_kwargs</span><span class="o">=</span><span class="s2">"validate_kwargs"</span><span class="p">,</span>
+    <span class="n">resolve_effective_kwargs</span><span class="o">=</span><span class="s2">"resolve_effective_kwargs"</span><span class="p">,</span>
+    <span class="n">report_section</span><span class="o">=</span><span class="s2">"report_section"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># ORCA: molecular (non-periodic only), DFT and wavefunction methods; the</span>
+<span class="c1"># only evaluator with construction-time kwargs validation so far.</span>
+<span class="n">register</span><span class="p">(</span>
+    <span class="s2">"dft_evaluator"</span><span class="p">,</span>
+    <span class="s2">"orca"</span><span class="p">,</span>
+    <span class="s2">"alomancy.high_accuracy_evaluation.orca.run_orca"</span><span class="p">,</span>
+    <span class="n">sp</span><span class="o">=</span><span class="s2">"run_sp_orca"</span><span class="p">,</span>
+    <span class="n">go</span><span class="o">=</span><span class="s2">"run_go_orca"</span><span class="p">,</span>
+    <span class="n">max_output_dir_len</span><span class="o">=</span><span class="s2">"MAX_OUTPUT_DIR_LEN"</span><span class="p">,</span>
+    <span class="n">supports_periodic</span><span class="o">=</span><span class="s2">"SUPPORTS_PERIODIC"</span><span class="p">,</span>
+    <span class="n">supports_non_periodic</span><span class="o">=</span><span class="s2">"SUPPORTS_NON_PERIODIC"</span><span class="p">,</span>
+    <span class="n">max_num_of_atoms</span><span class="o">=</span><span class="s2">"max_num_of_atoms"</span><span class="p">,</span>
+    <span class="n">level_of_theory</span><span class="o">=</span><span class="s2">"level_of_theory"</span><span class="p">,</span>
+    <span class="n">validate_kwargs</span><span class="o">=</span><span class="s2">"validate_kwargs"</span><span class="p">,</span>
+    <span class="n">resolve_effective_kwargs</span><span class="o">=</span><span class="s2">"resolve_effective_kwargs"</span><span class="p">,</span>
+    <span class="n">report_section</span><span class="o">=</span><span class="s2">"report_section"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># FHI-aims: all-electron, periodic and non-periodic (mixed pbc padded,</span>
+<span class="c1"># IsolatedAtom run without a cell), launched through srun like QE/VASP.</span>
+<span class="n">register</span><span class="p">(</span>
+    <span class="s2">"dft_evaluator"</span><span class="p">,</span>
+    <span class="s2">"aims"</span><span class="p">,</span>
+    <span class="s2">"alomancy.high_accuracy_evaluation.dft.run_aims"</span><span class="p">,</span>
+    <span class="n">sp</span><span class="o">=</span><span class="s2">"run_sp_aims"</span><span class="p">,</span>
+    <span class="n">go</span><span class="o">=</span><span class="s2">"run_go_aims"</span><span class="p">,</span>
+    <span class="n">max_output_dir_len</span><span class="o">=</span><span class="s2">"MAX_OUTPUT_DIR_LEN"</span><span class="p">,</span>
+    <span class="n">supports_periodic</span><span class="o">=</span><span class="s2">"SUPPORTS_PERIODIC"</span><span class="p">,</span>
+    <span class="n">supports_non_periodic</span><span class="o">=</span><span class="s2">"SUPPORTS_NON_PERIODIC"</span><span class="p">,</span>
+    <span class="n">max_num_of_atoms</span><span class="o">=</span><span class="s2">"max_num_of_atoms"</span><span class="p">,</span>
+    <span class="n">level_of_theory</span><span class="o">=</span><span class="s2">"level_of_theory"</span><span class="p">,</span>
+    <span class="n">validate_kwargs</span><span class="o">=</span><span class="s2">"validate_kwargs"</span><span class="p">,</span>
+    <span class="n">resolve_effective_kwargs</span><span class="o">=</span><span class="s2">"resolve_effective_kwargs"</span><span class="p">,</span>
+    <span class="n">report_section</span><span class="o">=</span><span class="s2">"report_section"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">register</span><span class="p">(</span>
+    <span class="s2">"structure_generator"</span><span class="p">,</span>
+    <span class="s2">"md"</span><span class="p">,</span>
+    <span class="s2">"alomancy.structure_generation.md.md_wfl"</span><span class="p">,</span>
+    <span class="n">generate</span><span class="o">=</span><span class="s2">"generate"</span><span class="p">,</span>
+    <span class="n">output_paths</span><span class="o">=</span><span class="s2">"output_paths"</span><span class="p">,</span>
+    <span class="n">read_existing_result</span><span class="o">=</span><span class="s2">"read_existing_result"</span><span class="p">,</span>
+    <span class="n">kwargs_defaults</span><span class="o">=</span><span class="s2">"_MD_KWARGS_DEFAULTS"</span><span class="p">,</span>
+    <span class="n">kwargs_schema</span><span class="o">=</span><span class="s2">"_MD_KWARGS_SCHEMA"</span><span class="p">,</span>
+    <span class="n">validate_kwargs</span><span class="o">=</span><span class="s2">"validate_kwargs"</span><span class="p">,</span>
+    <span class="n">report_section</span><span class="o">=</span><span class="s2">"report_section"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">register</span><span class="p">(</span>
+    <span class="s2">"structure_generator"</span><span class="p">,</span>
+    <span class="s2">"ezga"</span><span class="p">,</span>
+    <span class="s2">"alomancy.structure_generation.ezga.generate_structures"</span><span class="p">,</span>
+    <span class="n">generate</span><span class="o">=</span><span class="s2">"generate"</span><span class="p">,</span>
+    <span class="n">output_paths</span><span class="o">=</span><span class="s2">"output_paths"</span><span class="p">,</span>
+    <span class="n">read_existing_result</span><span class="o">=</span><span class="s2">"read_existing_result"</span><span class="p">,</span>
+    <span class="n">kwargs_defaults</span><span class="o">=</span><span class="s2">"_EZGA_KWARGS_DEFAULTS"</span><span class="p">,</span>
+    <span class="n">validate_kwargs</span><span class="o">=</span><span class="s2">"validate_kwargs"</span><span class="p">,</span>
+    <span class="n">report_section</span><span class="o">=</span><span class="s2">"report_section"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">register</span><span class="p">(</span>
+    <span class="s2">"initialiser"</span><span class="p">,</span>
+    <span class="s2">"default"</span><span class="p">,</span>
+    <span class="s2">"alomancy.initialize.initialiser_interface"</span><span class="p">,</span>
+    <span class="n">compute_needs</span><span class="o">=</span><span class="s2">"compute_needs"</span><span class="p">,</span>
+    <span class="n">generate</span><span class="o">=</span><span class="s2">"generate"</span><span class="p">,</span>
+    <span class="n">output_paths</span><span class="o">=</span><span class="s2">"output_paths"</span><span class="p">,</span>
+    <span class="n">read_existing_result</span><span class="o">=</span><span class="s2">"read_existing_result"</span><span class="p">,</span>
+    <span class="n">kwargs_defaults</span><span class="o">=</span><span class="s2">"_CREATION_KWARGS_DEFAULTS"</span><span class="p">,</span>
+    <span class="n">kwargs_defaults_for</span><span class="o">=</span><span class="s2">"kwargs_defaults"</span><span class="p">,</span>
+    <span class="n">kwargs_schema</span><span class="o">=</span><span class="s2">"_CREATION_KWARGS_SCHEMA"</span><span class="p">,</span>
+    <span class="n">validate_kwargs</span><span class="o">=</span><span class="s2">"validate_kwargs"</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># AL workflows (general.al_workflow): each entry's workflow_class is an</span>
+<span class="c1"># ActiveLearningWorkflow subclass (core/active_learning_workflow.py).</span>
+<span class="n">register</span><span class="p">(</span>
+    <span class="s2">"al_workflow"</span><span class="p">,</span>
+    <span class="s2">"committee_uncertainty"</span><span class="p">,</span>
+    <span class="s2">"alomancy.core.committee_uncertainty_workflow"</span><span class="p">,</span>
+    <span class="n">workflow_class</span><span class="o">=</span><span class="s2">"CommitteeUncertaintyWorkflow"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">register</span><span class="p">(</span>
+    <span class="s2">"al_workflow"</span><span class="p">,</span>
+    <span class="s2">"random_selection"</span><span class="p">,</span>
+    <span class="s2">"alomancy.core.random_selection_workflow"</span><span class="p">,</span>
+    <span class="n">workflow_class</span><span class="o">=</span><span class="s2">"RandomSelectionWorkflow"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">register</span><span class="p">(</span>
+    <span class="s2">"al_workflow"</span><span class="p">,</span>
+    <span class="s2">"novelty_selection"</span><span class="p">,</span>
+    <span class="s2">"alomancy.core.novelty_selection_workflow"</span><span class="p">,</span>
+    <span class="n">workflow_class</span><span class="o">=</span><span class="s2">"NoveltySelectionWorkflow"</span><span class="p">,</span>
+<span class="p">)</span>
+
+
+<span class="c1"># Quantities of interest of the external property validation</span>
+<span class="c1"># (general.external_property_validation.test): one module each, see</span>
+<span class="c1"># external_property_validation/qoi/__init__.py for the entry points.</span>
+<span class="c1"># Optional: existing_points + min_reference_points, a QoI that can reuse</span>
+<span class="c1"># labelled frames already in the database (the EOS: stretch/compress).</span>
+<span class="n">_QOI_OPTIONAL</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"eos"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"existing_points"</span><span class="p">:</span> <span class="s2">"existing_points"</span><span class="p">,</span>
+        <span class="s2">"min_reference_points"</span><span class="p">:</span> <span class="s2">"MIN_REFERENCE_POINTS"</span><span class="p">,</span>
+    <span class="p">},</span>
+<span class="p">}</span>
+<span class="k">for</span> <span class="n">_qoi</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"eos"</span><span class="p">,</span> <span class="s2">"elastic_constants"</span><span class="p">):</span>
+    <span class="n">register</span><span class="p">(</span>
+        <span class="s2">"external_property_qoi"</span><span class="p">,</span>
+        <span class="n">_qoi</span><span class="p">,</span>
+        <span class="sa">f</span><span class="s2">"alomancy.external_property_validation.qoi.</span><span class="si">{</span><span class="n">_qoi</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">run</span><span class="o">=</span><span class="s2">"run"</span><span class="p">,</span>
+        <span class="n">plot</span><span class="o">=</span><span class="s2">"plot"</span><span class="p">,</span>
+        <span class="n">reference_frames</span><span class="o">=</span><span class="s2">"reference_frames"</span><span class="p">,</span>
+        <span class="n">fit_reference</span><span class="o">=</span><span class="s2">"fit_reference"</span><span class="p">,</span>
+        <span class="n">compared_keys</span><span class="o">=</span><span class="s2">"COMPARED_KEYS"</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">_QOI_OPTIONAL</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_qoi</span><span class="p">,</span> <span class="p">{}),</span>
+    <span class="p">)</span>
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2025-2026, Julian Holland
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../_static/documentation_options.js?v=3469de9b"></script>
+    <script src="../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=fd10adb8"></script>
+    </body>
+</html>

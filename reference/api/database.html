@@ -1,0 +1,1093 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="Configuration loading" href="configs.html"><link rel="prev" title="High-accuracy evaluation" href="high_accuracy_evaluation.html">
+        <link rel="prefetch" href="../../_static/alomancy_logo.png" as="image">
+
+    <!-- Generated with Sphinx 8.1.3 and Furo 2025.12.19 -->
+        <title>Database - ALomancy 0.0.post1</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../index.html"><div class="brand">ALomancy 0.0.post1</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../../_static/alomancy_logo.png" alt="Logo"/>
+  </div>
+  
+  
+</a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/first_run.html">Run your first active-learning loop</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/install.html">Install ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/set_up_an_hpc.html">Set up an HPC system</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/swap_modules.html">Swap any stage of the workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/start_from_existing_data.html">Start a run from existing data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/monitor_and_stop_a_run.html">Monitor and stop a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/fix_common_errors.html">Fix common start-up errors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/label_with_vasp.html">Label structures with VASP</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/label_with_fhi_aims.html">Label structures with FHI-aims</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/label_with_orca.html">Label structures with ORCA</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/filter_training_data.html">Filter the training and test sets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/write_a_workflow.html">Write a workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/add_an_mlip_trainer.html">Add an MLIP trainer</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul class="current">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../configuration/index.html">Configuration reference</a><input aria-label="Toggle navigation of Configuration reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/general.html">General settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/initialization.html">Initialization settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/training.html">Training settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/structure_generation.html">Structure generation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/high_accuracy_evaluation.html">High-accuracy evaluation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/external_property_validation.html">External property validation settings</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../cli.html">Command-line reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../modules.html">Modules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reports.html">Loop reports</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../deprecations.html">Deprecations and planned breaking changes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+<li class="toctree-l1 current has-children"><a class="reference internal" href="index.html">API reference</a><input aria-label="Toggle navigation of API reference" checked="" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="core.html">Core workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mlip.html">MLIP trainers and engines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="structure_generation.html">Structure generation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="high_accuracy_evaluation.html">High-accuracy evaluation</a></li>
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Database</a></li>
+<li class="toctree-l2"><a class="reference internal" href="configs.html">Configuration loading</a></li>
+<li class="toctree-l2"><a class="reference internal" href="remote_submission.html">Remote submission</a></li>
+<li class="toctree-l2"><a class="reference internal" href="external_property_validation.html">External property validation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="utils.html">Utilities</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../explanation/how_alomancy_works.html">How ALomancy works</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../explanation/train_test_split.html">Starting data and the train/test split</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Contributing</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../contributing/index.html">Contribute to ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../contributing/writing_docs.html">Write documentation</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="https://github.com/julianholland/ALomancy/blob/master/docs/reference/api/database.rst?plain=true" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div><div class="edit-this-page">
+  <a class="muted-link" href="https://github.com/julianholland/ALomancy/edit/master/docs/reference/api/database.rst" rel="edit" title="Edit this page">
+    <svg><use href="#svg-pencil"></use></svg>
+    <span class="visually-hidden">Edit this page</span>
+  </a>
+</div><div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section id="database">
+<h1>Database<a class="headerlink" href="#database" title="Link to this heading">¶</a></h1>
+<p>The global database of labelled structures.</p>
+<section id="module-alomancy.database.global_database">
+<span id="alomancy-database-global-database"></span><h2><code class="docutils literal notranslate"><span class="pre">alomancy.database.global_database</span></code><a class="headerlink" href="#module-alomancy.database.global_database" title="Link to this heading">¶</a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.database.global_database.is_in_training_set">
+<span class="sig-prename descclassname"><span class="pre">alomancy.database.global_database.</span></span><span class="sig-name descname"><span class="pre">is_in_training_set</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">metadata</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#is_in_training_set"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.is_in_training_set" title="Link to this definition">¶</a></dt>
+<dd><p>Whether a container with this metadata is part of the training set:
+train split, not flagged a duplicate or by the quality filter, and not
+rejected by dataset curation. GlobalDatabase.get_train_atoms and
+redundancy removal share this rule.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>metadata</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.database.global_database.atoms_from_container">
+<span class="sig-prename descclassname"><span class="pre">alomancy.database.global_database.</span></span><span class="sig-name descname"><span class="pre">atoms_from_container</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">container</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#atoms_from_container"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.atoms_from_container" title="Link to this definition">¶</a></dt>
+<dd><p>Reconstruct an ASE Atoms object from a sage_lib SingleRun container.</p>
+<p>With <em>labels</em> (an ALomancy DB), the stored energy, forces and stress are
+the DFT labels (REF_*) and the metadata becomes atoms.info. Without
+(another program’s storage, e.g. EZGA’s, whose energies come from a
+model), only the geometry is rebuilt: no REF_* keys, no calculator, no
+metadata; the caller copies what it needs from container metadata.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>container</strong> (<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a>)</p></li>
+<li><p><strong>labels</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><em>Atoms</em></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py exception">
+<dt class="sig sig-object py" id="alomancy.database.global_database.StaleWalError">
+<em class="property"><span class="pre">exception</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">alomancy.database.global_database.</span></span><span class="sig-name descname"><span class="pre">StaleWalError</span></span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#StaleWalError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.StaleWalError" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">RuntimeError</span></code></a></p>
+<p>A sage_lib storage copied back from a remote job has a -wal file
+that does not belong to its db_index.sqlite (see read_storage).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.database.global_database.finalize_sqlite">
+<span class="sig-prename descclassname"><span class="pre">alomancy.database.global_database.</span></span><span class="sig-name descname"><span class="pre">finalize_sqlite</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">db_dir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#finalize_sqlite"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.finalize_sqlite" title="Link to this definition">¶</a></dt>
+<dd><p>Make the sage_lib storage in <em>db_dir</em> one self-contained file: merge
+its WAL into db_index.sqlite and switch it out of WAL mode, which makes
+SQLite delete the -wal and -shm files. Run by a remote job on its own
+output once nothing else has the database open.</p>
+<p>ExPyRe’s polling rsyncs a running job’s files back without –delete,
+so a -wal copied mid-run stays in the local copy after the job removed
+its own; SQLite replays any -wal it finds, and an old one replayed over
+the finished database corrupts it or silently drops rows. A database
+finalized here has a rollback-mode header, which tells read_storage
+that any -wal next to it is such a leftover.</p>
+<p>Raises RuntimeError if the database can’t leave WAL mode (another
+connection still holds it).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>db_dir</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>Path</em></a>)</p></li>
+<li><p><strong>timeout</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.database.global_database.drop_stale_sqlite_sidecars">
+<span class="sig-prename descclassname"><span class="pre">alomancy.database.global_database.</span></span><span class="sig-name descname"><span class="pre">drop_stale_sqlite_sidecars</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#drop_stale_sqlite_sidecars"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.drop_stale_sqlite_sidecars" title="Link to this definition">¶</a></dt>
+<dd><p>Delete the -wal/-shm files next to the db_index.sqlite in <em>path</em> if
+the database is in rollback mode (finalize_sqlite): SQLite would
+otherwise replay a -wal that cannot belong to it. A database still in
+WAL mode is left alone. Returns the files removed.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>Path</em></a>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a>[<a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>Path</em></a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.database.global_database.read_storage">
+<span class="sig-prename descclassname"><span class="pre">alomancy.database.global_database.</span></span><span class="sig-name descname"><span class="pre">read_storage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#read_storage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.read_storage" title="Link to this definition">¶</a></dt>
+<dd><p>Every container of the sage_lib hybrid storage directly in <em>path</em>
+(db_index.sqlite + db_objects.h5, the layout EZGA writes), opened
+read-only. GlobalDatabase keeps its own storage one level down
+(hybrid_local/) and opens it read-write.</p>
+<p>The one change it makes on disk: a database a remote job finalized
+(finalize_sqlite) can’t have a -wal of its own, so any -wal/-shm next
+to it is a leftover from a mid-run copy and is deleted first. A
+database still in WAL mode with a -wal is checked (_check_wal) and a
+stale one raises StaleWalError instead of being read.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>Path</em></a>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">alomancy.database.global_database.</span></span><span class="sig-name descname"><span class="pre">GlobalDatabase</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">db_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'results/global_database'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>Persistent store for all DFT-evaluated structures across the AL workflow.</p>
+<p>Wraps sage_lib’s Partition (hybrid storage: HDF5 + SQLite) and adds
+domain-specific helpers for counting by config_type, per-element-combo
+deduplication, and round-tripping ASE Atoms objects (including REF_forces).</p>
+<p>Only post-DFT structures (with REF_energy / REF_forces) should be added.
+The DB is the authoritative source for what has been evaluated; individual
+modules still work with xyz files and are unaware of the DB.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>db_path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.db_replaced">
+<span class="sig-name descname"><span class="pre">db_replaced</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.db_replaced"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.db_replaced" title="Link to this definition">¶</a></dt>
+<dd><p>Whether the DB files on disk are no longer the ones this
+instance has open (renamed, deleted or replaced by another
+process).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.ensure_on_disk">
+<span class="sig-name descname"><span class="pre">ensure_on_disk</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.ensure_on_disk"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.ensure_on_disk" title="Link to this definition">¶</a></dt>
+<dd><p>Recover the DB files from this instance’s open handles if they
+were replaced on disk; a no-op otherwise.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.clear">
+<span class="sig-name descname"><span class="pre">clear</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.clear"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.clear" title="Link to this definition">¶</a></dt>
+<dd><p>Remove every structure, leaving this instance otherwise reusable.</p>
+<p>Constructing a fresh GlobalDatabase (sage_lib’s Partition(storage=
+“hybrid”) bootstrapping real HDF5+SQLite files on disk) costs
+roughly 1-3s even for an empty DB – confirmed by direct
+benchmarking. clear() reuses the already-constructed instance and
+costs ~0.002s instead, via sage_lib’s public get_ids()/
+remove_container() API (no private attributes touched). Primarily
+exists so tests that need a pristine DB between cases don’t have to
+pay the full construction cost per test – see tests/conftest.py’s
+shared-instance fixtures. add_structures’s global_db_id numbering
+is derived fresh from self.partition.N at add-time, so it correctly
+restarts from 0 after clear() exactly as it would for a brand-new
+instance – no stale-counter risk.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.imported_sources">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">imported_sources</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.imported_sources" title="Link to this definition">¶</a></dt>
+<dd><p>{“n_added”, “imported”}} for every start_from source
+already imported, from imported_sources.json next to the DB. A
+source whose structures were all excluded (other elements, or all
+duplicates) has no structure carrying its marker, so without this
+record it would be re-read on every start.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>{marker</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.is_imported">
+<span class="sig-name descname"><span class="pre">is_imported</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">marker</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">metadata_key</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.is_imported"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.is_imported" title="Link to this definition">¶</a></dt>
+<dd><p>Whether the source <em>marker</em> was imported before: recorded in
+imported_sources.json, or (databases written before that file
+existed) carried by any stored structure as <em>metadata_key</em>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>marker</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>metadata_key</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.record_import">
+<span class="sig-name descname"><span class="pre">record_import</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">marker</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_added</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.record_import"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.record_import" title="Link to this definition">¶</a></dt>
+<dd><p>Record <em>marker</em> as imported, even when it added nothing.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>marker</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>n_added</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.add_structures">
+<span class="sig-name descname"><span class="pre">add_structures</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">atoms_list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skip_duplicates</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config_types_to_dedup</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">split</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.add_structures"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.add_structures" title="Link to this definition">¶</a></dt>
+<dd><p>Add post-DFT structures to the database.</p>
+<p>Deduplication strategy:</p>
+<ul class="simple">
+<li><p>For config_types in config_types_to_dedup (default: IsolatedAtom,
+init_MP): exact dedup by (config_type, formula) — prevents adding
+the same element’s isolated atom twice if two external datasets
+provide it.</p></li>
+<li><p>Every structure carrying a dft_input_digest (all DFT results):
+skipped when a structure with the same digest, and the same
+place in its geometry optimisation (final result or starting
+frame), is already stored. A restart that reloads cached DFT
+results (e.g. the initialisation phase, re-entered while one of
+its needs can never be met) used to add them all again.</p></li>
+<li><p>All other structures: always added; use
+compute_initialization_needs() for count-based checking before
+generating new structures.</p></li>
+</ul>
+<p>REF_forces (Nx3 array) are serialised into atoms.info before adding
+because sage_lib only persists atoms.info, not atoms.arrays.</p>
+<dl class="simple">
+<dt>split: optional “train” or “test” tag stored in container metadata.</dt><dd><p>Used by get_train_atoms() / get_test_atoms() for restart and
+by remove_redundancy_from_partition for filtered deduplication.</p>
+</dd>
+</dl>
+<p>Returns the number of structures actually added.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>atoms_list</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><em>Atoms</em><em>]</em>)</p></li>
+<li><p><strong>skip_duplicates</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>)</p></li>
+<li><p><strong>config_types_to_dedup</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
+<li><p><strong>split</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>None</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.import_from_database">
+<span class="sig-name descname"><span class="pre">import_from_database</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source_path</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">elements</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.import_from_database"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.import_from_database" title="Link to this definition">¶</a></dt>
+<dd><p>Copy every structure of a former ALomancy GlobalDatabase into this
+one, keeping its config_type, split and duplicate flags.</p>
+<p>The source is only read, never written. Quality-filter flags are
+recomputed by this run’s own train/test filters. Its <code class="docutils literal notranslate"><span class="pre">global_db_id</span></code> becomes
+<code class="docutils literal notranslate"><span class="pre">source_global_db_id</span></code> (this DB assigns its own ids), per-loop model
+predictions are dropped (they describe the old run’s models), and
+every copy is tagged <code class="docutils literal notranslate"><span class="pre">source_database</span></code> so importing the same DB
+again is a no-op. With <em>elements</em>, structures containing any other
+element are not imported. Returns the number of structures added.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>source_path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>Path</em></a>)</p></li>
+<li><p><strong>elements</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.count_by_config_type">
+<span class="sig-name descname"><span class="pre">count_by_config_type</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.count_by_config_type"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.count_by_config_type" title="Link to this definition">¶</a></dt>
+<dd><p>Return {config_type: count} for all structures in the DB.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.count_by_config_type_and_formula">
+<span class="sig-name descname"><span class="pre">count_by_config_type_and_formula</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config_type</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.count_by_config_type_and_formula"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.count_by_config_type_and_formula" title="Link to this definition">¶</a></dt>
+<dd><p>Return {formula: count} for all structures with the given config_type.
+Used by compute_initialization_needs for per-element-combo checking.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>config_type</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.count_all_by_config_type_and_formula">
+<span class="sig-name descname"><span class="pre">count_all_by_config_type_and_formula</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.count_all_by_config_type_and_formula"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.count_all_by_config_type_and_formula" title="Link to this definition">¶</a></dt>
+<dd><p>Single-pass scan returning {config_type: {formula: count}} for all structures.</p>
+<p>Use this in preference to multiple count_by_config_type_and_formula calls
+when several config_types need to be queried at once.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a>]]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.get_structures_by_config_type">
+<span class="sig-name descname"><span class="pre">get_structures_by_config_type</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config_types</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.get_structures_by_config_type"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.get_structures_by_config_type" title="Link to this definition">¶</a></dt>
+<dd><p>Return all structures whose config_type is in config_types.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>config_types</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>]</em>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a>[<em>Atoms</em>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.get_all_as_atoms">
+<span class="sig-name descname"><span class="pre">get_all_as_atoms</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.get_all_as_atoms"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.get_all_as_atoms" title="Link to this definition">¶</a></dt>
+<dd><p>Return all structures in the DB as ASE Atoms objects.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a>[<em>Atoms</em>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.get_train_atoms">
+<span class="sig-name descname"><span class="pre">get_train_atoms</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">exclude_duplicates</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exclude_quality_filtered</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exclude_ineligible</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.get_train_atoms"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.get_train_atoms" title="Link to this definition">¶</a></dt>
+<dd><p>Return all train-split structures, optionally excluding flagged
+containers. <code class="docutils literal notranslate"><span class="pre">is_quality_filtered</span></code> is set by utils/split_filter.py
+(general.train_filter). The legacy <code class="docutils literal notranslate"><span class="pre">is_high_force</span></code> flag written by
+older versions is ignored.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>exclude_duplicates</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>)</p></li>
+<li><p><strong>exclude_quality_filtered</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>)</p></li>
+<li><p><strong>exclude_ineligible</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a>[<em>Atoms</em>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.get_test_atoms">
+<span class="sig-name descname"><span class="pre">get_test_atoms</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">exclude_ineligible</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exclude_quality_filtered</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.get_test_atoms"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.get_test_atoms" title="Link to this definition">¶</a></dt>
+<dd><p>Return all test-split structures, excluding those flagged by
+general.test_filter (utils/split_filter.py) unless asked not to.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>exclude_ineligible</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>)</p></li>
+<li><p><strong>exclude_quality_filtered</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a>[<em>Atoms</em>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.get_split_partition">
+<span class="sig-name descname"><span class="pre">get_split_partition</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">split</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.get_split_partition"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.get_split_partition" title="Link to this definition">¶</a></dt>
+<dd><p>Export an in-memory Partition containing only structures with the given split tag.</p>
+<p>Used by remove_redundancy_from_partition to work on sage_lib objects
+rather than plain Atoms lists.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>split</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><em>Partition</em></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.store_model_predictions">
+<span class="sig-name descname"><span class="pre">store_model_predictions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">loop_idx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fit_idx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">predictions</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.store_model_predictions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.store_model_predictions" title="Link to this definition">¶</a></dt>
+<dd><p>Write per-structure trainer predictions for one committee member.</p>
+<p>predictions: {global_db_id: {“energy”: float, “forces”: list[list[float]]}}
+Writes keys <code class="docutils literal notranslate"><span class="pre">model_energy_loop_{loop_idx}_fit_{fit_idx}</span></code> and
+<code class="docutils literal notranslate"><span class="pre">model_forces_loop_{loop_idx}_fit_{fit_idx}</span></code> (and <code class="docutils literal notranslate"><span class="pre">model_stress_...</span></code>,
+Voigt 6 in eV/Å^3, when the prediction has “stress”) into each
+container’s metadata. Named generically (not mace_*) since the trainer backend
+is no longer assumed to be MACE – see the module registry.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>loop_idx</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p></li>
+<li><p><strong>fit_idx</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p></li>
+<li><p><strong>predictions</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>]</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.get_isolated_atom_energies">
+<span class="sig-name descname"><span class="pre">get_isolated_atom_energies</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.get_isolated_atom_energies"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.get_isolated_atom_energies" title="Link to this definition">¶</a></dt>
+<dd><p>Return {element_symbol: REF_energy} from stored IsolatedAtom structures.</p>
+<p>Used to compute formation energies for parity plots (the same per-element
+E0 is subtracted from both DFT and model energy for a given structure).
+Returns an empty dict if no IsolatedAtom structures are stored — callers
+must treat that as “cannot compute formation energy” and fall back.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.get_model_predictions">
+<span class="sig-name descname"><span class="pre">get_model_predictions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">loop_idx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fit_idx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">e0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.get_model_predictions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.get_model_predictions" title="Link to this definition">¶</a></dt>
+<dd><p>Retrieve stored trainer predictions for parity plotting, split by train/test.</p>
+<p>Returns {“train”: (e_dft, e_pred, f_dft, f_pred, s_dft, s_pred),
+“test”: (…)} where each element is a numpy array (f values flat
+eV/Å; s values flat Voigt components in GPa, empty when no structure
+has both a DFT and a model stress). Energy values are
+per-atom eV/atom; if <cite>e0</cite> (element -&gt; isolated-atom energy) is given,
+each structure’s per-element E0 sum is subtracted before dividing by
+atom count, yielding formation energy per atom instead of raw energy
+per atom. If any structure contains an element missing from <cite>e0</cite>, the
+whole call falls back to raw per-atom energy (logging one warning)
+rather than mixing formation- and raw-energy points in one figure.
+Returns None if no predictions are stored for this loop/fit.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>loop_idx</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p></li>
+<li><p><strong>fit_idx</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p></li>
+<li><p><strong>e0</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a>] | None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.set_metadata_bulk">
+<span class="sig-name descname"><span class="pre">set_metadata_bulk</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">updates</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.set_metadata_bulk"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.set_metadata_bulk" title="Link to this definition">¶</a></dt>
+<dd><p>Merge <em>updates</em> ({positional index: {key: value}}) into container
+metadata. Callers outside this class write metadata through this,
+so the write is guarded like every other.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>updates</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>]</em>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.clear_duplicate_flags">
+<span class="sig-name descname"><span class="pre">clear_duplicate_flags</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config_types</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.clear_duplicate_flags"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.clear_duplicate_flags" title="Link to this definition">¶</a></dt>
+<dd><p>Set is_duplicate=False on every flagged container (only those of
+<em>config_types</em>, if given). Never called by the workflow, whose
+redundancy passes rewrite the flags of the config_types they
+deduplicate: for other types or manual use. Returns the number
+cleared.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>config_types</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>] </em><em>| </em><em>None</em>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.flag_as_duplicates">
+<span class="sig-name descname"><span class="pre">flag_as_duplicates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">positional_indices</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.flag_as_duplicates"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.flag_as_duplicates" title="Link to this definition">¶</a></dt>
+<dd><p>Set is_duplicate=True on containers at the given positional indices.</p>
+<p>Near-duplicates are never deleted from the archive; this flag causes
+get_train_atoms(exclude_duplicates=True) to omit them from XYZ outputs.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>positional_indices</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>]</em>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.store_descriptors">
+<span class="sig-name descname"><span class="pre">store_descriptors</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">descriptors</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.store_descriptors"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.store_descriptors" title="Link to this definition">¶</a></dt>
+<dd><p>Cache structure descriptors (e.g. redundancy removal’s char_vec)
+in container metadata, keyed by positional index, so they are
+computed once per structure rather than on every loop/restart.
+Never exposed via atoms.info (see _atoms_from_container).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>descriptors</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em><em>]</em>)</p></li>
+<li><p><strong>key</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.assign_global_db_ids">
+<span class="sig-name descname"><span class="pre">assign_global_db_ids</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.assign_global_db_ids"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.assign_global_db_ids" title="Link to this definition">¶</a></dt>
+<dd><p>Assign global_db_id to any container that does not already have one.</p>
+<p>Uses the container’s 0-based positional index as the ID. Safe to call on
+a DB populated before this feature existed — already-tagged containers are
+skipped. Returns the number of containers newly tagged.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.migrate_mace_prediction_keys">
+<span class="sig-name descname"><span class="pre">migrate_mace_prediction_keys</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.migrate_mace_prediction_keys"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.migrate_mace_prediction_keys" title="Link to this definition">¶</a></dt>
+<dd><p>One-time migration: copy every legacy mace_energy_loop_*/
+mace_forces_loop_* metadata key to its generalized
+model_energy_loop_*/model_forces_loop_* name (the trainer backend is
+no longer assumed to be MACE – see the module registry;
+store_model_predictions/get_model_predictions above write/read only
+the new names).</p>
+<p>The old mace_* keys are deliberately left in place rather than
+deleted: set_metadata_bulk has no per-key delete, only a
+whole-container clear=True overwrite, which would risk silently
+wiping unrelated metadata (config_type, global_db_id, split, …)
+for any container that happens to carry a legacy prediction key.
+Leaving them is harmless – every reader now looks only for the
+model_* names, and the DB-seeding key-strippers
+(active_learning_workflow.ActiveLearningWorkflow.
+_import_xyz via utils.import_structures, utils.recover_dft_labels) strip both
+prefixes.</p>
+<p>Idempotent – safe to call more than once. Already-migrated
+containers (whose model_* key already has the same value) are
+skipped. Returns the number of containers updated.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.apply_train_test_split">
+<span class="sig-name descname"><span class="pre">apply_train_test_split</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">test_fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">803</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eligible_config_types</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.apply_train_test_split"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.apply_train_test_split" title="Link to this definition">¶</a></dt>
+<dd><p>Apply a random train/test split to all containers that lack a split tag.</p>
+<p>Intended for migrating a DB that was populated before split tagging was
+introduced. Already-tagged containers are left untouched.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>test_fraction</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Fraction of eligible structures to assign to test.</p></li>
+<li><p><strong>seed</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Random seed for reproducibility.</p></li>
+<li><p><strong>eligible_config_types</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>] </em><em>| </em><em>None</em>) – If provided, only structures whose config_type
+is in this list are eligible for the test set; all other untagged
+structures are assigned to train unconditionally. If None, every
+untagged structure is eligible.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>(n_train, n_test) — counts of newly tagged containers.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.update_splits_post_hoc">
+<span class="sig-name descname"><span class="pre">update_splits_post_hoc</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">train_atoms</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">test_atoms</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.update_splits_post_hoc"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.update_splits_post_hoc" title="Link to this definition">¶</a></dt>
+<dd><p>Match atoms to DB containers by positional hash and set their split tag.</p>
+<p>Called after initialize_training_set to tag structures that were added
+to the DB without a split tag during the DFT evaluation phase. Matching
+uses (config_type, formula, n_atoms, hash-of-rounded-positions) which
+is unique for initialization structures by design.</p>
+<p>Returns the number of containers whose split tag was updated.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>train_atoms</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><em>Atoms</em><em>]</em>)</p></li>
+<li><p><strong>test_atoms</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><em>Atoms</em><em>]</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase.count_by_info">
+<span class="sig-name descname"><span class="pre">count_by_info</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase.count_by_info"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase.count_by_info" title="Link to this definition">¶</a></dt>
+<dd><p>{(chemical formula, str(metadata[key])): n} over the structures of
+<em>config_type</em>: counts that formula alone can’t tell apart (fcc and
+bcc Pt are both “Pt”), e.g. key “crystal_structure” for
+init_crystal.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>config_type</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>key</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>], <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="configs.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">Configuration loading</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="high_accuracy_evaluation.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">High-accuracy evaluation</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2025-2026, Julian Holland
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Database</a><ul>
+<li><a class="reference internal" href="#module-alomancy.database.global_database"><code class="docutils literal notranslate"><span class="pre">alomancy.database.global_database</span></code></a><ul>
+<li><a class="reference internal" href="#alomancy.database.global_database.is_in_training_set"><code class="docutils literal notranslate"><span class="pre">is_in_training_set()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.atoms_from_container"><code class="docutils literal notranslate"><span class="pre">atoms_from_container()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.StaleWalError"><code class="docutils literal notranslate"><span class="pre">StaleWalError</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.finalize_sqlite"><code class="docutils literal notranslate"><span class="pre">finalize_sqlite()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.drop_stale_sqlite_sidecars"><code class="docutils literal notranslate"><span class="pre">drop_stale_sqlite_sidecars()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.read_storage"><code class="docutils literal notranslate"><span class="pre">read_storage()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase</span></code></a><ul>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.db_replaced"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.db_replaced()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.ensure_on_disk"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.ensure_on_disk()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.clear"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.clear()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.imported_sources"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.imported_sources</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.is_imported"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.is_imported()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.record_import"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.record_import()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.add_structures"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.add_structures()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.import_from_database"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.import_from_database()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.count_by_config_type"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.count_by_config_type()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.count_by_config_type_and_formula"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.count_by_config_type_and_formula()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.count_all_by_config_type_and_formula"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.count_all_by_config_type_and_formula()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.get_structures_by_config_type"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.get_structures_by_config_type()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.get_all_as_atoms"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.get_all_as_atoms()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.get_train_atoms"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.get_train_atoms()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.get_test_atoms"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.get_test_atoms()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.get_split_partition"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.get_split_partition()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.store_model_predictions"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.store_model_predictions()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.get_isolated_atom_energies"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.get_isolated_atom_energies()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.get_model_predictions"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.get_model_predictions()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.set_metadata_bulk"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.set_metadata_bulk()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.clear_duplicate_flags"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.clear_duplicate_flags()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.flag_as_duplicates"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.flag_as_duplicates()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.store_descriptors"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.store_descriptors()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.assign_global_db_ids"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.assign_global_db_ids()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.migrate_mace_prediction_keys"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.migrate_mace_prediction_keys()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.apply_train_test_split"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.apply_train_test_split()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.update_splits_post_hoc"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.update_splits_post_hoc()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.GlobalDatabase.count_by_info"><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.count_by_info()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../../_static/documentation_options.js?v=3469de9b"></script>
+    <script src="../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=fd10adb8"></script>
+    </body>
+</html>
