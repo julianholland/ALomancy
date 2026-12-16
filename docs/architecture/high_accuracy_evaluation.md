@@ -50,7 +50,7 @@ Results are collected from `results/<base>/high_accuracy_evaluation/batch_*/`. T
 ## VASP (`dft/run_vasp.py`)
 
 - ASE's `Vasp` reads POTCAR locations only from `VASP_PP_PATH`; `create_vasp_calc_object` sets `os.environ["VASP_PP_PATH"] = hpc["pp_path"]` before building the calculator. `pp_path` must contain `potpaw_PBE`/`potpaw_LDA`. Elements without a `pseudo_dict` override use the unsuffixed POTCAR; a missing element fails with `No pseudopotential for <element>!`.
-- **VASP needs full periodicity**: `_ensure_fully_periodic` pads non-periodic structures (isolated atoms, dimers, trimers) with vacuum and sets `pbc=True` before building the calculator. It uses the shared `pad_non_periodic_axes` (`utils/dft_utils.py`), which resizes only the open axes: centring along all three used to resize a slab's periodic in-plane cell too.
+- **VASP needs full periodicity**: `_ensure_fully_periodic` pads non-periodic structures (isolated atoms, dimers, trimers) with vacuum and sets `pbc=True` before building the calculator. It uses the shared `pad_non_periodic_axes` (`utils/dft_utils.py`), which resizes only the open axes: centring along all three used to resize a slab's periodic in-plane cell too. A symmetry-broken isolated atom (below) is the exception: it keeps its own asymmetric box, since padding would make it a 20 Å cube.
 
 ## FHI-aims (`dft/run_aims.py`)
 
@@ -114,6 +114,19 @@ QE detail: ASE's writer turns on `nspin=2` for any structure with non-zero initi
 
 `LevelOfTheory.spin_treatment` records the mode, and it's an identity field: labels made under different modes don't share an id. A run importing a database labelled before this setting existed gets a `level_of_theory_mismatch` warning naming `spin_treatment`; re-label its isolated atoms, dimers and trimers.
 
+## Symmetry-broken isolated atom (`isolated_atom.py`)
+
+An open-shell atom (C, O, Si, transition metals) computed in a cubic box, with symmetry on and the dataset's smearing (QE cold 0.01 Ry, VASP Methfessel-Paxton 0.1 eV) comes out spherical: its degenerate p or d orbitals share their electrons fractionally. Its DFT ground state is not spherical and lies lower, and the isolated-atom energies are the per-element reference energies. So, with `initialization.isolated_atom_kwargs.break_symmetry` (default true, validated in `initialiser_interface.validate_kwargs`):
+- `create_single_atoms_list` (`initialize/singles_dimers_trimers.py`) builds the atom in a box with three different edges (`MIN_ISOLATED_ATOM_BOX` + `ASYMMETRIC_BOX_STEPS`: 15 × 16 × 17 Å) and sets `atoms.info["break_symmetry"] = True`. The switch travels with the structure, so the evaluators read no initialisation config.
+- Each runner's `apply_symmetry_breaking`, after `apply_spin_polarisation`, for `breaks_symmetry(atoms)` (an `IsolatedAtom` carrying the flag):
+  - QE: `nosym`, Gaussian smearing of `SMEARING_EV` (0.01 eV) as `degauss`, replacing the dataset's occupations;
+  - VASP: `ISYM = 0`, `ISMEAR = 0`, `SIGMA = 0.01` (any spelling of these keys in `vasp_kwargs` is replaced), in its own box (`_ensure_fully_periodic`);
+  - FHI-aims: `occupation_type gaussian 0.01`; the free atom already has no symmetry and no box;
+  - ORCA: nothing to change (molecular SCF, integer occupations, no symmetry by default).
+- `stamp_level_of_theory` records `{"scheme": "gaussian", "width_eV": 0.01}` as the flagged atom's smearing when the evaluator smears at all. Smearing is a precision field, so the atom's level-of-theory id is the dataset's.
+
+Atoms without the flag (switched off, written before this, or from `start_from` files) run as before: a cubic box, symmetry on, the dataset's smearing. `break_symmetry: false` keeps a run's new atoms consistent with reference energies computed before; existing database atoms are never re-labelled. A new evaluator that uses symmetry or smearing applies `breaks_symmetry` in its calculator builder. The runners changed, so this needs `alomancy upgrade-hpc`.
+
 ## k-points (`utils/dft_utils.py`)
 
 `kpoint_grid(atoms, k_spacing)` builds every backend's grid (QE, VASP, FHI-aims): `ceil(2π / (|a_i| · k_spacing))` along each periodic axis (the former `generate_kpts` formula), **1 along each non-periodic axis**. It is called on the structure's own pbc, **before** padding: a slab (`T T F`) gets `n × m × 1`, a molecule or isolated atom Γ only (VASP's padded 20 Å atom box used to get 3×3×3).
@@ -173,7 +186,8 @@ Where each code's settings go (QE, VASP, ORCA, FHI-aims implemented; the other c
 3. the parallel model: launcher (`_build_srun_command`) or in-input (`resolve_parallel_resources`), with user overrides that raise when they can't fit;
 4. `max_num_of_atoms(config)` (None for no cap), `level_of_theory(config, hpc)` from the table above, `resolve_effective_kwargs`, `report_section`, and optionally `validate_kwargs(config, hpc)` for construction-time checks;
 5. its HPC profile key in `configs/hpc_profiles.py` (`_EXECUTABLE_KEYS`) and `alomancy add-hpc`;
-6. the changelog: "Remote reinstall needed".
+6. if the code uses symmetry or smearing: the symmetry-broken isolated atom (`breaks_symmetry`, section above);
+7. the changelog: "Remote reinstall needed".
 
 ## After DFT: `clean_structures` (`utils/clean_structures.py`)
 

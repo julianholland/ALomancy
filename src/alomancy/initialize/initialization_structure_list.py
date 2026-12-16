@@ -192,6 +192,7 @@ def create_initialization_atoms_list(
     elements: list[str],
     mp_structures: bool = True,
     single_atoms: bool = True,
+    break_isolated_atom_symmetry: bool = True,
     num_of_dimers_per_combo: int = 10,
     num_of_trimers_per_combo: int = 5,
     num_of_amorphous_structures: int = 100,
@@ -343,7 +344,11 @@ def create_initialization_atoms_list(
     single_atoms_list: list[Atoms] = []
     if single_atoms and elements_for_singles:
         for el in elements_for_singles:
-            single_atoms_list.extend(create_single_atoms_list(element=el))
+            single_atoms_list.extend(
+                create_single_atoms_list(
+                    element=el, break_symmetry=break_isolated_atom_symmetry
+                )
+            )
 
     # --- Dimers --------------------------------------------------------
     dimer_atoms_list: list[Atoms] = []

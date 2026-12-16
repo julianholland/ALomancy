@@ -6,6 +6,10 @@ from typing import Any
 from ase import Atoms
 from ase.calculators.vasp import Vasp
 
+from alomancy.high_accuracy_evaluation.isolated_atom import (
+    SMEARING_EV,
+    breaks_symmetry,
+)
 from alomancy.high_accuracy_evaluation.level_of_theory import (
     LevelOfTheory,
     functional_rung,
@@ -54,8 +58,28 @@ KSPACING = 0.15
 
 def _ensure_fully_periodic(atoms: Atoms, vacuum: float = _MIN_VACUUM_PER_SIDE) -> None:
     # Pads only the non-periodic axes: centring along all three used to
-    # resize a slab's periodic in-plane cell too.
+    # resize a slab's periodic in-plane cell too. A symmetry-broken isolated
+    # atom keeps its own asymmetric box: padding would make it a cube.
+    if breaks_symmetry(atoms):
+        atoms.pbc = True
+        return
     pad_non_periodic_axes(atoms, vacuum=vacuum)
+
+
+# INCAR keys a symmetry-broken isolated atom sets (any spelling of them in
+# vasp_kwargs is replaced).
+_SYMMETRY_BREAKING_KEYS = ("isym", "ismear", "sigma")
+
+
+def apply_symmetry_breaking(atoms: Atoms, vasp_kwargs: dict) -> None:
+    """For an isolated atom flagged break_symmetry
+    (high_accuracy_evaluation/isolated_atom.py), in place: ISYM = 0 and
+    Gaussian smearing (ISMEAR = 0) of SMEARING_EV."""
+    if not breaks_symmetry(atoms):
+        return
+    for key in [k for k in vasp_kwargs if k.lower() in _SYMMETRY_BREAKING_KEYS]:
+        del vasp_kwargs[key]
+    vasp_kwargs.update({"isym": 0, "ismear": 0, "sigma": SMEARING_EV})
 
 
 def create_vasp_command(para_info_dict: dict, vasp_path: str) -> str:
@@ -198,6 +222,7 @@ def create_vasp_calc_object(
     apply_spin_polarisation(
         atoms, vasp_kwargs, resolve_spin_polarisation(high_accuracy_eval_job_dict)
     )
+    apply_symmetry_breaking(atoms, vasp_kwargs)
 
     # NCORE ~ sqrt(ranks_per_node) is a sensible default for band parallelism
     ncore = max(1, int(hpc["node_info"]["ranks_per_node"] ** 0.5))

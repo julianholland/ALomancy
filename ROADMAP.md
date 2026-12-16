@@ -45,13 +45,6 @@ don't need babysitting.
       training curve in the report, and `_parse_used_epoch`;
     - test with a two-head `*_train.txt`.
 
-### P3
-
-- **Isolated-atom cell.** The atom now sits in a cube of at least 15 Å (1.3). MACE's
-  guidance asks for a large asymmetric box, so the atom can break spherical symmetry.
-  Check whether `IsolatedAtom` (`initialize/singles_dimers_trimers.py`) should be
-  asymmetric, and whether smearing keeps the QE/VASP atom spherical.
-
 ## 1.7 — plots and HPC setup for other groups
 
 Goal: one plotting structure, and an HPC setup that other groups can get working

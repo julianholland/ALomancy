@@ -12,7 +12,6 @@ Current release: v1.5.0. Add or update items with `/al-todo`.
 ## 1.6 — paper runs and production reliability
 - [ ] P1 Remote external property validation (branch 106): commit, then check a real run with `running_for: every_loop`
 - [ ] P1 Multihead MACE training plot: plot the `Default` head, `pt_head` separately; check the other `*_train.txt` readers
-- [ ] P3 Isolated-atom cell: asymmetric box (MACE guidance); does smearing keep the atom spherical?
 
 ## 1.7 — plots and HPC setup for other groups
 - [ ] P1 Plotting overhaul: one dispatcher for `general.plots`, the report and `--replot`; run-level vs module plots; `plot_loop` in the base class
