@@ -3734,12 +3734,20 @@
         <span class="n">ctx</span><span class="p">:</span> <span class="n">LoopContext</span><span class="p">,</span>
         <span class="n">models</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">TrainedModel</span><span class="p">],</span>
         <span class="n">structures</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">min_successful</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
+        <span class="n">required</span><span class="p">:</span> <span class="n">TrainedModel</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">TrainedModel</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]]:</span>
 <span class="w">        </span><span class="sd">"""Energies/forces of *structures* from every model, as one parallel</span>
-<span class="sd">        remote batch on the structure-generation HPC. Returns one</span>
-<span class="sd">        ``{"forces": [...], "energies": [...]}`` per model (same order as</span>
-<span class="sd">        *models*, each index-aligned with *structures*); raises if any</span>
-<span class="sd">        model's prediction fails."""</span>
+<span class="sd">        remote batch on the structure-generation HPC.</span>
+
+<span class="sd">        A model whose prediction job fails is submitted once more, as a</span>
+<span class="sd">        failed fit is (unless every model failed with the same error, which a</span>
+<span class="sd">        retry would only repeat). Returns ``(model, {"forces": [...],</span>
+<span class="sd">        "energies": [...]})`` for each model that succeeded, in the order of</span>
+<span class="sd">        *models*, each index-aligned with *structures*. Raises RuntimeError if</span>
+<span class="sd">        fewer than *min_successful* succeeded, or *required* (e.g. the model</span>
+<span class="sd">        that generated the candidates) did not."""</span>
         <span class="n">sg_config</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">jobs_dict</span><span class="p">[</span><span class="s2">"structure_generation"</span><span class="p">]</span>
         <span class="n">trainer_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">training_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"trainer"</span><span class="p">,</span> <span class="s2">"mace"</span><span class="p">)</span>
         <span class="n">remote_info</span> <span class="o">=</span> <span class="n">get_remote_info</span><span class="p">(</span>
@@ -3750,24 +3758,108 @@
             <span class="p">},</span>
             <span class="n">input_files</span><span class="o">=</span><span class="p">[</span><span class="n">m</span><span class="o">.</span><span class="n">model_path</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">models</span><span class="p">],</span>
         <span class="p">)</span>
-        <span class="n">job_configs</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="p">{</span>
-                <span class="s2">"function_kwargs"</span><span class="p">:</span> <span class="p">{</span>
-                    <span class="s2">"structure_list"</span><span class="p">:</span> <span class="n">structures</span><span class="p">,</span>
-                    <span class="s2">"model_path"</span><span class="p">:</span> <span class="n">m</span><span class="o">.</span><span class="n">model_path</span><span class="p">,</span>
-                    <span class="s2">"trainer"</span><span class="p">:</span> <span class="n">trainer_name</span><span class="p">,</span>
-                    <span class="s2">"trainer_config"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">training_config</span><span class="p">,</span>
+        <span class="n">results</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">errors</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">submit</span><span class="p">(</span><span class="n">batch</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">TrainedModel</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">job_configs</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">"function_kwargs"</span><span class="p">:</span> <span class="p">{</span>
+                        <span class="s2">"structure_list"</span><span class="p">:</span> <span class="n">structures</span><span class="p">,</span>
+                        <span class="s2">"model_path"</span><span class="p">:</span> <span class="n">m</span><span class="o">.</span><span class="n">model_path</span><span class="p">,</span>
+                        <span class="s2">"trainer"</span><span class="p">:</span> <span class="n">trainer_name</span><span class="p">,</span>
+                        <span class="s2">"trainer_config"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">training_config</span><span class="p">,</span>
+                    <span class="p">},</span>
+                    <span class="s2">"item"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"fit_</span><span class="si">{</span><span class="n">m</span><span class="o">.</span><span class="n">fit_idx</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
                 <span class="p">}</span>
-            <span class="p">}</span>
-            <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">models</span>
-        <span class="p">]</span>
-        <span class="n">results</span> <span class="o">=</span> <span class="n">submit_n</span><span class="p">(</span><span class="n">predict_with_model</span><span class="p">,</span> <span class="n">job_configs</span><span class="p">,</span> <span class="n">remote_info</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">m</span><span class="p">,</span> <span class="n">result</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">models</span><span class="p">,</span> <span class="n">results</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">result</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"Prediction failed for fit_</span><span class="si">{</span><span class="n">m</span><span class="o">.</span><span class="n">fit_idx</span><span class="si">}</span><span class="s2"> on </span><span class="si">{</span><span class="n">ctx</span><span class="o">.</span><span class="n">base_name</span><span class="si">}</span><span class="s2">."</span>
-                <span class="p">)</span>
-        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">results</span><span class="p">)</span></div>
+                <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">batch</span>
+            <span class="p">]</span>
+            <span class="n">failures</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+            <span class="n">outputs</span> <span class="o">=</span> <span class="n">submit_n</span><span class="p">(</span>
+                <span class="n">predict_with_model</span><span class="p">,</span> <span class="n">job_configs</span><span class="p">,</span> <span class="n">remote_info</span><span class="p">,</span> <span class="n">failures</span><span class="o">=</span><span class="n">failures</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">position</span><span class="p">,</span> <span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">output</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="n">outputs</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)):</span>
+                <span class="k">if</span> <span class="n">output</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">errors</span><span class="p">[</span><span class="n">m</span><span class="o">.</span><span class="n">fit_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">failures</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">position</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">results</span><span class="p">[</span><span class="n">m</span><span class="o">.</span><span class="n">fit_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">output</span>
+                    <span class="n">errors</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">fit_idx</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+
+        <span class="n">submit</span><span class="p">(</span><span class="n">models</span><span class="p">)</span>
+        <span class="n">failed</span> <span class="o">=</span> <span class="p">[</span><span class="n">m</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">models</span> <span class="k">if</span> <span class="n">m</span><span class="o">.</span><span class="n">fit_idx</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">results</span><span class="p">]</span>
+        <span class="n">same_error</span> <span class="o">=</span> <span class="p">{</span><span class="n">errors</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">fit_idx</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">failed</span><span class="p">}</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">failed</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span>
+            <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">failed</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">models</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">same_error</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span>
+            <span class="ow">and</span> <span class="kc">None</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">same_error</span>
+        <span class="p">):</span>
+            <span class="c1"># Every model failed the same way (no GPU, a missing ExPyRe</span>
+            <span class="c1"># system): a retry would only fail again.</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="s2">"Prediction for </span><span class="si">%s</span><span class="s2">: all </span><span class="si">%d</span><span class="s2"> models failed with the same "</span>
+                <span class="s2">"error, so they are not retried: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+                <span class="n">ctx</span><span class="o">.</span><span class="n">base_name</span><span class="p">,</span>
+                <span class="nb">len</span><span class="p">(</span><span class="n">failed</span><span class="p">),</span>
+                <span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">same_error</span><span class="p">)),</span>
+                <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+                    <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"prediction_retry_skipped"</span><span class="p">,</span>
+                    <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"n"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">failed</span><span class="p">),</span> <span class="s2">"total"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">models</span><span class="p">)},</span>
+                <span class="p">},</span>
+            <span class="p">)</span>
+            <span class="n">failed</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="n">failed</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="s2">"Prediction for </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2"> failed; retrying them once."</span><span class="p">,</span>
+                <span class="n">ctx</span><span class="o">.</span><span class="n">base_name</span><span class="p">,</span>
+                <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"fit_</span><span class="si">{</span><span class="n">m</span><span class="o">.</span><span class="n">fit_idx</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">failed</span><span class="p">),</span>
+                <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+                    <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"prediction_retry"</span><span class="p">,</span>
+                    <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span>
+                        <span class="s2">"n"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">failed</span><span class="p">),</span>
+                        <span class="s2">"total"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">models</span><span class="p">),</span>
+                        <span class="s2">"items"</span><span class="p">:</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"fit_</span><span class="si">{</span><span class="n">m</span><span class="o">.</span><span class="n">fit_idx</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">failed</span><span class="p">],</span>
+                    <span class="p">},</span>
+                <span class="p">},</span>
+            <span class="p">)</span>
+            <span class="n">submit</span><span class="p">(</span><span class="n">failed</span><span class="p">)</span>
+
+        <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">m</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">models</span> <span class="k">if</span> <span class="n">m</span><span class="o">.</span><span class="n">fit_idx</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">results</span><span class="p">]</span>
+        <span class="n">first_error</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">errors</span><span class="p">[</span><span class="n">m</span><span class="o">.</span><span class="n">fit_idx</span><span class="p">]</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">missing</span> <span class="k">if</span> <span class="n">errors</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">fit_idx</span><span class="p">)),</span> <span class="kc">None</span>
+        <span class="p">)</span>
+        <span class="n">detail</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">" First error: </span><span class="si">{</span><span class="n">first_error</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">first_error</span> <span class="k">else</span> <span class="s2">""</span>
+        <span class="k">if</span> <span class="n">required</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">required</span><span class="o">.</span><span class="n">fit_idx</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">results</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Prediction failed for fit_</span><span class="si">{</span><span class="n">required</span><span class="o">.</span><span class="n">fit_idx</span><span class="si">}</span><span class="s2"> on "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ctx</span><span class="o">.</span><span class="n">base_name</span><span class="si">}</span><span class="s2">, which this loop needs (it generated the "</span>
+                <span class="sa">f</span><span class="s2">"candidates).</span><span class="si">{</span><span class="n">detail</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">min_successful</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Prediction for </span><span class="si">{</span><span class="n">ctx</span><span class="o">.</span><span class="n">base_name</span><span class="si">}</span><span class="s2">: only </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="p">)</span><span class="si">}</span><span class="s2"> of "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">models</span><span class="p">)</span><span class="si">}</span><span class="s2"> models succeeded ("</span>
+                <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"fit_</span><span class="si">{</span><span class="n">m</span><span class="o">.</span><span class="n">fit_idx</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">missing</span><span class="p">)</span>
+                <span class="o">+</span> <span class="sa">f</span><span class="s2">" failed); this workflow needs at least </span><span class="si">{</span><span class="n">min_successful</span><span class="si">}</span><span class="s2">."</span>
+                <span class="o">+</span> <span class="n">detail</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="s2">"Prediction for </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2"> failed after a retry; proceeding with "</span>
+                <span class="s2">"the other </span><span class="si">%d</span><span class="s2"> models."</span><span class="p">,</span>
+                <span class="n">ctx</span><span class="o">.</span><span class="n">base_name</span><span class="p">,</span>
+                <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"fit_</span><span class="si">{</span><span class="n">m</span><span class="o">.</span><span class="n">fit_idx</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">missing</span><span class="p">),</span>
+                <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="p">),</span>
+                <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+                    <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"prediction_missing"</span><span class="p">,</span>
+                    <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span>
+                        <span class="s2">"n"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">missing</span><span class="p">),</span>
+                        <span class="s2">"total"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">models</span><span class="p">),</span>
+                        <span class="s2">"items"</span><span class="p">:</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"fit_</span><span class="si">{</span><span class="n">m</span><span class="o">.</span><span class="n">fit_idx</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">missing</span><span class="p">],</span>
+                    <span class="p">},</span>
+                <span class="p">},</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="p">[(</span><span class="n">m</span><span class="p">,</span> <span class="n">results</span><span class="p">[</span><span class="n">m</span><span class="o">.</span><span class="n">fit_idx</span><span class="p">])</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">models</span> <span class="k">if</span> <span class="n">m</span><span class="o">.</span><span class="n">fit_idx</span> <span class="ow">in</span> <span class="n">results</span><span class="p">]</span></div>
 
 
     <span class="nd">@phase</span><span class="p">(</span><span class="s2">"mlip_relax"</span><span class="p">,</span> <span class="n">load</span><span class="o">=</span><span class="n">_load_mlip_relaxed</span><span class="p">)</span>

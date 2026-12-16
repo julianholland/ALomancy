@@ -674,6 +674,9 @@ had when they were first submitted (high_accuracy_calc_interface’s batch
 manifests), so every job is the same as before and ExPyRe reconnects to
 the one still queued instead of submitting it again; one submission can
 mix such structures with ones placed in a new batch.</p>
+<p>Returns the output directory of every structure whose job failed, with
+the executor’s failure signature (<code class="docutils literal notranslate"><span class="pre">failure_signature</span></code>: the exception’s
+type and message, paths replaced); empty if every job succeeded.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -692,7 +695,7 @@ mix such structures with ones placed in a new batch.</p>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p>None</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>]</p>
 </dd>
 </dl>
 </dd></dl>

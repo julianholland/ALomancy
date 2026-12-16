@@ -308,6 +308,26 @@
 and this project adheres to <a class="reference external" href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <section id="unreleased">
 <h2><a class="reference external" href="https://github.com/julianholland/ALomancy/compare/v0.4.2...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Link to this heading">¶</a></h2>
+<section id="added">
+<h3>Added<a class="headerlink" href="#added" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p><strong>Isolated atoms are computed in their non-spherical ground state</strong> (<code class="docutils literal notranslate"><span class="pre">initialization.isolated_atom_kwargs.break_symmetry</span></code>, default true). With QE and VASP, an atom with a partly filled shell (C, O, Si, the transition metals) used to come out spherical: its cubic box and the symmetry the code imposed, with the dataset’s smearing, shared its electrons equally among its degenerate orbitals. That puts it above its ground state, and its energy is the element’s reference energy. Each isolated atom is now built in a 15 × 16 × 17 Å box and computed with symmetry off and 0.01 eV Gaussian smearing (QE <code class="docutils literal notranslate"><span class="pre">nosym</span></code>; VASP <code class="docutils literal notranslate"><span class="pre">ISYM</span> <span class="pre">=</span> <span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">ISMEAR</span> <span class="pre">=</span> <span class="pre">0</span></code>, and its own box instead of a 20 Å cube). FHI-aims, which already computed a free atom, also gets the 0.01 eV smearing; ORCA is unchanged. The stamped level of theory records the atom’s smearing, and its id is unchanged.</p>
+<ul>
+<li><p>Isolated atoms already in a database are not re-computed. In a run started before this version that will add an element, set <code class="docutils literal notranslate"><span class="pre">break_symmetry:</span> <span class="pre">false</span></code> so its reference energies are all computed the same way.</p></li>
+<li><p>A run restarted in the middle of initialisation submits its isolated atoms again: their box changed.</p></li>
+<li><p><strong>Remote reinstall needed</strong> (<code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">upgrade-hpc</span></code>): the QE, VASP and FHI-aims runners changed.</p></li>
+</ul>
+</li>
+<li><p><strong>DFT failures are classified, and transient ones retried once.</strong> Every DFT structure without a result is now given a cause, read from its job’s error and the calculator output files: srun, job died, walltime, SCF not converged, missing forces, or other. QE, FHI-aims and ORCA report an srun failure and an SCF abort as the same exception, so the outputs are what tells them apart.</p>
+<ul>
+<li><p>srun failures and dead jobs are submitted once more in the same loop, in a new batch. The other causes would fail again with the same input, so they are reported, not retried.</p></li>
+<li><p>The report’s DFT section lists the failures by cause, with how many were retried and recovered, and the trends table has a “DFT failed” column. New suggestions say what to change for SCF failures, walltime kills and repeated srun failures.</p></li>
+<li><p>Each structure’s cause and error are written to <code class="docutils literal notranslate"><span class="pre">results/&lt;loop&gt;/high_accuracy_evaluation/failures.json</span></code>.</p></li>
+</ul>
+</li>
+<li><p><strong>Committee prediction jobs are retried once.</strong> A failed prediction job used to stop the loop. Now a failed member is submitted once more, as a failed training fit is. If it fails again, the loop goes on without it, as long as at least 3 members remain and the best model (which generated the candidates) predicted. Events <code class="docutils literal notranslate"><span class="pre">prediction_retry</span></code> and <code class="docutils literal notranslate"><span class="pre">prediction_missing</span></code> show in the report.</p></li>
+</ul>
+</section>
 <section id="changed">
 <h3>Changed<a class="headerlink" href="#changed" title="Link to this heading">¶</a></h3>
 <ul class="simple">
@@ -341,6 +361,9 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p>Contributors: <code class="docutils literal notranslate"><span class="pre">docs/contributing/writing_docs.md</span></code> is the style guide for the docs.</p></li>
 </ul>
 </li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">report</span></code>, <code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">results</span> <span class="pre">--replot</span></code> and the prediction-key migration no longer open a run’s database read-write.</strong> Opening a database that a running run holds made sage_lib move the run’s files aside. The report and replot now open it read-only. On a database still held by a run, the report stops with an error saying so, and replot draws the parity plots from the prediction files instead. The migration has to write, so it now checks first and refuses to run while the database is held.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">expyre-wfl</span></code> is pinned to <code class="docutils literal notranslate"><span class="pre">&gt;=0.1.6,&lt;0.2</span></code>.</strong> ALomancy patches ExPyRe internals, and only 0.1.6 is tested. A new test checks each internal it relies on, to run before widening the pin.</p></li>
+<li><p>The DFT triage, prediction retry and read-only opens all run locally: no remote reinstall needed for them.</p></li>
 </ul>
 </section>
 <section id="fixed">
@@ -387,8 +410,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 </li>
 </ul>
 </section>
-<section id="added">
-<h3>Added<a class="headerlink" href="#added" title="Link to this heading">¶</a></h3>
+<section id="id3">
+<h3>Added<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>LAMMPS engine for MD</strong> (<code class="docutils literal notranslate"><span class="pre">training.engine:</span> <span class="pre">&quot;lammps&quot;</span></code>). Structure generation’s MD runs in LAMMPS through its ML-IAP interface, with MACE’s and SevenNet’s own ML-IAP models built in memory on the node (no exported files). Same settings and files as the ASE MD (NVT Langevin; NPT Langevin + <code class="docutils literal notranslate"><span class="pre">nph</span> <span class="pre">tri</span></code>, ASE’s <code class="docutils literal notranslate"><span class="pre">LangevinBAOAB</span></code> time constants; equilibration; snapshots; <code class="docutils literal notranslate"><span class="pre">traj_interval</span></code>; the same stop rules); one job per seed. Prediction, evaluation and relaxation stay on ASE. <code class="docutils literal notranslate"><span class="pre">training.lammps_kwargs.cueq</span></code> turns on cuEquivariance kernels.</p>
 <ul>
@@ -425,8 +448,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p>Stretch/compress frames from initialization carry <code class="docutils literal notranslate"><span class="pre">parent_dft_input_digest</span></code>, linking them to the structure they were generated from.</p></li>
 </ul>
 </section>
-<section id="id3">
-<h3>Changed<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h3>
+<section id="id4">
+<h3>Changed<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p>Requires <code class="docutils literal notranslate"><span class="pre">ase&gt;=3.23</span></code> (<code class="docutils literal notranslate"><span class="pre">ase.filters</span></code>).</p></li>
 <li><p>New dependency: <code class="docutils literal notranslate"><span class="pre">torch-dftd&gt;=0.5</span></code>. Local only, so no HPC reinstall is needed.</p></li>
@@ -434,16 +457,16 @@ and this project adheres to <a class="reference external" href="https://semver.o
 </ul>
 </section>
 </section>
-<section id="id4">
-<h2>[1.4.0] - 2026-12-01<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <section id="id5">
-<h3>Added<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h3>
+<h2>[1.4.0] - 2026-12-01<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<section id="id6">
+<h3>Added<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Fine-tuning example</strong>: <code class="docutils literal notranslate"><span class="pre">examples/configs/finetune_mace_foundation.yaml</span></code> and “Example: Fine-tuning a MACE Foundation Model” in <code class="docutils literal notranslate"><span class="pre">docs/examples.md</span></code> (naive and multihead fine-tuning, the defaults, and how to check a fine-tune).</p></li>
 </ul>
 </section>
-<section id="id6">
-<h3>Changed<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h3>
+<section id="id7">
+<h3>Changed<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Isolated atoms, dimers and trimers are labelled spin-polarised by default</strong> (<code class="docutils literal notranslate"><span class="pre">high_accuracy_evaluation.spin_polarisation</span></code>: <code class="docutils literal notranslate"><span class="pre">essential</span></code> default, <code class="docutils literal notranslate"><span class="pre">all</span></code>, <code class="docutils literal notranslate"><span class="pre">none</span></code>; every evaluator). A free atom is open-shell, so a spin-restricted isolated atom sat about 1 eV too high, and through the E0s that offset reached every structure’s energy per atom: one MACE fine-tune started 1.1 eV/atom off. Remote reinstall needed.</p>
 <ul>
@@ -468,8 +491,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 </li>
 </ul>
 </section>
-<section id="id7">
-<h3>Fixed<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h3>
+<section id="id8">
+<h3>Fixed<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>EZGA databases copied back from a remote job could be corrupt or incomplete</strong> (#99). ExPyRe’s mid-run sync copied SQLite’s <code class="docutils literal notranslate"><span class="pre">-wal</span></code> file, and the final sync (no <code class="docutils literal notranslate"><span class="pre">--delete</span></code>) left it next to the finished database after the job had merged and removed its own. SQLite replayed it: “database disk image is malformed”, or silently fewer structures (one run read 406 of 484 offspring).</p>
 <ul>
@@ -481,10 +504,10 @@ and this project adheres to <a class="reference external" href="https://semver.o
 </ul>
 </section>
 </section>
-<section id="id8">
-<h2>[1.3.0] - 2026-11-10<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h2>
 <section id="id9">
-<h3>Added<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h3>
+<h2>[1.3.0] - 2026-11-10<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h2>
+<section id="id10">
+<h3>Added<a class="headerlink" href="#id10" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Common crystal structures for each metal</strong> (<code class="docutils literal notranslate"><span class="pre">initialization.crystal_structures_kwargs</span></code>, config_type <code class="docutils literal notranslate"><span class="pre">init_crystal</span></code>, on by default). Every metal in <code class="docutils literal notranslate"><span class="pre">general.elements</span></code> is built as fcc, bcc, hcp, simple cubic, diamond, A15 and ω primitive cells and labelled single-point, so the model sees the competing phases.</p>
 <ul>
@@ -543,8 +566,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p><strong>A dropped ssh connection is noticed within 30 s</strong>, before any job poll fails. Hosts that log in with an ssh key reconnect on their own.</p></li>
 </ul>
 </section>
-<section id="id10">
-<h3>Changed<a class="headerlink" href="#id10" title="Link to this heading">¶</a></h3>
+<section id="id11">
+<h3>Changed<a class="headerlink" href="#id11" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Structures stretched, compressed or rattled from targets can go to the test set</strong>, so one bulk structure and its copies give a test set. Existing split tags are kept.</p></li>
 <li><p><strong>Rattling a 1-atom cell rattles a 2×2×2 supercell</strong> (info <code class="docutils literal notranslate"><span class="pre">supercell</span></code>, <code class="docutils literal notranslate"><span class="pre">parent_config_type</span></code>): moving the only atom just translated it, a duplicate label. A single non-periodic atom isn’t rattled. <code class="docutils literal notranslate"><span class="pre">rattle_standard_deviation</span></code> now defaults to 3% of the nearest-neighbour distance.</p></li>
@@ -579,8 +602,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p><code class="docutils literal notranslate"><span class="pre">scipy</span></code> is now a direct dependency (it already came in through ase).</p></li>
 </ul>
 </section>
-<section id="id11">
-<h3>Fixed<a class="headerlink" href="#id11" title="Link to this heading">¶</a></h3>
+<section id="id12">
+<h3>Fixed<a class="headerlink" href="#id12" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>ORCA accepts a charge or spin multiplicity read back from a file.</strong> extxyz returns them as numpy integers, which were rejected, so every charged or open-shell structure from <code class="docutils literal notranslate"><span class="pre">start_from</span></code>, the database or a restart failed on the node. Remote reinstall needed.</p></li>
 <li><p><strong>A shortfall in clusters alone now starts initialisation</strong> (<code class="docutils literal notranslate"><span class="pre">amorphous_cluster_kwargs</span></code>, <code class="docutils literal notranslate"><span class="pre">molecule_cluster_kwargs</span></code>). An ORCA run whose database already held its atoms, dimers and trimers made no clusters.</p></li>
@@ -602,10 +625,10 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <p>No remote reinstall needed.</p>
 </section>
 </section>
-<section id="id12">
-<h2>[1.2.0] - 2026-11-04<a class="headerlink" href="#id12" title="Link to this heading">¶</a></h2>
 <section id="id13">
-<h3>Added<a class="headerlink" href="#id13" title="Link to this heading">¶</a></h3>
+<h2>[1.2.0] - 2026-11-04<a class="headerlink" href="#id13" title="Link to this heading">¶</a></h2>
+<section id="id14">
+<h3>Added<a class="headerlink" href="#id14" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>A run that has nothing left to do says why.</strong> When every loop up to <code class="docutils literal notranslate"><span class="pre">general.num_of_al_loops</span></code> is already done, the warning <code class="docutils literal notranslate"><span class="pre">no_loops_to_run</span></code> explains that <code class="docutils literal notranslate"><span class="pre">num_of_al_loops</span></code> counts every loop in the results directory, not the loops this run adds, and gives how many completed loops it found (e.g. “already holds 10 completed AL loop(s) … set it above 10”).</p></li>
 <li><p><strong>The loop report shows the structures added this loop</strong>: a GIF of up to 6 of the final DFT geometries, each rocking gently so it can be seen from several angles, under “Structures evaluated with DFT this loop (final geometries)” (the DFT results as returned, before curation). An up-to-date GIF is reused rather than redrawn.</p></li>
@@ -619,8 +642,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p>EZGA report plots: structures per generation by operator (with duplicates filtered) and structures selected for DFT by seed type.</p></li>
 </ul>
 </section>
-<section id="id14">
-<h3>Changed<a class="headerlink" href="#id14" title="Link to this heading">¶</a></h3>
+<section id="id15">
+<h3>Changed<a class="headerlink" href="#id15" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>The live job panel uses the ALomancy colours</strong>: done in the brand violet, running cyan, queued amber, still to submit a muted mid-violet, failures rose; each label in the summary has its bar segment’s colour.</p></li>
 <li><p><strong>The training MAE plot (<code class="docutils literal notranslate"><span class="pre">training_mae_&lt;base_name&gt;.png</span></code>) caps its y-axes</strong>, as the MD temperature plot does: each panel stops at 3× the worst fit’s lowest MAE, so the first epochs’ large errors no longer flatten the converged part. A fit whose MAE goes above the cap gives its peak in the legend.</p></li>
@@ -629,8 +652,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p><code class="docutils literal notranslate"><span class="pre">initialization.amorphous_kwargs.density_range</span></code> (<code class="docutils literal notranslate"><span class="pre">[min,</span> <span class="pre">max]</span></code>, each cell’s density drawn at random within it) replaces <code class="docutils literal notranslate"><span class="pre">densities_list</span></code>, which is deprecated and read as its <code class="docutils literal notranslate"><span class="pre">[min,</span> <span class="pre">max]</span></code> (<code class="docutils literal notranslate"><span class="pre">docs/deprecations.md</span></code>).</p></li>
 </ul>
 </section>
-<section id="id15">
-<h3>Fixed<a class="headerlink" href="#id15" title="Link to this heading">¶</a></h3>
+<section id="id16">
+<h3>Fixed<a class="headerlink" href="#id16" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Restarted initialization makes only the structures still missing, and new ones.</strong> When a kind was already complete (e.g. every dimer and trimer in the database) but something else was missing, every structure of that kind was generated and sent to DFT again. Amorphous cells and molecule boxes replacing ones that failed DFT are now new random structures (the seed includes how many the database already holds) instead of copies of ones already labelled.</p></li>
 <li><p><strong>A restarted DFT phase submits exactly the structures without a result.</strong> Each structure sent to DFT now carries a fingerprint of its geometry, and a restart matches results to structures by it; the pre-DFT bond and blown-up filters run before that check. Before, it assumed the finished results were the first N structures: jobs finish in any order, so a run stopped with a middle job unfinished resubmitted finished structures and never redid that one. If the structures changed since the last attempt (filter or DFT settings edited between restarts, which isn’t supported), the warning <code class="docutils literal notranslate"><span class="pre">dft_inputs_changed</span></code> says so; the earlier results are kept. No remote reinstall needed.</p></li>
@@ -657,10 +680,10 @@ and this project adheres to <a class="reference external" href="https://semver.o
 </ul>
 </section>
 </section>
-<section id="id16">
-<h2>[1.1.0] - 2026-10-30<a class="headerlink" href="#id16" title="Link to this heading">¶</a></h2>
 <section id="id17">
-<h3>Added<a class="headerlink" href="#id17" title="Link to this heading">¶</a></h3>
+<h2>[1.1.0] - 2026-10-30<a class="headerlink" href="#id17" title="Link to this heading">¶</a></h2>
+<section id="id18">
+<h3>Added<a class="headerlink" href="#id18" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>A live panel of remote jobs</strong> replaces expyre’s stream of <code class="docutils literal notranslate"><span class="pre">q</span></code>/<code class="docutils literal notranslate"><span class="pre">r</span></code> status letters. It redraws itself in the run’s terminal while log lines scroll above it.</p>
 <ul>
@@ -684,15 +707,15 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p><strong>Stress parity plots.</strong> Models trained with <code class="docutils literal notranslate"><span class="pre">mace_kwargs.compute_stress:</span> <span class="pre">true</span></code> get a third stress panel (GPa) in the parity figures, the report and <code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">results</span> <span class="pre">--replot</span></code>. Model stress is now stored in the database next to energy and forces.</p></li>
 </ul>
 </section>
-<section id="id18">
-<h3>Fixed<a class="headerlink" href="#id18" title="Link to this heading">¶</a></h3>
+<section id="id19">
+<h3>Fixed<a class="headerlink" href="#id19" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>DFT jobs no longer run pw.x twice when stress isn’t computed.</strong> With QE’s <code class="docutils literal notranslate"><span class="pre">tstress</span></code> off, labelling a result asked ASE for stress, which reran the whole pw.x calculation (about 2 minutes per job in yun_an), still got none, and ignored the error. Stress now comes only from what the calculation produced. A structure also no longer keeps a stale <code class="docutils literal notranslate"><span class="pre">REF_stresses</span></code> inherited from the structure its MD started from. <strong>Remote reinstall needed</strong> (<code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">upgrade-hpc</span></code>).</p></li>
 <li><p><strong>Time in the HPC queue no longer counts toward a job’s 30 h wait limit.</strong> A job that hasn’t started is waited on indefinitely (event <code class="docutils literal notranslate"><span class="pre">job_still_queued</span></code>); once it starts, the existing limit applies. This matters with many jobs queued behind a per-user running-job cap (8 on raven and viper).</p></li>
 </ul>
 </section>
-<section id="id19">
-<h3>Changed<a class="headerlink" href="#id19" title="Link to this heading">¶</a></h3>
+<section id="id20">
+<h3>Changed<a class="headerlink" href="#id20" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>The report’s committee selection plot (<code class="docutils literal notranslate"><span class="pre">committee_force_std_dev.png</span></code>) is now a rank plot</strong> instead of a histogram. Candidates are sorted by force std dev (log axis) and coloured selected, skipped (above the cut but not selected, e.g. redundant) or not selected, with the cut line and the selected ranks shaded. Zeros are drawn on a floor and counted.</p>
 <ul>
@@ -703,10 +726,10 @@ and this project adheres to <a class="reference external" href="https://semver.o
 </ul>
 </section>
 </section>
-<section id="id20">
-<h2>[1.0.4] - 2026-10-27<a class="headerlink" href="#id20" title="Link to this heading">¶</a></h2>
 <section id="id21">
-<h3>Changed<a class="headerlink" href="#id21" title="Link to this heading">¶</a></h3>
+<h2>[1.0.4] - 2026-10-27<a class="headerlink" href="#id21" title="Link to this heading">¶</a></h2>
+<section id="id22">
+<h3>Changed<a class="headerlink" href="#id22" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">structure_generation.ezga_kwargs</span></code> is now EZGA’s own config</strong> (breaking; <code class="docutils literal notranslate"><span class="pre">docs/deprecations.md</span></code>). Write any EZGA setting there as in EZGA’s YAML; ALomancy adds the calculator (the loop’s best model wrapped in EZGA’s <code class="docutils literal notranslate"><span class="pre">ase_calculator</span></code>, configured by <code class="docutils literal notranslate"><span class="pre">simulator.calculator</span></code>), seeds, paths, <code class="docutils literal notranslate"><span class="pre">resume</span></code> and <code class="docutils literal notranslate"><span class="pre">rng</span></code> (<code class="docutils literal notranslate"><span class="pre">general.seed</span></code>), and setting those raises. <code class="docutils literal notranslate"><span class="pre">population_size</span></code>, <code class="docutils literal notranslate"><span class="pre">mutation_operators</span></code>, <code class="docutils literal notranslate"><span class="pre">min_atoms</span></code> and <code class="docutils literal notranslate"><span class="pre">max_atoms</span></code> are gone and raise naming their new home.</p></li>
 <li><p><strong>EZGA defaults follow the EZGA wiki’s MLIP active-learning example</strong>: population 100 (<code class="docutils literal notranslate"><span class="pre">multiobjective.size</span></code>) with composition niching, <code class="docutils literal notranslate"><span class="pre">max_generations</span></code> derived to give twice <code class="docutils literal notranslate"><span class="pre">num_of_structures_to_generate</span></code> (at least 5), full relaxations (<code class="docutils literal notranslate"><span class="pre">fmax</span></code> 0.05, up to 100 steps instead of 5), selection temperature 0.05 (constant), <code class="docutils literal notranslate"><span class="pre">collision_factor</span></code> 0.6.</p></li>
@@ -717,8 +740,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p><code class="docutils literal notranslate"><span class="pre">ezga-lib</span></code> is pinned to <code class="docutils literal notranslate"><span class="pre">&gt;=1.2,&lt;1.3</span></code>.</p></li>
 </ul>
 </section>
-<section id="id22">
-<h3>Added<a class="headerlink" href="#id22" title="Link to this heading">¶</a></h3>
+<section id="id23">
+<h3>Added<a class="headerlink" href="#id23" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>EZGA settings are checked when the workflow is built</strong>, by EZGA’s own schema (unknown keys, bad factory paths), plus unknown <code class="docutils literal notranslate"><span class="pre">ase_calculator</span></code> settings and species outside <code class="docutils literal notranslate"><span class="pre">general.elements</span></code>. Fewer than <code class="docutils literal notranslate"><span class="pre">num_of_structures_to_generate</span></code> structures (<code class="docutils literal notranslate"><span class="pre">max_generations</span> <span class="pre">×</span> <span class="pre">multiobjective.size</span></code>) raises; fewer than twice warns (event <code class="docutils literal notranslate"><span class="pre">ezga_few_structures_configured</span></code>).</p></li>
 <li><p>Structure generators get <code class="docutils literal notranslate"><span class="pre">elements</span></code> and <code class="docutils literal notranslate"><span class="pre">seed</span></code> keywords from the workflow, and may register a <code class="docutils literal notranslate"><span class="pre">validate_kwargs</span></code> hook run at construction.</p></li>
@@ -727,8 +750,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p>Event <code class="docutils literal notranslate"><span class="pre">ezga_summary</span></code> (seeds, generations, structures generated, candidates taken); the report’s EZGA section shows it.</p></li>
 </ul>
 </section>
-<section id="id23">
-<h3>Fixed<a class="headerlink" href="#id23" title="Link to this heading">¶</a></h3>
+<section id="id24">
+<h3>Fixed<a class="headerlink" href="#id24" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>The MD temperature plot’s y-axis stops at 3× the target temperature</strong> (or 3× the equilibration temperature when that is higher, as in a melt-quench), so one run that blows up no longer flattens every other run; a run that goes above it shows its peak in the legend.</p></li>
 <li><p><strong>A crashed EZGA search restarts clean.</strong> EZGA appends to an existing database, so a restart searched on top of the old run; the unfinished <code class="docutils literal notranslate"><span class="pre">ezga/</span></code> directory is now moved to <code class="docutils literal notranslate"><span class="pre">ezga.failed_&lt;stamp&gt;</span></code> (event <code class="docutils literal notranslate"><span class="pre">ezga_restarted</span></code>). An empty candidates file is read as no structures.</p></li>
@@ -737,10 +760,10 @@ and this project adheres to <a class="reference external" href="https://semver.o
 </ul>
 </section>
 </section>
-<section id="id24">
-<h2>[1.0.3] - 2026-10-27<a class="headerlink" href="#id24" title="Link to this heading">¶</a></h2>
 <section id="id25">
-<h3>Added<a class="headerlink" href="#id25" title="Link to this heading">¶</a></h3>
+<h2>[1.0.3] - 2026-10-27<a class="headerlink" href="#id25" title="Link to this heading">¶</a></h2>
+<section id="id26">
+<h3>Added<a class="headerlink" href="#id26" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">general.redundancy_kwargs</span></code>: <code class="docutils literal notranslate"><span class="pre">tolerance</span></code> (set the duplicate tolerance directly), <code class="docutils literal notranslate"><span class="pre">max_flagged_fraction</span></code> (default 0.5), <code class="docutils literal notranslate"><span class="pre">min_plateau_width</span></code> (default 0.0025 of the swept range) and <code class="docutils literal notranslate"><span class="pre">probe_steps_per_structure</span></code> (default 10). Checked when the workflow is built.</p></li>
 <li><p><strong>Redundant picks are replaced before DFT.</strong> The committee workflow now skips any candidate that redundancy removal would flag (too close to a training structure or to an earlier pick, at the tolerance the loop’s preceding curation chose) and takes the next most uncertain one instead (event <code class="docutils literal notranslate"><span class="pre">selection_redundant_replaced</span></code>). Off with <code class="docutils literal notranslate"><span class="pre">remove_redundancy:</span> <span class="pre">false</span></code>. If fewer non-redundant candidates remain than requested, the loop sends fewer (possibly none) to DFT and logs <code class="docutils literal notranslate"><span class="pre">fewer_candidates</span></code>; the selection file is written even when empty, so the loop can still be restarted.</p></li>
@@ -750,8 +773,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.clear_duplicate_flags(config_types=None)</span></code> undoes redundancy flags, for config_types redundancy removal doesn’t cover or by hand. The workflow never calls it.</p></li>
 </ul>
 </section>
-<section id="id26">
-<h3>Fixed<a class="headerlink" href="#id26" title="Link to this heading">¶</a></h3>
+<section id="id27">
+<h3>Fixed<a class="headerlink" href="#id27" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>A database emptied under a live run is restored on the next write.</strong> When another process opened a run’s database for writing, sage_lib took HDF5’s lock error for corruption, moved the live files to <code class="docutils literal notranslate"><span class="pre">*.corrupted_&lt;ts&gt;</span></code> and created empty ones. The run kept writing to the moved (often deleted) files, so nothing reached disk and everything was lost when it exited. Every database write now checks that the files on disk are the ones it has open. If they aren’t, it copies its open files back into place, keeps whatever was there as <code class="docutils literal notranslate"><span class="pre">*.replaced_&lt;ts&gt;</span></code>, and logs an error (event <code class="docutils literal notranslate"><span class="pre">database_recovered</span></code>). This works on Linux and macOS.</p></li>
 <li><p><strong>Redundancy removal no longer flags whole groups of near-duplicates.</strong> deduplicate_lib’s <code class="docutils literal notranslate"><span class="pre">DistanceMatrix</span></code> kept a structure only if nothing at all was within the tolerance, so every member of a group not containing the first structure was flagged. One run had all 135 of its AL structures and all 26 amorphous ones flagged. ALomancy now requires deduplicate-lib &gt;= 0.1.3, which keeps each group’s earliest member.</p></li>
@@ -770,8 +793,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p><code class="docutils literal notranslate"><span class="pre">GlobalDatabase.clear()</span></code> and <code class="docutils literal notranslate"><span class="pre">migrate_mace_prediction_keys()</span></code> are guarded like every other write.</p></li>
 </ul>
 </section>
-<section id="id27">
-<h3>Changed<a class="headerlink" href="#id27" title="Link to this heading">¶</a></h3>
+<section id="id28">
+<h3>Changed<a class="headerlink" href="#id28" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Novelty selection</strong> keeps the first candidate of a tight cluster of novel candidates rather than dropping the whole cluster (deduplicate-lib 0.1.3), so its picks are more spread out.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">list-hpc</span></code> no longer shows each profile’s executable; the run’s startup HPC table now does.</p></li>
@@ -782,8 +805,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p>CI uploads coverage with codecov-action v5’s <code class="docutils literal notranslate"><span class="pre">files:</span></code> key, so the coverage badge updates again.</p></li>
 </ul>
 </section>
-<section id="id28">
-<h3>Removed<a class="headerlink" href="#id28" title="Link to this heading">¶</a></h3>
+<section id="id29">
+<h3>Removed<a class="headerlink" href="#id29" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">alomancy.remote_submission.committee_remote_submitter</span></code>, <code class="docutils literal notranslate"><span class="pre">md_remote_submitter</span></code> and <code class="docutils literal notranslate"><span class="pre">all_maces_remote_submitter</span></code>, unused since 1.0 (training, prediction and MD use <code class="docutils literal notranslate"><span class="pre">submit_n</span></code>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">RemoteInfo</span></code>’s unused <code class="docutils literal notranslate"><span class="pre">hash_ignore</span></code>, <code class="docutils literal notranslate"><span class="pre">num_inputs_per_queued_job</span></code> and <code class="docutils literal notranslate"><span class="pre">ignore_failed_jobs</span></code> arguments.</p></li>
@@ -791,10 +814,10 @@ and this project adheres to <a class="reference external" href="https://semver.o
 </ul>
 </section>
 </section>
-<section id="id29">
-<h2>[1.0.2] - 2026-10-10<a class="headerlink" href="#id29" title="Link to this heading">¶</a></h2>
 <section id="id30">
-<h3>Added<a class="headerlink" href="#id30" title="Link to this heading">¶</a></h3>
+<h2>[1.0.2] - 2026-10-10<a class="headerlink" href="#id30" title="Link to this heading">¶</a></h2>
+<section id="id31">
+<h3>Added<a class="headerlink" href="#id31" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Redundancy tolerance probe in the loop report.</strong> Redundancy removal now saves its tolerance probe to <code class="docutils literal notranslate"><span class="pre">results/&lt;loop&gt;/redundancy_probe.json</span></code> (<code class="docutils literal notranslate"><span class="pre">results/initialization/</span></code> before the first loop): the number of unique structures at every tolerance it swept, the plateaus it found, the tolerance it chose and how many structures were flagged. The report’s Training set section plots it (tolerance against unique structures, plateaus shaded, chosen tolerance dashed, and on a second axis the structures removed between consecutive steps, i.e. the gradient) with a short explanation of what it shows and the descriptor used (<code class="docutils literal notranslate"><span class="pre">char_vec_128</span></code>). The probe library’s plateau-log print no longer goes to stdout.</p></li>
 <li><p><strong>The loop report shows only failures that still stand.</strong> Events now record the run attempt, the step (training, MD, DFT) and, for jobs, the item they concern (<code class="docutils literal notranslate"><span class="pre">fit_0</span></code>, <code class="docutils literal notranslate"><span class="pre">md_run_3</span></code>, <code class="docutils literal notranslate"><span class="pre">structure_17</span></code>). For each step the report keeps only its latest attempt, so a step that failed and then succeeded after a restart no longer reports the old failures, while a step completed earlier keeps its warnings. Within an attempt, a failure whose retry of the same item succeeded (a retrained fit, a replacement MD seed, a resubmitted job) is dropped too. Event files from older runs are sorted into attempts and steps from <code class="docutils literal notranslate"><span class="pre">alomancy.log</span></code>, so their reports are corrected as well (<code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">report</span> <span class="pre">--loop</span> <span class="pre">N</span></code>).</p></li>
@@ -802,8 +825,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p><strong>Config keys the run won’t read are now reported at start-up</strong>, instead of being silently ignored. A key written in the wrong block gets its own warning naming where it belongs, e.g. <code class="docutils literal notranslate"><span class="pre">num_of_md_starts</span></code> in <code class="docutils literal notranslate"><span class="pre">structure_generation.structure_selection_kwargs</span></code> (the generic seed filter, where it fell back to the default of 10) belongs in <code class="docutils literal notranslate"><span class="pre">structure_generation.md_kwargs.structure_selection_kwargs</span></code>. Settings for a module the config doesn’t select (<code class="docutils literal notranslate"><span class="pre">mace_kwargs</span></code> while <code class="docutils literal notranslate"><span class="pre">trainer:</span> <span class="pre">sevennet</span></code>) and unrecognised keys (typos) each get one combined warning. Settings passed to external packages (<code class="docutils literal notranslate"><span class="pre">mace_kwargs</span></code>, <code class="docutils literal notranslate"><span class="pre">sevennet_kwargs</span></code>, <code class="docutils literal notranslate"><span class="pre">ezga_kwargs</span></code>, <code class="docutils literal notranslate"><span class="pre">qe_kwargs</span></code>, <code class="docutils literal notranslate"><span class="pre">vasp_kwargs</span></code>) aren’t checked.</p></li>
 </ul>
 </section>
-<section id="id31">
-<h3>Fixed<a class="headerlink" href="#id31" title="Link to this heading">¶</a></h3>
+<section id="id32">
+<h3>Fixed<a class="headerlink" href="#id32" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>MACE training crashed at Stage Two with <code class="docutils literal notranslate"><span class="pre">PickleError:</span> <span class="pre">ScriptFunction</span> <span class="pre">cannot</span> <span class="pre">be</span> <span class="pre">pickled</span></code></strong> when SevenNet ≥ 0.11 had pulled in e3nn 0.6 (mace-torch needs e3nn 0.4.4). ALomancy now requires <code class="docutils literal notranslate"><span class="pre">e3nn==0.4.4</span></code> and <code class="docutils literal notranslate"><span class="pre">sevenn&gt;=0.10.4,&lt;0.11</span></code>. <strong>Remote reinstall needed</strong> if your HPC venv has e3nn ≥ 0.5.</p></li>
 <li><p><strong>Test-set parity plots for loops trained before 1.0.2 are recovered.</strong> Those loops’ <code class="docutils literal notranslate"><span class="pre">test_pred.xyz</span></code> files lost every <code class="docutils literal notranslate"><span class="pre">model_energy</span></code> to the empty-value extxyz bug, but the value survived inside the key before it (<code class="docutils literal notranslate"><span class="pre">quality_filter_reasons=&quot;model_energy=…&quot;</span></code>). Prediction files are now read through <code class="docutils literal notranslate"><span class="pre">read_prediction_file</span></code>, which moves it back (one warning per file, event <code class="docutils literal notranslate"><span class="pre">predictions_recovered</span></code>), so <code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">results</span> <span class="pre">--replot</span></code> and <code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">report</span></code> rebuild the test parity plots without retraining.</p></li>
@@ -812,8 +835,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p><strong>The best model keeps its own file extension</strong>: <code class="docutils literal notranslate"><span class="pre">results/best_model/ALomancy_best_model.pth</span></code> for SevenNet instead of a <code class="docutils literal notranslate"><span class="pre">.pth</span></code> checkpoint named <code class="docutils literal notranslate"><span class="pre">.model</span></code>. <code class="docutils literal notranslate"><span class="pre">model_metadata.json</span></code> also records <code class="docutils literal notranslate"><span class="pre">model_file</span></code> and <code class="docutils literal notranslate"><span class="pre">trainer</span></code>.</p></li>
 </ul>
 </section>
-<section id="id32">
-<h3>Changed<a class="headerlink" href="#id32" title="Link to this heading">¶</a></h3>
+<section id="id33">
+<h3>Changed<a class="headerlink" href="#id33" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>The <code class="docutils literal notranslate"><span class="pre">initialization</span></code> section is optional when <code class="docutils literal notranslate"><span class="pre">general.start_from</span></code> is set</strong>: without it, the imported data is used as is (no structures generated, no initialization DFT). A cold start without it now raises a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> at construction instead of a <code class="docutils literal notranslate"><span class="pre">KeyError</span></code> once the run has started.</p></li>
 <li><p><strong>Breaking: <code class="docutils literal notranslate"><span class="pre">structure_generation.md_kwargs.trainer</span></code> / <code class="docutils literal notranslate"><span class="pre">trainer_config</span></code> are removed</strong> and raise a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>: MD always uses the model trained by <code class="docutils literal notranslate"><span class="pre">training.trainer</span></code>.</p></li>
@@ -822,19 +845,19 @@ and this project adheres to <a class="reference external" href="https://semver.o
 </ul>
 </section>
 </section>
-<section id="id33">
-<h2>[1.0.1] - 2026-10-04<a class="headerlink" href="#id33" title="Link to this heading">¶</a></h2>
 <section id="id34">
-<h3>Changed<a class="headerlink" href="#id34" title="Link to this heading">¶</a></h3>
+<h2>[1.0.1] - 2026-10-04<a class="headerlink" href="#id34" title="Link to this heading">¶</a></h2>
+<section id="id35">
+<h3>Changed<a class="headerlink" href="#id35" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>README rewritten for 1.0</strong> (also the PyPI project page): a current cold-start config, one-line edits showing how to swap the trainer, structure generator, DFT code, selection strategy, starting data and per-loop budget, a table of every available workflow and module, what each run produces, and the CLI. The mermaid chart and outdated sections are gone. <code class="docutils literal notranslate"><span class="pre">tests/test_example_configs.py</span></code> now also checks the README: its config must build without warnings and match <code class="docutils literal notranslate"><span class="pre">examples/configs/committee_mace_cold_start.yaml</span></code>, and each one-line edit must build when applied to it.</p></li>
 </ul>
 </section>
 </section>
-<section id="id35">
-<h2>[1.0.0] - 2026-10-04<a class="headerlink" href="#id35" title="Link to this heading">¶</a></h2>
 <section id="id36">
-<h3>Added<a class="headerlink" href="#id36" title="Link to this heading">¶</a></h3>
+<h2>[1.0.0] - 2026-10-04<a class="headerlink" href="#id36" title="Link to this heading">¶</a></h2>
+<section id="id37">
+<h3>Added<a class="headerlink" href="#id37" title="Link to this heading">¶</a></h3>
 <ul>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">examples/configs/</span></code>: tested example configs</strong> for committee uncertainty with MACE (cold start) and with SevenNet (<code class="docutils literal notranslate"><span class="pre">start_from.xyz</span></code>), the random-selection baseline, and novelty selection with EZGA and VASP (<code class="docutils literal notranslate"><span class="pre">start_from.database</span></code>). <code class="docutils literal notranslate"><span class="pre">tests/test_example_configs.py</span></code> builds every config under <code class="docutils literal notranslate"><span class="pre">examples/</span></code> and resolves each module’s settings, failing on any warning, so a renamed key breaks a test instead of an example. The <code class="docutils literal notranslate"><span class="pre">basic_use</span></code>/<code class="docutils literal notranslate"><span class="pre">ezga_use</span></code> examples now cold-start (they pointed <code class="docutils literal notranslate"><span class="pre">start_from</span></code> at xyz files that aren’t in the repo).</p></li>
 <li><p><strong>Per-loop report</strong> (<code class="docutils literal notranslate"><span class="pre">results/reports/al_loop_N/report.md</span></code>, <code class="docutils literal notranslate"><span class="pre">latest.md</span></code>; docs: <code class="docutils literal notranslate"><span class="pre">docs/reports.md</span></code>). Each loop now writes a Markdown report with:</p>
@@ -866,8 +889,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">md_kwargs.traj_interval</span></code></strong> (default off) writes a full-resolution MD trajectory, <code class="docutils literal notranslate"><span class="pre">md_trajectory.xyz</span></code>, next to the existing subsampled snapshots.</p></li>
 </ul>
 </section>
-<section id="id37">
-<h3>Changed<a class="headerlink" href="#id37" title="Link to this heading">¶</a></h3>
+<section id="id38">
+<h3>Changed<a class="headerlink" href="#id38" title="Link to this heading">¶</a></h3>
 <ul>
 <li><p><strong>Breaking: candidate generation and per-loop selection have separate sizes.</strong> <code class="docutils literal notranslate"><span class="pre">structure_generation.desired_num_of_structures</span></code> is replaced by two keys. <code class="docutils literal notranslate"><span class="pre">general.num_of_structures_per_loop</span></code> (default 50) is how many structures the selector (committee, random or novelty) sends to DFT each loop. <code class="docutils literal notranslate"><span class="pre">structure_generation.num_of_structures_to_generate</span></code> (default 10 × per loop, the same MD sampling as before) is the size of the candidate pool the generator produces. The old key now raises a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> naming both. Setting <code class="docutils literal notranslate"><span class="pre">num_of_structures_to_generate</span></code> below <code class="docutils literal notranslate"><span class="pre">num_of_structures_per_loop</span></code> is a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> at construction. A pool smaller than twice the per-loop count gives a warning, both at construction (configured value) and after generation (candidates actually produced; report trigger <code class="docutils literal notranslate"><span class="pre">few_candidates_generated</span></code>). <strong>Remote reinstall needed</strong> (<code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">upgrade-hpc</span></code>): <code class="docutils literal notranslate"><span class="pre">run_md</span></code> reads the new key.</p></li>
 <li><p><strong>Built with uv; setuptools replaced by hatchling + hatch-vcs.</strong> <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">build</span></code> makes the sdist and wheel; the version still comes from git tags. No <code class="docutils literal notranslate"><span class="pre">*.egg-info</span></code> is generated any more. Dev tools (pytest, ruff, mypy, pre-commit) are a <code class="docutils literal notranslate"><span class="pre">[dependency-groups]</span></code> <code class="docutils literal notranslate"><span class="pre">dev</span></code> group installed by <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">sync</span></code>, not a <code class="docutils literal notranslate"><span class="pre">[dev]</span></code> extra; <code class="docutils literal notranslate"><span class="pre">docs</span></code> stays an extra. <code class="docutils literal notranslate"><span class="pre">uv.lock</span></code> pins the development environment, and CI and the <code class="docutils literal notranslate"><span class="pre">/publish</span></code> command use uv (<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">sync</span> <span class="pre">--locked</span></code>, <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">build</span></code>, <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">publish</span></code>).</p></li>
@@ -957,8 +980,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p><strong>Remote reinstall needed:</strong> the MD trajectory and model-stress evaluation run on the HPC host, so reinstall there before the next submission.</p></li>
 </ul>
 </section>
-<section id="id38">
-<h3>Fixed<a class="headerlink" href="#id38" title="Link to this heading">¶</a></h3>
+<section id="id39">
+<h3>Fixed<a class="headerlink" href="#id39" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Test parity plots were never drawn.</strong> Structures that pass the quality filters carry <code class="docutils literal notranslate"><span class="pre">quality_filter_reasons=[]</span></code>. ASE writes that as <code class="docutils literal notranslate"><span class="pre">&quot;_JSON</span> <span class="pre">[]&quot;</span></code>, reads it back as an empty array and writes <em>that</em> as a bare <code class="docutils literal notranslate"><span class="pre">quality_filter_reasons=</span></code>. Reading a bare value takes the next <code class="docutils literal notranslate"><span class="pre">key=value</span></code> in the header as its value. In <code class="docutils literal notranslate"><span class="pre">test_pred.xyz</span></code> (the second write) the next key was <code class="docutils literal notranslate"><span class="pre">model_energy</span></code>, so no test prediction reached the database. Train/valid survived only because their split files are one write earlier, so the swallowed key there was the redundant calculator <code class="docutils literal notranslate"><span class="pre">energy=</span></code>. Empty <code class="docutils literal notranslate"><span class="pre">atoms.info</span></code> values are now dropped whenever structures leave the database and before prediction files are written (<code class="docutils literal notranslate"><span class="pre">utils/clean_structures.drop_unwritable_info</span></code>), and <code class="docutils literal notranslate"><span class="pre">read_predictions</span></code> warns (event <code class="docutils literal notranslate"><span class="pre">predictions_unreadable</span></code>) about any structure it can’t use. <strong>Remote reinstall needed</strong> (<code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">upgrade-hpc</span></code>) for the <code class="docutils literal notranslate"><span class="pre">evaluate</span></code> half. Loops already trained keep their broken <code class="docutils literal notranslate"><span class="pre">test_pred.xyz</span></code>.</p></li>
 <li><p><strong>The timing plot had no training or generation bars.</strong> Its parser looked for a “structures selected for structure generation step” message that the workflow refactor removed, and for a generation-end message only the committee selector logs. The <code class="docutils literal notranslate"><span class="pre">&#64;phase</span></code> decorator now logs “Phase <name> started for <loop>.” and the parser takes phase boundaries from those markers and the existing “marked complete” lines, for every workflow; the old messages remain fallbacks for older logs. Loops logged before this fix still have no generation-start marker.</p></li>
@@ -973,34 +996,34 @@ and this project adheres to <a class="reference external" href="https://semver.o
 </ul>
 </section>
 </section>
-<section id="id39">
-<h2>[0.9.0] - 2026-09-23<a class="headerlink" href="#id39" title="Link to this heading">¶</a></h2>
 <section id="id40">
-<h3>Added<a class="headerlink" href="#id40" title="Link to this heading">¶</a></h3>
+<h2>[0.9.0] - 2026-09-23<a class="headerlink" href="#id40" title="Link to this heading">¶</a></h2>
+<section id="id41">
+<h3>Added<a class="headerlink" href="#id41" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">mlip_committee.max_num_epochs</span></code> accepts <code class="docutils literal notranslate"><span class="pre">&quot;dynamic&quot;</span></code></strong> in addition to a fixed <code class="docutils literal notranslate"><span class="pre">int</span></code>/<code class="docutils literal notranslate"><span class="pre">null</span></code>. <code class="docutils literal notranslate"><span class="pre">mace_fit</span></code> (<code class="docutils literal notranslate"><span class="pre">mlip/mace/mace_wfl.py</span></code>) resolves it per-fit via <code class="docutils literal notranslate"><span class="pre">_compute_dynamic_epochs(batch_size,</span> <span class="pre">n_training_structures)</span></code> — <code class="docutils literal notranslate"><span class="pre">epochs</span> <span class="pre">=</span> <span class="pre">ceil(200_000</span> <span class="pre">*</span> <span class="pre">batch_size</span> <span class="pre">/</span> <span class="pre">n_training_structures)</span></code>, clamped to <code class="docutils literal notranslate"><span class="pre">[20,</span> <span class="pre">300]</span></code> — using the full pre-split training set and the fit’s own <code class="docutils literal notranslate"><span class="pre">batch_size</span></code>. Removes the need to manually re-tune a fixed epoch count as the AL loop’s training set grows across loops. The resolved <code class="docutils literal notranslate"><span class="pre">max_num_epochs</span></code>/<code class="docutils literal notranslate"><span class="pre">start_swa</span></code> are always written to a new <code class="docutils literal notranslate"><span class="pre">resolved_mace_epochs.json</span></code> sidecar in the fit directory; <code class="docutils literal notranslate"><span class="pre">analysis/mlip_plots.py</span></code>’s Stage 2 marker reads this sidecar first (falling back to the old config-based formula, then a default of 80, if it’s missing) so training-curve plots stay correct for dynamic runs and older results directories alike.</p></li>
 <li><p><strong>DFT stress is now harvested by default into <code class="docutils literal notranslate"><span class="pre">atoms.info[&quot;REF_stresses&quot;]</span></code></strong> (a Voigt 6-vector, matching MACE’s own <code class="docutils literal notranslate"><span class="pre">stress_key</span></code> reader). QE’s <code class="docutils literal notranslate"><span class="pre">get_qe_input_data</span></code> now sets <code class="docutils literal notranslate"><span class="pre">control.tstress:</span> <span class="pre">True</span></code> by default (previously <code class="docutils literal notranslate"><span class="pre">False</span></code> — stress was never computed at all). <code class="docutils literal notranslate"><span class="pre">clean_structures</span></code> (<code class="docutils literal notranslate"><span class="pre">utils/clean_structures.py</span></code>) captures it non-fatally alongside <code class="docutils literal notranslate"><span class="pre">REF_energy</span></code>/<code class="docutils literal notranslate"><span class="pre">REF_forces</span></code> — a structure with no meaningful stress (e.g. non-periodic) is simply left without the key, tallied and logged as one summary line rather than per-structure spam or a raised error. <code class="docutils literal notranslate"><span class="pre">GlobalDatabase</span></code> round-trips it through a manual <code class="docutils literal notranslate"><span class="pre">info[&quot;_REF_stresses&quot;]</span></code> serialization step, since (unlike <code class="docutils literal notranslate"><span class="pre">REF_forces</span></code>, which round-trips natively via <code class="docutils literal notranslate"><span class="pre">total_force</span></code>) sage_lib’s <code class="docutils literal notranslate"><span class="pre">AtomPositionManager</span></code> has no native stress field.</p></li>
 <li><p><strong>New opt-in <code class="docutils literal notranslate"><span class="pre">mlip_committee.compute_stress</span></code> flag (default <code class="docutils literal notranslate"><span class="pre">False</span></code>) actually trains on the harvested stress.</strong> Harvesting stress into the DB and training a model on it are deliberately separate toggles: MACE only uses stress when <code class="docutils literal notranslate"><span class="pre">loss</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;stress&quot;</span></code>/<code class="docutils literal notranslate"><span class="pre">&quot;huber&quot;</span></code>/<code class="docutils literal notranslate"><span class="pre">&quot;universal&quot;</span></code> — a bare <code class="docutils literal notranslate"><span class="pre">stress_key</span></code> has no training effect on its own. When <code class="docutils literal notranslate"><span class="pre">compute_stress:</span> <span class="pre">true</span></code>, <code class="docutils literal notranslate"><span class="pre">mace_fit</span></code> sets <code class="docutils literal notranslate"><span class="pre">stress_key=&quot;REF_stresses&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">loss=&quot;stress&quot;</span></code> via <code class="docutils literal notranslate"><span class="pre">setdefault</span></code> (never overriding an explicitly-configured <code class="docutils literal notranslate"><span class="pre">loss</span></code>/<code class="docutils literal notranslate"><span class="pre">stress_key</span></code>). Defaults to <code class="docutils literal notranslate"><span class="pre">False</span></code> so switching MACE’s loss function — a real training-behavior change — never applies silently to an existing production run’s next loop.</p></li>
 </ul>
 </section>
-<section id="id41">
-<h3>Changed<a class="headerlink" href="#id41" title="Link to this heading">¶</a></h3>
+<section id="id42">
+<h3>Changed<a class="headerlink" href="#id42" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">mlip/mace_wfl.py</span></code> and <code class="docutils literal notranslate"><span class="pre">mlip/get_mace_eval_info.py</span></code> moved to <code class="docutils literal notranslate"><span class="pre">mlip/mace/mace_wfl.py</span></code> and <code class="docutils literal notranslate"><span class="pre">mlip/mace/get_mace_eval_info.py</span></code>.</strong> <code class="docutils literal notranslate"><span class="pre">mlip/</span></code> was previously flat with only these two, entirely MACE-specific files; grouping them under <code class="docutils literal notranslate"><span class="pre">mlip/mace/</span></code> leaves room for a future non-MACE MLIP backend. No compat shim at the old import path. <strong>Breaking, and requires manual coordination before the next job submission of any kind</strong>: ExPyRe resolves <code class="docutils literal notranslate"><span class="pre">mace_fit</span></code> by exact module path + function name, re-imported on the remote node at job-start time — this move changes that path from <code class="docutils literal notranslate"><span class="pre">alomancy.mlip.mace_wfl</span></code> to <code class="docutils literal notranslate"><span class="pre">alomancy.mlip.mace.mace_wfl</span></code>. Every HPC host this installation submits to must be reinstalled (<code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">upgrade-hpc</span></code>, or <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">-e</span> <span class="pre">.</span></code>/<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">--upgrade</span> <span class="pre">alomancy</span></code> on the remote host) <em>before</em> the next submission, not just before the next full run — otherwise remote job resolution fails with a <code class="docutils literal notranslate"><span class="pre">TypeError</span></code>/<code class="docutils literal notranslate"><span class="pre">ImportError</span></code> at the call site, potentially hours into a run.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">generate_structures</span></code>’ <code class="docutils literal notranslate"><span class="pre">high_sd</span></code> output (MD or EZGA) is now relaxed (GO) to <code class="docutils literal notranslate"><span class="pre">high_force_threshold</span></code> instead of evaluated at a single point, whenever a threshold is set</strong> (the default, <code class="docutils literal notranslate"><span class="pre">100.0</span></code>). Root cause: a cold-start committee can drive MD/EZGA into near-collision, wildly-off-equilibrium geometries with enormous raw single-point forces (observed on one production run: median ~440 eV/Å, max ~1680 eV/Å) that get discarded anyway by the existing post-hoc high-force DB filter — training-set growth stalled completely for several loops even though the database kept growing normally, since almost none of the newly-generated candidates survived that filter. Relaxing first turns that wasted DFT compute into a genuinely useful training point instead. <strong>This is a real cost change for essentially every existing run</strong> — GO is materially more expensive than SP (BFGS steps, trajectory files, longer walltime) — not opt-in, since it’s driven by the already-defaulted <code class="docutils literal notranslate"><span class="pre">high_force_threshold</span></code>. Set <code class="docutils literal notranslate"><span class="pre">high_force_threshold=None</span></code> on <code class="docutils literal notranslate"><span class="pre">BaseActiveLearningWorkflow</span></code> to reproduce the exact prior SP-only behavior. New optional <code class="docutils literal notranslate"><span class="pre">high_accuracy_evaluation.relax_max_steps</span></code> config key (default <code class="docutils literal notranslate"><span class="pre">200</span></code>, unchanged) caps the BFGS step budget independently of the fmax target.</p></li>
 </ul>
 </section>
-<section id="id42">
-<h3>Fixed<a class="headerlink" href="#id42" title="Link to this heading">¶</a></h3>
+<section id="id43">
+<h3>Fixed<a class="headerlink" href="#id43" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">remove_redundancy_from_partition</span></code> now derives its duplicate tolerance from the data</strong> (<code class="docutils literal notranslate"><span class="pre">deduplicate_lib</span></code>’s <code class="docutils literal notranslate"><span class="pre">NaturalTolerancePlateauProbe</span></code>, <code class="docutils literal notranslate"><span class="pre">condition=&quot;minimum&quot;</span></code>) instead of a fixed <code class="docutils literal notranslate"><span class="pre">tolerance=0.01</span></code>, which at some descriptor scales flagged nearly every new <code class="docutils literal notranslate"><span class="pre">high_sd</span></code> structure as a duplicate, so no new structures were added to the training set. If there are too few structures to probe, or no stable plateau is found, redundancy removal is skipped for that call (logged at INFO) rather than using an arbitrary fallback tolerance. The <code class="docutils literal notranslate"><span class="pre">tolerance</span></code> argument is now ignored.</p></li>
 </ul>
 </section>
 </section>
-<section id="id43">
-<h2>[0.8.0] - 2026-09-22<a class="headerlink" href="#id43" title="Link to this heading">¶</a></h2>
 <section id="id44">
-<h3>Added<a class="headerlink" href="#id44" title="Link to this heading">¶</a></h3>
+<h2>[0.8.0] - 2026-09-22<a class="headerlink" href="#id44" title="Link to this heading">¶</a></h2>
+<section id="id45">
+<h3>Added<a class="headerlink" href="#id45" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>EZGA (genetic-algorithm) structure generation</strong> (<code class="docutils literal notranslate"><span class="pre">structure_generation/ezga/generate_structures.py</span></code>, new <code class="docutils literal notranslate"><span class="pre">ezga-lib</span></code> dependency): an alternative to MD-based candidate generation, selected via <code class="docutils literal notranslate"><span class="pre">structure_generation.method:</span> <span class="pre">&quot;ezga&quot;</span></code> (default remains <code class="docutils literal notranslate"><span class="pre">&quot;md&quot;</span></code>). Runs entirely in the local driver process (no remote submission of its own) using only the single best-fit committee model to relax candidates; the rest of <code class="docutils literal notranslate"><span class="pre">generate_structures</span></code>’ pipeline (bond-distance filtering, committee force-std-dev scoring) applies to its output unchanged. Configured via <code class="docutils literal notranslate"><span class="pre">structure_generation.run_ezga_kwargs</span></code> (<code class="docutils literal notranslate"><span class="pre">max_generations</span></code>, <code class="docutils literal notranslate"><span class="pre">population_size</span></code>, <code class="docutils literal notranslate"><span class="pre">min_atoms</span></code>/<code class="docutils literal notranslate"><span class="pre">max_atoms</span></code>, and a <code class="docutils literal notranslate"><span class="pre">mutation_operators</span></code> dict covering <code class="docutils literal notranslate"><span class="pre">rattle</span></code>/<code class="docutils literal notranslate"><span class="pre">random_strain</span></code>/<code class="docutils literal notranslate"><span class="pre">add</span></code>/<code class="docutils literal notranslate"><span class="pre">remove</span></code>/<code class="docutils literal notranslate"><span class="pre">remove_add</span></code>). See <code class="docutils literal notranslate"><span class="pre">examples/ezga_use/</span></code> for a worked config and <code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code>’s “EZGA is an alternative candidate-generation method” entry for the full behavior.</p></li>
 <li><p><strong>Checkpoint-based MACE evaluation</strong> (<code class="docutils literal notranslate"><span class="pre">mlip/evaluation.py</span></code>): <code class="docutils literal notranslate"><span class="pre">save_evaluation</span></code>/<code class="docutils literal notranslate"><span class="pre">read_evaluation</span></code> record per-split (train/valid/test), per-domain, checksummed evaluation metrics (<code class="docutils literal notranslate"><span class="pre">evaluation_metrics.json</span></code>) for each trained checkpoint, replacing reliance on MACE’s own <code class="docutils literal notranslate"><span class="pre">*_test.txt</span></code> training logs. <code class="docutils literal notranslate"><span class="pre">select_best_committee_model</span></code> (<code class="docutils literal notranslate"><span class="pre">mlip/mace/get_mace_eval_info.py</span></code>) now selects the committee’s best fit from these common-validation metrics; it falls back to the <code class="docutils literal notranslate"><span class="pre">&quot;test&quot;</span></code> split when no fit has a <code class="docutils literal notranslate"><span class="pre">&quot;valid&quot;</span></code> split at all (the small-eligible-pool case <code class="docutils literal notranslate"><span class="pre">mace_fit</span></code>’s own validation-split logic already handles gracefully), and only raises if fits disagree on having one (a genuine per-fit evaluation failure). <code class="docutils literal notranslate"><span class="pre">check_quality_gate</span></code> can additionally require every committee member to pass per-domain validation-metric limits before a run proceeds.</p></li>
@@ -1009,24 +1032,24 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p><strong>New <code class="docutils literal notranslate"><span class="pre">wrap_structures_into_cell</span></code> (<code class="docutils literal notranslate"><span class="pre">utils/clean_structures.py</span></code>) wraps atoms back inside their periodic cell before DFT submission</strong> — guards against MD trajectories leaving atoms drifted outside the reference cell (a normal MD artifact, distinct from the unphysical short-bond case <code class="docutils literal notranslate"><span class="pre">filter_structures_by_min_bond_distance</span></code> already excludes), which QE/VASP generally expect coordinates to stay within. Wired in at <code class="docutils literal notranslate"><span class="pre">high_accuracy_evaluation</span></code>, immediately after the existing <code class="docutils literal notranslate"><span class="pre">filter_structures_by_min_bond_distance</span></code> call, so only structures that already passed that filter and are actually headed to DFT get wrapped. Calls <code class="docutils literal notranslate"><span class="pre">Atoms.wrap()</span></code> unconditionally — confirmed empirically against ASE 3.28 to mutate in place, preserve <code class="docutils literal notranslate"><span class="pre">atoms.info</span></code>/<code class="docutils literal notranslate"><span class="pre">atoms.arrays</span></code>/any attached <code class="docutils literal notranslate"><span class="pre">atoms.calc</span></code> exactly, and be a safe no-op on non-periodic structures — so no <code class="docutils literal notranslate"><span class="pre">pbc</span></code>-based guard is needed.</p></li>
 </ul>
 </section>
-<section id="id45">
-<h3>Changed<a class="headerlink" href="#id45" title="Link to this heading">¶</a></h3>
+<section id="id46">
+<h3>Changed<a class="headerlink" href="#id46" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Per-loop plots now land in their own <code class="docutils literal notranslate"><span class="pre">results/current_plots/&lt;base_name&gt;/</span></code> subdirectory instead of flat in <code class="docutils literal notranslate"><span class="pre">results/current_plots/</span></code>.</strong> <code class="docutils literal notranslate"><span class="pre">plot_training_bond_distances</span></code>, <code class="docutils literal notranslate"><span class="pre">mae_al_loop_plot</span></code>, <code class="docutils literal notranslate"><span class="pre">plot_training_curves</span></code>, and <code class="docutils literal notranslate"><span class="pre">plot_dft_vs_model</span></code> are each passed that loop’s own subdirectory (e.g. <code class="docutils literal notranslate"><span class="pre">results/current_plots/al_loop_4/training_mae_al_loop_4.png</span></code>) rather than the shared top-level directory every loop of a run previously wrote into together. Filenames are unchanged (still <code class="docutils literal notranslate"><span class="pre">_al_loop_N</span></code>-suffixed) — only the directory changed, implemented entirely at the call site in <code class="docutils literal notranslate"><span class="pre">base_active_learning.py</span></code>’s AL loop and mirrored in <code class="docutils literal notranslate"><span class="pre">alomancy.cli.replot</span></code>. Run-level aggregate plots (the new combined timing plot, see below) are unaffected and remain flat at the top of <code class="docutils literal notranslate"><span class="pre">results/current_plots/</span></code>. <strong>Breaking for any external script reading a hardcoded old flat path</strong> — update <code class="docutils literal notranslate"><span class="pre">results/current_plots/training_mae_al_loop_4.png</span></code> style paths to <code class="docutils literal notranslate"><span class="pre">results/current_plots/al_loop_4/training_mae_al_loop_4.png</span></code>.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">timing_plots</span></code> now produces a single combined figure (<code class="docutils literal notranslate"><span class="pre">timing_combined.png</span></code>) instead of two separate files (<code class="docutils literal notranslate"><span class="pre">timing_total.png</span></code> + <code class="docutils literal notranslate"><span class="pre">timing_phases.png</span></code>).</strong> The per-phase stacked bar chart (queue/running sub-segments) is now overlaid with a secondary-y-axis line showing training-set size per loop — the same information the old <code class="docutils literal notranslate"><span class="pre">timing_total.png</span></code> carried as text annotations on its own bar chart. Legend moved to <code class="docutils literal notranslate"><span class="pre">upper</span> <span class="pre">left</span></code> and combines both axes’ handles into one call. Figure width is now fixed (<code class="docutils literal notranslate"><span class="pre">figsize=(10,</span> <span class="pre">6)</span></code>, matching the scale used elsewhere in <code class="docutils literal notranslate"><span class="pre">mlip_plots.py</span></code>) instead of growing with the number of completed loops (<code class="docutils literal notranslate"><span class="pre">max(4,</span> <span class="pre">len(loops)</span> <span class="pre">*</span> <span class="pre">1.2</span> <span class="pre">+</span> <span class="pre">1)</span></code>), which made the figure ever-wider over a long run; bars get more cramped with many loops on a fixed-width figure, an accepted tradeoff. Same public call site (<code class="docutils literal notranslate"><span class="pre">timing_plots(log_file,</span> <span class="pre">directory)</span></code>) in both <code class="docutils literal notranslate"><span class="pre">base_active_learning.py</span></code> and <code class="docutils literal notranslate"><span class="pre">alomancy.cli.replot</span></code>.</p></li>
 </ul>
 </section>
-<section id="id46">
-<h3>Fixed<a class="headerlink" href="#id46" title="Link to this heading">¶</a></h3>
+<section id="id47">
+<h3>Fixed<a class="headerlink" href="#id47" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">find_high_sd_structures</span></code> no longer crashes the whole AL run when fewer candidates survive upstream filtering than <code class="docutils literal notranslate"><span class="pre">desired_number_of_structures</span></code> requests.</strong> Observed in production: MD produced 400 candidates, <code class="docutils literal notranslate"><span class="pre">filter_structures_by_min_bond_distance</span></code> excluded 365 of them as unphysical, leaving 35 when 40 were desired — the old <code class="docutils literal notranslate"><span class="pre">assert</span> <span class="pre">len(structure_list)</span> <span class="pre">&gt;=</span> <span class="pre">desired_structures</span></code> fired and crashed the run. Now logs a WARNING and proceeds with <code class="docutils literal notranslate"><span class="pre">min(desired_structures,</span> <span class="pre">len(structure_list))</span></code> structures instead. Only raises (<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>, not <code class="docutils literal notranslate"><span class="pre">AssertionError</span></code> — matching this codebase’s guard-with-<code class="docutils literal notranslate"><span class="pre">ValueError</span></code> convention, since <code class="docutils literal notranslate"><span class="pre">assert</span></code> is stripped under Python’s <code class="docutils literal notranslate"><span class="pre">-O</span></code> flag) when <code class="docutils literal notranslate"><span class="pre">structure_list</span></code> is completely empty or <code class="docutils literal notranslate"><span class="pre">desired_number_of_structures</span> <span class="pre">&lt;=</span> <span class="pre">0</span></code>.</p></li>
 </ul>
 </section>
 </section>
-<section id="id47">
-<h2>[0.7.0] - 2026-08-18<a class="headerlink" href="#id47" title="Link to this heading">¶</a></h2>
 <section id="id48">
-<h3>Added<a class="headerlink" href="#id48" title="Link to this heading">¶</a></h3>
+<h2>[0.7.0] - 2026-08-18<a class="headerlink" href="#id48" title="Link to this heading">¶</a></h2>
+<section id="id49">
+<h3>Added<a class="headerlink" href="#id49" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Each MACE fit’s <code class="docutils literal notranslate"><span class="pre">checkpoints/</span></code> directory is now deleted once its compiled model exists</strong> (<code class="docutils literal notranslate"><span class="pre">_cleanup_committee_checkpoints</span></code>, <code class="docutils literal notranslate"><span class="pre">mlip/mace_wfl.py</span></code>), called right after <code class="docutils literal notranslate"><span class="pre">_save_mace_eval_predictions</span></code> in <code class="docutils literal notranslate"><span class="pre">mace_fit</span></code>. MACE only needs its checkpoint internally, to restore the best-validation-loss state before writing the final compiled model — ALomancy never reads checkpoint files itself (only <code class="docutils literal notranslate"><span class="pre">*_stagetwo_compiled.model</span></code>), and <code class="docutils literal notranslate"><span class="pre">restart_latest</span></code> stays off, so a fit’s checkpoint was pure storage cost left behind forever (one file per committee member per AL loop). Skipped (with a warning, checkpoint left in place) if the compiled model is missing, so a failed fit’s checkpoint is never deleted out from under a debugging session.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">RemoteJobExecutor.cleanup_jobs()</span></code> now wipes a succeeded job’s local (and remote) ExPyRe stage directory</strong> (<code class="docutils literal notranslate"><span class="pre">job.clean(wipe=True)</span></code>), instead of only calling ExPyRe’s <code class="docutils literal notranslate"><span class="pre">mark_processed()</span></code>, which is pure DB bookkeeping that never touched the stage directory. Left unwiped, every job’s full stage directory — for <code class="docutils literal notranslate"><span class="pre">mlip_committee</span></code> jobs, every checkpoint file rsynced during training — accumulated on local disk forever: observed in production as 297 leftover <code class="docutils literal notranslate"><span class="pre">run_mlip_committee_*</span></code> stage directories totalling 249GB, going back to a run’s first loop, repeatedly triggering <code class="docutils literal notranslate"><span class="pre">No</span> <span class="pre">space</span> <span class="pre">left</span> <span class="pre">on</span> <span class="pre">device</span></code> during later jobs’ mid-training syncs. That in turn caused at least one job’s <code class="docutils literal notranslate"><span class="pre">get_results()</span></code> to fail outright, leaving its local prediction-eval output corrupted/stale rather than the successful remote run’s actual data — degrading parity plots to a single trivial point despite the remote computation having succeeded completely. Only <code class="docutils literal notranslate"><span class="pre">status</span> <span class="pre">==</span> <span class="pre">&quot;succeeded&quot;</span></code> jobs are wiped; failed/died jobs are left untouched so <code class="docutils literal notranslate"><span class="pre">_salvage_partial_output</span></code> and manual postmortem still have something to work with. Each wipe is serialized through the same per-host ssh-call lock every other ssh-invoking call in this module uses.</p></li>
@@ -1042,8 +1065,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p><strong>New <code class="docutils literal notranslate"><span class="pre">filter_structures_by_min_bond_distance</span></code> (<code class="docutils literal notranslate"><span class="pre">utils/clean_structures.py</span></code>) excludes any structure with a pairwise atomic distance below 0.5 Å from DFT submission</strong> — guards against wasting expensive DFT compute on an unphysical/exploded structure (e.g. an MD instability, or a badly-generated dimer/trimer/stretch-compress structure). <code class="docutils literal notranslate"><span class="pre">get_all_distances(mic=True)</span></code> is used unconditionally, correctly covering both periodic and non-periodic <code class="docutils literal notranslate"><span class="pre">config_type</span></code>s; single-atom structures always pass through (no pairwise distance to check). Wired in at two points: <code class="docutils literal notranslate"><span class="pre">generate_structures</span></code> (filtering MD candidates before spending a MACE committee evaluation on them, let alone DFT) and <code class="docutils literal notranslate"><span class="pre">high_accuracy_evaluation</span></code> itself (a final safety net covering the initialization-bootstrap call site too, which has no upstream filter of its own). Fixes a half-finished version of this filter that already existed inline in <code class="docutils literal notranslate"><span class="pre">generate_structures</span></code> — it built a <code class="docutils literal notranslate"><span class="pre">filtered_structure_list</span></code> but never used it, so it had zero effect, and its <code class="docutils literal notranslate"><span class="pre">np.nonzero(np.triu(...))</span></code>-based min-distance calculation would have raised on a single-atom structure.</p></li>
 </ul>
 </section>
-<section id="id49">
-<h3>Fixed<a class="headerlink" href="#id49" title="Link to this heading">¶</a></h3>
+<section id="id50">
+<h3>Fixed<a class="headerlink" href="#id50" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">_save_mace_eval_predictions</span></code> no longer gates on the compiled model’s existence.</strong> It only ever loads the uncompiled model (see the entry above), but was still checking <code class="docutils literal notranslate"><span class="pre">{name}_stagetwo_compiled.model</span></code> first and returning early if that was missing — reintroducing the exact silent-prediction-loss pattern the uncompiled-model fix eliminated, via a new trigger: MACE (<code class="docutils literal notranslate"><span class="pre">mace/cli/run_train.py</span></code>) writes the uncompiled model unconditionally, then attempts <code class="docutils literal notranslate"><span class="pre">jit.compile()</span></code>+<code class="docutils literal notranslate"><span class="pre">torch.jit.save()</span></code> for the compiled variant inside a bare <code class="docutils literal notranslate"><span class="pre">except</span> <span class="pre">Exception:</span> <span class="pre">pass</span></code>. If that compile step silently fails for one fit, the compiled file never appears even though the uncompiled model — the one this function actually uses — saved fine. Now gates on the uncompiled model’s own existence only.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">_get_results_with_resume</span></code> now also resumes when <code class="docutils literal notranslate"><span class="pre">job.status</span> <span class="pre">==</span> <span class="pre">'succeeded'</span></code></strong>, not just the ongoing statuses (<code class="docutils literal notranslate"><span class="pre">created</span></code>/<code class="docutils literal notranslate"><span class="pre">submitted</span></code>/<code class="docutils literal notranslate"><span class="pre">started</span></code>). Reading <code class="docutils literal notranslate"><span class="pre">expyre/func.py</span></code> further showed <code class="docutils literal notranslate"><span class="pre">self.status</span></code> is set to <code class="docutils literal notranslate"><span class="pre">'succeeded'</span></code> <em>before</em> it attempts to copy output files back to <code class="docutils literal notranslate"><span class="pre">cwd</span></code> — so a local failure during that copy-out (e.g. the same “No space left on device” class of error this session already resumes for) previously raised with status already <code class="docutils literal notranslate"><span class="pre">'succeeded'</span></code>, which the resume check treated as terminal and never retried, even though the remote computation had genuinely finished and only the local copy needed retrying.</p></li>
@@ -1056,10 +1079,10 @@ and this project adheres to <a class="reference external" href="https://semver.o
 </ul>
 </section>
 </section>
-<section id="id50">
-<h2>[0.6.1] - 2026-08-13<a class="headerlink" href="#id50" title="Link to this heading">¶</a></h2>
 <section id="id51">
-<h3>Added<a class="headerlink" href="#id51" title="Link to this heading">¶</a></h3>
+<h2>[0.6.1] - 2026-08-13<a class="headerlink" href="#id51" title="Link to this heading">¶</a></h2>
+<section id="id52">
+<h3>Added<a class="headerlink" href="#id52" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">pre_run_checks()</span></code> now checks ssh connectivity to every distinct HPC host configured in the run, once, before any remote submission begins</strong> (<code class="docutils literal notranslate"><span class="pre">ensure_ssh_connectivity</span></code>, <code class="docutils literal notranslate"><span class="pre">utils/remote_ssh.py</span></code>). Runs a bare <code class="docutils literal notranslate"><span class="pre">ssh</span> <span class="pre">&lt;host&gt;</span> <span class="pre">true</span></code> per host with no <code class="docutils literal notranslate"><span class="pre">timeout=</span></code>/<code class="docutils literal notranslate"><span class="pre">capture_output=</span></code>, so a password/OTP prompt prints to and reads from the real terminal — while whoever launched the run is presumably still watching, instead of hours later when a background <code class="docutils literal notranslate"><span class="pre">RemoteJobExecutor</span></code> worker thread first happens to touch that host unattended. If the host’s ssh config uses connection multiplexing, this establishes the shared control connection once so every later call reuses it silently. Never raises; an unreachable host is logged as a warning and left for the real remote submission to fail loudly on later.</p></li>
 <li><p><strong>Restored partial recovery of a died/failed remote job’s on-disk output</strong> (<code class="docutils literal notranslate"><span class="pre">RemoteJobExecutor._salvage_partial_output</span></code>, <code class="docutils literal notranslate"><span class="pre">remote_submission/executor.py</span></code>), called from <code class="docutils literal notranslate"><span class="pre">_run_single_job</span></code>’s failure handler. ExPyRe’s own <code class="docutils literal notranslate"><span class="pre">output_files</span></code> stage-out only runs for jobs that finish cleanly, so a hard crash (missing GPU driver, OOM-kill, a numerically unstable MD structure) previously discarded that job’s output entirely even when the data genuinely existed — <code class="docutils literal notranslate"><span class="pre">get_remotes()</span></code>’s periodic mid-run sync pulls a job’s <em>entire</em> remote stage directory back regardless of eventual status. Reuses ExPyRe’s own <code class="docutils literal notranslate"><span class="pre">_expyre_output_files</span></code> marker and <code class="docutils literal notranslate"><span class="pre">ExPyRe._copy</span></code> to recover whatever exists. Matters most for <code class="docutils literal notranslate"><span class="pre">structure_generation</span></code>: a crash mid-MD-run would otherwise silently drop the whole trajectory, discarding exactly the kind of high-uncertainty structure active learning most needs.</p></li>
@@ -1068,33 +1091,33 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p>Silenced expyre’s per-retry-attempt <code class="docutils literal notranslate"><span class="pre">FailedSubprocessWarning</span></code> specifically for the known, harmless race between mid-training rsync (polled every <code class="docutils literal notranslate"><span class="pre">check_interval</span></code> while an <code class="docutils literal notranslate"><span class="pre">mlip_committee</span></code> job is still running) and MACE’s own checkpoint housekeeping (which deletes the previous checkpoint right after writing the new one) — expyre’s own subprocess retry already recovers from the resulting transient “stale file handle”/”file has vanished” errors; only the retry-in-progress warnings are filtered, scoped narrowly to <code class="docutils literal notranslate"><span class="pre">rsync</span></code> so unrelated subprocess retries (e.g. flaky ssh) stay visible.</p></li>
 </ul>
 </section>
-<section id="id52">
-<h3>Changed<a class="headerlink" href="#id52" title="Link to this heading">¶</a></h3>
+<section id="id53">
+<h3>Changed<a class="headerlink" href="#id53" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">RemoteInfo.lock_timeout</span></code> (the cap on how long a <code class="docutils literal notranslate"><span class="pre">RemoteJobExecutor</span></code> worker thread waits to acquire the per-host ssh-call lock) defaults to <code class="docutils literal notranslate"><span class="pre">None</span></code> again</strong> (wait indefinitely), reverting a 0.5.2 change that derived it from the job’s <code class="docutils literal notranslate"><span class="pre">max_time</span></code>. The thread genuinely holding the lock and blocked on an interactive ssh password/OTP prompt was never bounded either way — deriving a wait-for-lock timeout only turned “everything queued behind it waits quietly” into “everything else fails loudly around the one thing that’s still just waiting.” <code class="docutils literal notranslate"><span class="pre">ensure_ssh_connectivity</span></code> (above) is the actual fix for the underlying problem this was trying to guard against.</p></li>
 </ul>
 </section>
 </section>
-<section id="id53">
-<h2>[0.6.0] - 2026-08-09<a class="headerlink" href="#id53" title="Link to this heading">¶</a></h2>
 <section id="id54">
-<h3>Added<a class="headerlink" href="#id54" title="Link to this heading">¶</a></h3>
+<h2>[0.6.0] - 2026-08-09<a class="headerlink" href="#id54" title="Link to this heading">¶</a></h2>
+<section id="id55">
+<h3>Added<a class="headerlink" href="#id55" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">structure_generation</span></code>’s MACE committee evaluation job now gets its own unique name</strong>: <code class="docutils literal notranslate"><span class="pre">all_maces_remote_submitter</span></code> previously reused the bare <code class="docutils literal notranslate"><span class="pre">structure_generation</span></code> phase name, identical to the MD trajectory jobs submitted just before it in the same phase, making the two indistinguishable in ExPyRe’s job state and logs. It now defaults to <code class="docutils literal notranslate"><span class="pre">f&quot;mace_eval_{remote_info.job_name}&quot;</span></code>, and <code class="docutils literal notranslate"><span class="pre">generate_structures</span></code> logs each stage of structure generation (which committee fit is used as the MD base model, MD submission/completion counts, and the committee-evaluation submission) at INFO level for clearer progress visibility.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">ensemble</span></code> option for <code class="docutils literal notranslate"><span class="pre">structure_generation</span></code>’s MD step</strong> (<code class="docutils literal notranslate"><span class="pre">run_md</span></code> in <code class="docutils literal notranslate"><span class="pre">structure_generation/md/md_wfl.py</span></code>, set via <code class="docutils literal notranslate"><span class="pre">run_md_kwargs.ensemble</span></code>): <code class="docutils literal notranslate"><span class="pre">&quot;nvt&quot;</span></code> (default, unchanged) runs fixed-cell <code class="docutils literal notranslate"><span class="pre">ase.md.langevin.Langevin</span></code>; <code class="docutils literal notranslate"><span class="pre">&quot;npt&quot;</span></code> runs <code class="docutils literal notranslate"><span class="pre">ase.md.langevinbaoab.LangevinBAOAB</span></code> with a variable cell targeting <code class="docutils literal notranslate"><span class="pre">run_md_kwargs.pressure</span></code> (GPa, default <code class="docutils literal notranslate"><span class="pre">0.0</span></code>), letting candidate structures sample compressed/expanded cells instead of only the seed structure’s fixed volume. An unrecognized <code class="docutils literal notranslate"><span class="pre">ensemble</span></code> value raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> immediately instead of failing later with an unrelated <code class="docutils literal notranslate"><span class="pre">NameError</span></code>.</p></li>
 </ul>
 </section>
-<section id="id55">
-<h3>Fixed<a class="headerlink" href="#id55" title="Link to this heading">¶</a></h3>
+<section id="id56">
+<h3>Fixed<a class="headerlink" href="#id56" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Root-caused and fixed the <code class="docutils literal notranslate"><span class="pre">IndexError:</span> <span class="pre">list</span> <span class="pre">index</span> <span class="pre">out</span> <span class="pre">of</span> <span class="pre">range</span></code> from job polling</strong> (<code class="docutils literal notranslate"><span class="pre">func.py</span></code>’s <code class="docutils literal notranslate"><span class="pre">list(config.db.jobs(id=...))[0]</span></code>), confirmed in production via the traceback logging added in 0.5.3, occurring from a <em>single</em> alomancy process — not cross-process <code class="docutils literal notranslate"><span class="pre">jobs.db</span></code> contention as previously suspected. <code class="docutils literal notranslate"><span class="pre">_ensure_expyre_db_thread_safe</span></code>’s <code class="docutils literal notranslate"><span class="pre">_locked_execute</span></code> (<code class="docutils literal notranslate"><span class="pre">remote_submission/executor.py</span></code>) released <code class="docutils literal notranslate"><span class="pre">_expyre_db_lock</span></code> the instant <code class="docutils literal notranslate"><span class="pre">self.db.execute(cmd)</span></code> returned — but that call returns a live, unfetched <code class="docutils literal notranslate"><span class="pre">sqlite3.Cursor</span></code>, not fetched rows, and every caller in <code class="docutils literal notranslate"><span class="pre">expyre</span></code>’s <code class="docutils literal notranslate"><span class="pre">jobsdb.py</span></code> only consumes it <em>afterward</em> (<code class="docutils literal notranslate"><span class="pre">list(self._execute(...))</span></code>, <code class="docutils literal notranslate"><span class="pre">for</span> <span class="pre">row</span> <span class="pre">in</span> <span class="pre">self._execute(...)</span></code>). <code class="docutils literal notranslate"><span class="pre">check_same_thread=False</span></code> only disables sqlite3’s same-thread assertion, not genuine thread-safety of concurrent cursor use on one shared connection: a second thread’s own <code class="docutils literal notranslate"><span class="pre">execute()</span></code> call landing in the gap between “cursor returned” and “cursor iterated” could corrupt the first thread’s still-pending read, making it silently yield zero rows for a row that genuinely existed — reproducible on demand with many threads (e.g. <code class="docutils literal notranslate"><span class="pre">structure_generation</span></code> monitoring ~20 concurrent MD jobs, exactly the scenario in the reported traceback) and now covered by a regression test that reliably fails against the old code and passes against the fix. <code class="docutils literal notranslate"><span class="pre">_locked_execute</span></code> now fully materializes the cursor into a list <em>inside</em> the lock before releasing it, so no caller ever touches the shared connection state after another thread could have moved it.</p></li>
 </ul>
 </section>
 </section>
-<section id="id56">
-<h2>[0.5.3] - 2026-08-08<a class="headerlink" href="#id56" title="Link to this heading">¶</a></h2>
 <section id="id57">
-<h3>Added<a class="headerlink" href="#id57" title="Link to this heading">¶</a></h3>
+<h2>[0.5.3] - 2026-08-08<a class="headerlink" href="#id57" title="Link to this heading">¶</a></h2>
+<section id="id58">
+<h3>Added<a class="headerlink" href="#id58" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">upgrade-hpc</span></code> CLI command</strong> (<code class="docutils literal notranslate"><span class="pre">cli/upgrade_hpc.py</span></code>): interactive wizard that upgrades the installed <code class="docutils literal notranslate"><span class="pre">alomancy</span></code> package on one or more configured HPC systems by running <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">--upgrade</span> <span class="pre">alomancy</span></code> over ssh. Lists profiles from <code class="docutils literal notranslate"><span class="pre">~/.alomancy/hpc_config.yaml</span></code>, accepts a comma-separated selection or <code class="docutils literal notranslate"><span class="pre">all</span></code>, and reports per-host success/failure without aborting the batch over one bad profile. Shares its ssh/host-resolution helpers (<code class="docutils literal notranslate"><span class="pre">resolve_hpc_host</span></code>, <code class="docutils literal notranslate"><span class="pre">run_ssh_command</span></code>, <code class="docutils literal notranslate"><span class="pre">derive_python_from_venv</span></code>) with the workflow-startup remote-version check via the new <code class="docutils literal notranslate"><span class="pre">utils/remote_ssh.py</span></code> module.</p></li>
 <li><p><strong>Every AL run now gets its own isolated ExPyRe job-tracking state, by default</strong>: previously every alomancy process on a machine (or, on a cluster with a shared home directory, on <em>any</em> machine) shared one <code class="docutils literal notranslate"><span class="pre">~/.expyre/jobs.db</span></code> and one pool of job stage directories, since that’s the only location expyre’s own config-resolution walk would ever find. <code class="docutils literal notranslate"><span class="pre">alomancy/__init__.py</span></code>’s <code class="docutils literal notranslate"><span class="pre">_ensure_local_expyre_root</span></code> now copies ALomancy’s canonical HPC systems config — <code class="docutils literal notranslate"><span class="pre">~/.alomancy/expyre_config.json</span></code>, written by <code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">add-hpc</span></code> (<code class="docutils literal notranslate"><span class="pre">configs/global_config.py</span></code>’s <code class="docutils literal notranslate"><span class="pre">EXPYRE_CONFIG</span></code>) — into a fresh <code class="docutils literal notranslate"><span class="pre">&lt;rundir&gt;/.expyre/config.json</span></code> the first time a run’s own working directory is imported from. Because expyre’s config walk uses the <em>deepest</em> <code class="docutils literal notranslate"><span class="pre">.expyre</span></code> directory it finds between cwd and <code class="docutils literal notranslate"><span class="pre">$HOME</span></code> as <code class="docutils literal notranslate"><span class="pre">local_stage_dir</span></code> (where both <code class="docutils literal notranslate"><span class="pre">jobs.db</span></code> and every job’s stage directory live), this makes each run directory’s own copy the one expyre actually uses — while still carrying over the same HPC system definitions. It’s a one-time snapshot, not a live reference: editing the master config later doesn’t retroactively affect a run whose <code class="docutils literal notranslate"><span class="pre">.expyre/</span></code> already exists (delete that run’s <code class="docutils literal notranslate"><span class="pre">.expyre/config.json</span></code> and re-import to pick up a fresh copy). Skipped under pytest and if <code class="docutils literal notranslate"><span class="pre">EXPYRE_ROOT</span></code> is set explicitly. <code class="docutils literal notranslate"><span class="pre">write_expyre_config</span></code> (<code class="docutils literal notranslate"><span class="pre">cli/add_hpc.py</span></code>) migrates one-time from the pre-isolation <code class="docutils literal notranslate"><span class="pre">~/.expyre/config.json</span></code> (now <code class="docutils literal notranslate"><span class="pre">configs/global_config.py</span></code>’s <code class="docutils literal notranslate"><span class="pre">LEGACY_EXPYRE_CONFIG</span></code>) the first time it writes the new canonical file, so systems added before this change aren’t lost on upgrade.</p></li>
@@ -1102,14 +1125,14 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">nuke</span></code>’s default target now resolves to the current run’s own <code class="docutils literal notranslate"><span class="pre">local_stage_dir</span></code></strong> (<code class="docutils literal notranslate"><span class="pre">cli/nuke.py</span></code>’s <code class="docutils literal notranslate"><span class="pre">resolve_default_expyre_dir</span></code>) instead of being hardcoded to <code class="docutils literal notranslate"><span class="pre">~/.expyre</span></code> — falls back to <code class="docutils literal notranslate"><span class="pre">~/.expyre</span></code> only if no local config has been resolved yet (e.g. no HPC configured). Under per-run isolation this means <code class="docutils literal notranslate"><span class="pre">nuke</span></code> run from inside a project directory only ever clears that project’s own job state, not every other alomancy run sharing the same home directory.</p></li>
 </ul>
 </section>
-<section id="id58">
-<h3>Changed<a class="headerlink" href="#id58" title="Link to this heading">¶</a></h3>
+<section id="id59">
+<h3>Changed<a class="headerlink" href="#id59" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Job failure log lines now capture a full traceback at DEBUG level</strong>: <code class="docutils literal notranslate"><span class="pre">RemoteJobExecutor._run_single_job</span></code>’s failure handler previously logged only <code class="docutils literal notranslate"><span class="pre">str(exc)</span></code> (e.g. a bare <code class="docutils literal notranslate"><span class="pre">list</span> <span class="pre">index</span> <span class="pre">out</span> <span class="pre">of</span> <span class="pre">range</span></code>), discarding the traceback entirely and making it effectively impossible to tell which line raised. It now also logs the traceback via <code class="docutils literal notranslate"><span class="pre">logger.debug(...,</span> <span class="pre">exc_info=exc)</span></code>, so <code class="docutils literal notranslate"><span class="pre">results/alomancy.log</span></code> (which always captures DEBUG regardless of console <code class="docutils literal notranslate"><span class="pre">verbose</span></code> level — see <code class="docutils literal notranslate"><span class="pre">utils/logging_config.py</span></code>) has enough information to pin down the actual failure site on the next occurrence, without needing source-level archaeology.</p></li>
 </ul>
 </section>
-<section id="id59">
-<h3>Fixed<a class="headerlink" href="#id59" title="Link to this heading">¶</a></h3>
+<section id="id60">
+<h3>Fixed<a class="headerlink" href="#id60" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Interactive matplotlib backend could crash a running AL loop with SIGABRT</strong>: matplotlib auto-selects an interactive backend (e.g. <code class="docutils literal notranslate"><span class="pre">TkAgg</span></code>) whenever a <code class="docutils literal notranslate"><span class="pre">DISPLAY</span></code> is available. <code class="docutils literal notranslate"><span class="pre">RemoteJobExecutor.run_all_jobs_bounded</span></code> polls remote jobs from a <code class="docutils literal notranslate"><span class="pre">ThreadPoolExecutor</span></code>; when a <code class="docutils literal notranslate"><span class="pre">Figure</span></code> created on the main thread (<code class="docutils literal notranslate"><span class="pre">analysis/plotting.py</span></code>, <code class="docutils literal notranslate"><span class="pre">mlip_plots.py</span></code>, <code class="docutils literal notranslate"><span class="pre">timing_plots.py</span></code>) was later garbage-collected on one of those worker threads, Tkinter’s <code class="docutils literal notranslate"><span class="pre">__del__</span></code> finalizers tried to call back into the Tk interpreter from the wrong thread, raising <code class="docutils literal notranslate"><span class="pre">RuntimeError:</span> <span class="pre">main</span> <span class="pre">thread</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">in</span> <span class="pre">main</span> <span class="pre">loop</span></code> and aborting the whole process — killing every in-flight remote job along with it. <code class="docutils literal notranslate"><span class="pre">alomancy/__init__.py</span></code> now calls <code class="docutils literal notranslate"><span class="pre">matplotlib.use(&quot;Agg&quot;)</span></code> before any submodule can import <code class="docutils literal notranslate"><span class="pre">matplotlib.pyplot</span></code>, since all of ALomancy’s plotting only ever writes to files (<code class="docutils literal notranslate"><span class="pre">savefig</span></code>) and never needs an interactive window in its HPC-driven workflow. The <code class="docutils literal notranslate"><span class="pre">Plot</span></code> class’s <code class="docutils literal notranslate"><span class="pre">show()</span></code> method (unused by any core workflow path, only reachable by a caller constructing <code class="docutils literal notranslate"><span class="pre">Plot</span></code> directly) has been removed for the same reason — no plotting path in this codebase should ever open an interactive window; <code class="docutils literal notranslate"><span class="pre">Plot.save()</span></code> now also closes its figure after writing, matching the create-image-then-close pattern the rest of the plotting code already followed.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">resolve_hpc_host</span></code> (<code class="docutils literal notranslate"><span class="pre">utils/remote_ssh.py</span></code>) had no fallback to the pre-isolation config location</strong>: repointing <code class="docutils literal notranslate"><span class="pre">EXPYRE_CONFIG</span></code> at <code class="docutils literal notranslate"><span class="pre">~/.alomancy/expyre_config.json</span></code> meant any installation that hadn’t re-run <code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">add-hpc</span></code> since upgrading would find that file missing, with no fallback — silently breaking the remote-alomancy-version lookup in the workflow-startup summary (shows <code class="docutils literal notranslate"><span class="pre">?</span></code> for every profile) and making <code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">upgrade-hpc</span></code> fail outright for every host with “could not resolve ssh host”. <code class="docutils literal notranslate"><span class="pre">resolve_hpc_host</span></code> now tries <code class="docutils literal notranslate"><span class="pre">EXPYRE_CONFIG</span></code> then <code class="docutils literal notranslate"><span class="pre">LEGACY_EXPYRE_CONFIG</span></code> in order, matching the fallback already present in <code class="docutils literal notranslate"><span class="pre">write_expyre_config</span></code> and <code class="docutils literal notranslate"><span class="pre">resolve_default_expyre_dir</span></code>.</p></li>
@@ -1124,10 +1147,10 @@ and this project adheres to <a class="reference external" href="https://semver.o
 </ul>
 </section>
 </section>
-<section id="id60">
-<h2>[0.5.2] - 2026-08-06<a class="headerlink" href="#id60" title="Link to this heading">¶</a></h2>
 <section id="id61">
-<h3>Fixed<a class="headerlink" href="#id61" title="Link to this heading">¶</a></h3>
+<h2>[0.5.2] - 2026-08-06<a class="headerlink" href="#id61" title="Link to this heading">¶</a></h2>
+<section id="id62">
+<h3>Fixed<a class="headerlink" href="#id62" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Concurrent remote jobs on the same HPC host could exceed the sshd session cap and hang forever</strong>: <code class="docutils literal notranslate"><span class="pre">job.start()</span></code> and each job’s own status/result sync (<code class="docutils literal notranslate"><span class="pre">sync_remote_results_status()</span></code>, called from <code class="docutils literal notranslate"><span class="pre">get_results()</span></code>’s polling loop) both shell out over a host’s shared multiplexed ssh control connection; running these simultaneously from <code class="docutils literal notranslate"><span class="pre">max_concurrent_jobs</span></code> worker threads could exceed the remote sshd’s session cap, silently falling back to a fresh connection that hangs forever if it needs interactive auth nobody is present to provide. Both call sites are now serialized behind a per-HPC-host lock (<code class="docutils literal notranslate"><span class="pre">executor._get_ssh_call_lock</span></code>, keyed by <code class="docutils literal notranslate"><span class="pre">system_name</span></code>), replacing an earlier single process-wide lock so unrelated HPC hosts no longer serialize against each other’s ssh traffic. The lock only wraps the brief moment of the actual subprocess call, not <code class="docutils literal notranslate"><span class="pre">get_results()</span></code>’s polling sleeps, so each job’s own polling cadence — and real completion order — stays independent.</p></li>
 <li><p><strong>A stuck ssh call could silently freeze every other job on the same host indefinitely</strong>: acquiring the per-host ssh-call lock is now bounded by a timeout (<code class="docutils literal notranslate"><span class="pre">RemoteInfo.lock_timeout</span></code>, set from the job’s own <code class="docutils literal notranslate"><span class="pre">max_time</span></code>/<code class="docutils literal notranslate"><span class="pre">max_go_time</span></code> by <code class="docutils literal notranslate"><span class="pre">get_remote_info</span></code>) rather than waiting forever. A wait longer than the job’s entire expected walltime just to get a turn to touch ssh means the lock holder is genuinely stuck (e.g. the shared control connection died and a fresh one needs interactive auth); the waiting job now fails loudly with <code class="docutils literal notranslate"><span class="pre">TimeoutError</span></code> instead of hanging alongside it.</p></li>
@@ -1135,16 +1158,16 @@ and this project adheres to <a class="reference external" href="https://semver.o
 </ul>
 </section>
 </section>
-<section id="id62">
-<h2>[0.5.1] - 2026-08-05<a class="headerlink" href="#id62" title="Link to this heading">¶</a></h2>
 <section id="id63">
-<h3>Added<a class="headerlink" href="#id63" title="Link to this heading">¶</a></h3>
+<h2>[0.5.1] - 2026-08-05<a class="headerlink" href="#id63" title="Link to this heading">¶</a></h2>
+<section id="id64">
+<h3>Added<a class="headerlink" href="#id64" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">display_workflow_summary()</span></code> / <code class="docutils literal notranslate"><span class="pre">pre_run_checks()</span></code></strong> on <code class="docutils literal notranslate"><span class="pre">BaseActiveLearningWorkflow</span></code>, run automatically at the start of <code class="docutils literal notranslate"><span class="pre">run()</span></code>: prints a per-phase settings summary (initialization/mlip_committee/structure_generation/high_accuracy_evaluation, flattened from each job dict) and a table of HPC profiles in use — GPU/partitions/node stats/job types/installed alomancy version. <code class="docutils literal notranslate"><span class="pre">pre_run_checks()</span></code> also compares the installed version against the latest published PyPI release: warns if behind by a minor release, raises if behind by a major release. Skipped gracefully with no internet access, and skipped outright under <code class="docutils literal notranslate"><span class="pre">ALOMANCY_TEST_MODE</span></code>/<code class="docutils literal notranslate"><span class="pre">ALOMANCY_MOCK_EXTERNAL</span></code> so it never makes a real network call in tests.</p></li>
 </ul>
 </section>
-<section id="id64">
-<h3>Fixed<a class="headerlink" href="#id64" title="Link to this heading">¶</a></h3>
+<section id="id65">
+<h3>Fixed<a class="headerlink" href="#id65" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">test_to_train_ratio</span></code> computed against the whole DB instead of just the eligible <code class="docutils literal notranslate"><span class="pre">test_config_types</span></code> pool</strong>: with a small <code class="docutils literal notranslate"><span class="pre">test_config_types</span></code> pool (e.g. <code class="docutils literal notranslate"><span class="pre">init_amorphous</span></code>) dwarfed by the rest of the DB, the quota could exceed the entire pool and route 100% of it to test — permanently, once <code class="docutils literal notranslate"><span class="pre">update_splits_post_hoc</span></code> tags the DB, since it skips already-tagged containers. The ratio now applies only within the <code class="docutils literal notranslate"><span class="pre">test_config_types</span></code> pool itself; dimers/trimers/stretch_compress/<code class="docutils literal notranslate"><span class="pre">IsolatedAtom</span></code> never count toward it. A backstop still reserves one structure per config_type against an unlucky shuffle leaving one out entirely.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">train_mlip</span></code> committee backfill retrained the wrong fit indices</strong>: when fewer than 3 committee models were found, the retry always resubmitted starting at <code class="docutils literal notranslate"><span class="pre">fit_0</span></code> (<code class="docutils literal notranslate"><span class="pre">committee_remote_submitter</span></code> built <code class="docutils literal notranslate"><span class="pre">fit_idx</span></code>/output paths from <code class="docutils literal notranslate"><span class="pre">range(size_of_committee)</span></code>), silently overwriting already-successful low-index fits instead of retraining the ones that actually failed. <code class="docutils literal notranslate"><span class="pre">committee_remote_submitter</span></code> now accepts explicit <code class="docutils literal notranslate"><span class="pre">fit_indices</span></code> so retries target the real gaps, with each job’s output path keyed by its own index rather than its position in the retry list. The phase is now only marked done if at least 3 models exist after retrying — previously it proceeded regardless of outcome, permanently locking in an unusable committee size.</p></li>
@@ -1152,16 +1175,16 @@ and this project adheres to <a class="reference external" href="https://semver.o
 </ul>
 </section>
 </section>
-<section id="id65">
-<h2>[0.5.0] - 2026-08-03<a class="headerlink" href="#id65" title="Link to this heading">¶</a></h2>
 <section id="id66">
-<h3>Added<a class="headerlink" href="#id66" title="Link to this heading">¶</a></h3>
+<h2>[0.5.0] - 2026-08-03<a class="headerlink" href="#id66" title="Link to this heading">¶</a></h2>
+<section id="id67">
+<h3>Added<a class="headerlink" href="#id67" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">max_concurrent_jobs</span></code> HPC profile setting</strong>: caps how many jobs a <code class="docutils literal notranslate"><span class="pre">RemoteJobExecutor</span></code> keeps started (occupying a scheduler slot) at once for a given HPC profile; the next queued job starts the instant a running one finishes instead of waiting for an entire submission group to resolve. Lives in <code class="docutils literal notranslate"><span class="pre">~/.alomancy/hpc_config.yaml</span></code> (default <code class="docutils literal notranslate"><span class="pre">20</span></code>), collected by the <code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">add-hpc</span></code> wizard.</p></li>
 </ul>
 </section>
-<section id="id67">
-<h3>Changed<a class="headerlink" href="#id67" title="Link to this heading">¶</a></h3>
+<section id="id68">
+<h3>Changed<a class="headerlink" href="#id68" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Remote job submission is now bounded-concurrency and rolling, not batch-and-wait</strong>: <code class="docutils literal notranslate"><span class="pre">RemoteJobExecutor.run_and_wait</span></code> submits and waits for jobs through a <code class="docutils literal notranslate"><span class="pre">ThreadPoolExecutor</span></code> sized by <code class="docutils literal notranslate"><span class="pre">max_concurrent_jobs</span></code> instead of starting every job up front and then waiting for results strictly in submission order. <code class="docutils literal notranslate"><span class="pre">high_accuracy_evaluation</span></code> no longer chunks structures into <code class="docutils literal notranslate"><span class="pre">max_batch_size</span></code>-sized groups submitted one after another; all remaining structures go through a single submission call per invocation. Geometry-optimisation (GO) and single-point (SP) structures now share one submission pool instead of running as two fully sequential batches, distinguished only by which function each job runs and a <code class="docutils literal notranslate"><span class="pre">go_</span></code>/<code class="docutils literal notranslate"><span class="pre">sp_</span></code> job-name prefix.</p></li>
 </ul>
@@ -1173,27 +1196,27 @@ and this project adheres to <a class="reference external" href="https://semver.o
 </ul>
 </section>
 </section>
-<section id="id68">
-<h2>[0.4.7] - 2026-07-31<a class="headerlink" href="#id68" title="Link to this heading">¶</a></h2>
 <section id="id69">
-<h3>Fixed<a class="headerlink" href="#id69" title="Link to this heading">¶</a></h3>
+<h2>[0.4.7] - 2026-07-31<a class="headerlink" href="#id69" title="Link to this heading">¶</a></h2>
+<section id="id70">
+<h3>Fixed<a class="headerlink" href="#id70" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">select_initial_structures</span></code> erroring out when concurrency exceeds available structures</strong>: previously raised an <code class="docutils literal notranslate"><span class="pre">AssertionError</span></code> whenever <code class="docutils literal notranslate"><span class="pre">max_number_of_concurrent_jobs</span></code> was larger than the number of structures passing the <code class="docutils literal notranslate"><span class="pre">chem_formula_list</span></code>/<code class="docutils literal notranslate"><span class="pre">selectable_configs</span></code>/<code class="docutils literal notranslate"><span class="pre">atom_number_range</span></code> filters. Now reuses structures with replacement to fill the requested concurrency (still raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> if the filtered pool is empty). Each selected structure gets a distinct <code class="docutils literal notranslate"><span class="pre">atoms.info[&quot;md_seed&quot;]</span></code>, which <code class="docutils literal notranslate"><span class="pre">run_md</span></code> uses to seed Langevin’s <code class="docutils literal notranslate"><span class="pre">rng</span></code> so duplicate starting structures diverge into different MD trajectories instead of running identically.</p></li>
 <li><p><strong>Materials Project fetches failing on <code class="docutils literal notranslate"><span class="pre">mp_api</span></code>/live-API schema drift</strong>: <code class="docutils literal notranslate"><span class="pre">retrieve_mp_material_docs</span></code> now requests only <code class="docutils literal notranslate"><span class="pre">fields=[&quot;material_id&quot;,</span> <span class="pre">&quot;structure&quot;]</span></code> from <code class="docutils literal notranslate"><span class="pre">mpr.materials.summary.search</span></code> instead of the client’s <code class="docutils literal notranslate"><span class="pre">all_fields=True</span></code> default, avoiding pydantic <code class="docutils literal notranslate"><span class="pre">ValidationError</span></code>s from unrequested sub-model schemas (e.g. <code class="docutils literal notranslate"><span class="pre">bandstructure</span></code>) that could kill the whole fetch even though only <code class="docutils literal notranslate"><span class="pre">doc.structure</span></code> is ever read.</p></li>
 </ul>
 </section>
-<section id="id70">
-<h3>Added<a class="headerlink" href="#id70" title="Link to this heading">¶</a></h3>
+<section id="id71">
+<h3>Added<a class="headerlink" href="#id71" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">creation_kwargs.amorphous_atom_number</span></code></strong>: separate knob (default <code class="docutils literal notranslate"><span class="pre">20</span></code>) for the target atom count of generated amorphous cells, decoupled from <code class="docutils literal notranslate"><span class="pre">max_atom_number</span></code> (which now only caps Materials Project fetch size).</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">creation_kwargs.mp_max_energy_above_hull</span></code></strong>: configurable energy-above-hull cutoff (default <code class="docutils literal notranslate"><span class="pre">0.1</span></code> eV) for Materials Project fetches, previously hardcoded.</p></li>
 </ul>
 </section>
 </section>
-<section id="id71">
-<h2>[0.4.6] - 2026-07-30<a class="headerlink" href="#id71" title="Link to this heading">¶</a></h2>
 <section id="id72">
-<h3>Fixed<a class="headerlink" href="#id72" title="Link to this heading">¶</a></h3>
+<h2>[0.4.6] - 2026-07-30<a class="headerlink" href="#id72" title="Link to this heading">¶</a></h2>
+<section id="id73">
+<h3>Fixed<a class="headerlink" href="#id73" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>VASP jobs hanging with no output when the outer Slurm job sets an explicit <code class="docutils literal notranslate"><span class="pre">--mem</span></code></strong>: the nested <code class="docutils literal notranslate"><span class="pre">srun</span></code> command that launches the DFT/MLIP binary (<code class="docutils literal notranslate"><span class="pre">_build_srun_command</span></code> in <code class="docutils literal notranslate"><span class="pre">utils/dft_utils.py</span></code>) previously requested an explicit <code class="docutils literal notranslate"><span class="pre">--mem=&lt;max_mem_per_node&gt;</span></code>. On Slurm configs where the running batch script is accounted as the job’s first step and credited with the job’s <em>entire</em> memory allocation, that nested step’s own explicit sub-request competes with the batch step’s reservation and fails immediately with <code class="docutils literal notranslate"><span class="pre">&quot;Unable</span> <span class="pre">to</span> <span class="pre">create</span> <span class="pre">step</span> <span class="pre">...</span> <span class="pre">Memory</span> <span class="pre">required</span> <span class="pre">by</span> <span class="pre">task</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">available&quot;</span></code>, regardless of how much memory the job was granted. The nested <code class="docutils literal notranslate"><span class="pre">srun</span></code> now requests <code class="docutils literal notranslate"><span class="pre">--mem=0</span></code> — Slurm’s documented sentinel for “use all memory already granted to the job” — so it inherits rather than re-requests.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">add-hpc</span></code> wizard baking one partition’s memory into a shared, multi-partition header</strong>: the wizard used to derive a single <code class="docutils literal notranslate"><span class="pre">#SBATCH</span> <span class="pre">--mem=&lt;N&gt;M</span></code> line from just one partition’s <code class="docutils literal notranslate"><span class="pre">max_mem</span></code> and apply it to the whole ExPyRe system header, so every job submitted through that profile carried the same memory ceiling regardless of which partition it actually landed on — under-requesting on large-memory partitions or getting rejected outright on small ones. <code class="docutils literal notranslate"><span class="pre">build_expyre_entry</span></code> now scopes <code class="docutils literal notranslate"><span class="pre">--mem</span></code> per partition via <code class="docutils literal notranslate"><span class="pre">_with_partition_mem_headers</span></code>, using ExPyRe’s existing per-partition <code class="docutils literal notranslate"><span class="pre">header</span></code> mechanism so each job gets the ceiling that matches the partition it actually uses.</p></li>
@@ -1202,59 +1225,59 @@ and this project adheres to <a class="reference external" href="https://semver.o
 </ul>
 </section>
 </section>
-<section id="id73">
-<h2>[0.4.5] - 2026-07-30<a class="headerlink" href="#id73" title="Link to this heading">¶</a></h2>
 <section id="id74">
-<h3>Fixed<a class="headerlink" href="#id74" title="Link to this heading">¶</a></h3>
+<h2>[0.4.5] - 2026-07-30<a class="headerlink" href="#id74" title="Link to this heading">¶</a></h2>
+<section id="id75">
+<h3>Fixed<a class="headerlink" href="#id75" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>VASP failing on non-periodic structures</strong>: ASE’s <code class="docutils literal notranslate"><span class="pre">Vasp</span></code> calculator rejects any <code class="docutils literal notranslate"><span class="pre">pbc</span></code> other than <code class="docutils literal notranslate"><span class="pre">[True,</span> <span class="pre">True,</span> <span class="pre">True]</span></code> — VASP itself has no non-periodic mode. Molecules generated for initialization (isolated atoms, dimers, trimers) are built non-periodic and would previously reach VASP as-is, triggering a calculator error. <code class="docutils literal notranslate"><span class="pre">create_vasp_calc_object</span></code> (<code class="docutils literal notranslate"><span class="pre">high_accuracy_evaluation/dft/run_vasp.py</span></code>) now calls <code class="docutils literal notranslate"><span class="pre">_ensure_fully_periodic</span></code>, which pads any non-periodic input with 10 Å of vacuum per side and sets <code class="docutils literal notranslate"><span class="pre">pbc=True</span></code> before the calculator is built.</p></li>
 </ul>
 </section>
 </section>
-<section id="id75">
-<h2>[0.4.4] - 2026-07-29<a class="headerlink" href="#id75" title="Link to this heading">¶</a></h2>
 <section id="id76">
-<h3>Fixed<a class="headerlink" href="#id76" title="Link to this heading">¶</a></h3>
+<h2>[0.4.4] - 2026-07-29<a class="headerlink" href="#id76" title="Link to this heading">¶</a></h2>
+<section id="id77">
+<h3>Fixed<a class="headerlink" href="#id77" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>VASP jobs failing with <code class="docutils literal notranslate"><span class="pre">No</span> <span class="pre">pseudopotential</span> <span class="pre">for</span> <span class="pre">&lt;element&gt;!</span></code></strong>: <code class="docutils literal notranslate"><span class="pre">hpc.pp_path</span></code> was collected by the <code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">add-hpc</span></code> wizard for VASP profiles but never consumed — ASE’s <code class="docutils literal notranslate"><span class="pre">Vasp</span></code> calculator only reads pseudopotential locations from the <code class="docutils literal notranslate"><span class="pre">VASP_PP_PATH</span></code> environment variable, not a constructor argument, so VASP runs depended entirely on whatever the remote node’s <code class="docutils literal notranslate"><span class="pre">module</span> <span class="pre">load</span> <span class="pre">vasp</span></code> happened to export. <code class="docutils literal notranslate"><span class="pre">create_vasp_calc_object</span></code> (<code class="docutils literal notranslate"><span class="pre">high_accuracy_evaluation/dft/run_vasp.py</span></code>) now sets <code class="docutils literal notranslate"><span class="pre">os.environ[&quot;VASP_PP_PATH&quot;]</span> <span class="pre">=</span> <span class="pre">hpc[&quot;pp_path&quot;]</span></code> before building the calculator. Also removed <code class="docutils literal notranslate"><span class="pre">pp_path</span></code> from the QE-exclusive key list in the mismatch-warning registry, since it is a legitimate shared key for both calculators and was incorrectly logged as “will be ignored” under <code class="docutils literal notranslate"><span class="pre">calculator:</span> <span class="pre">vasp</span></code>.</p></li>
 </ul>
 </section>
-<section id="id77">
-<h3>Added<a class="headerlink" href="#id77" title="Link to this heading">¶</a></h3>
+<section id="id78">
+<h3>Added<a class="headerlink" href="#id78" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">nuke</span></code> CLI command</strong> (<code class="docutils literal notranslate"><span class="pre">cli/nuke.py</span></code>): deletes all local ExPyRe job state (job cache, unsynced stage directories) under <code class="docutils literal notranslate"><span class="pre">~/.expyre</span></code>, leaving <code class="docutils literal notranslate"><span class="pre">config.json</span></code> untouched. Prompts for confirmation before deleting.</p></li>
 </ul>
 </section>
 </section>
-<section id="id78">
-<h2>[0.4.3] - 2026-07-29<a class="headerlink" href="#id78" title="Link to this heading">¶</a></h2>
 <section id="id79">
-<h3>Fixed<a class="headerlink" href="#id79" title="Link to this heading">¶</a></h3>
+<h2>[0.4.3] - 2026-07-29<a class="headerlink" href="#id79" title="Link to this heading">¶</a></h2>
+<section id="id80">
+<h3>Fixed<a class="headerlink" href="#id80" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>MD-generated structures could be incorrectly routed to geometry optimisation</strong>: <code class="docutils literal notranslate"><span class="pre">atoms.info[&quot;needs_relaxation&quot;]</span></code> set on amorphous initialization structures was never cleared after their first relaxation+DFT pass, and survived every subsequent <code class="docutils literal notranslate"><span class="pre">.copy()</span></code> — into the GlobalDatabase, onto MD seed structures selected from the training set, and through every MD trajectory frame. If such a structure was later picked as an MD seed, all high-SD structures generated from that trajectory inherited <code class="docutils literal notranslate"><span class="pre">needs_relaxation=True</span></code> and were sent to GO instead of single-point evaluation in <code class="docutils literal notranslate"><span class="pre">high_accuracy_evaluation</span></code>. <code class="docutils literal notranslate"><span class="pre">generate_structures</span></code> (<code class="docutils literal notranslate"><span class="pre">core/standard_active_learning.py</span></code>) now explicitly forces <code class="docutils literal notranslate"><span class="pre">needs_relaxation=False</span></code> on every returned high-SD structure, on both the fresh-pipeline path and the cached-restart path.</p></li>
 </ul>
 </section>
 </section>
-<section id="id80">
-<h2><a class="reference external" href="https://github.com/julianholland/ALomancy/compare/v0.4.1...v0.4.2">0.4.2</a> - 2026-07-28<a class="headerlink" href="#id80" title="Link to this heading">¶</a></h2>
 <section id="id81">
-<h3>Fixed<a class="headerlink" href="#id81" title="Link to this heading">¶</a></h3>
+<h2><a class="reference external" href="https://github.com/julianholland/ALomancy/compare/v0.4.1...v0.4.2">0.4.2</a> - 2026-07-28<a class="headerlink" href="#id81" title="Link to this heading">¶</a></h2>
+<section id="id82">
+<h3>Fixed<a class="headerlink" href="#id82" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">store_mlip_predictions</span></code> no longer runs local CPU inference</strong>: previously fell back to loading <code class="docutils literal notranslate"><span class="pre">MACECalculator</span></code> and evaluating all train+test structures locally, causing a multi-hour hang when resuming at a later AL loop. Now reads per-structure predictions from <code class="docutils literal notranslate"><span class="pre">train_pred.xyz</span></code> / <code class="docutils literal notranslate"><span class="pre">test_pred.xyz</span></code> files written by <code class="docutils literal notranslate"><span class="pre">mace_fit</span></code> on the remote GPU node. If those files do not exist (runs predating v0.4.2), writes the sentinel and logs a clear message instead of hanging.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">plot_dft_vs_model</span></code> no longer runs local inference as fallback</strong>: follows the same DB → eval-file → skip chain. Blank subplots show “No predictions available” for loops that predate v0.4.2.</p></li>
 </ul>
 </section>
-<section id="id82">
-<h3>Added<a class="headerlink" href="#id82" title="Link to this heading">¶</a></h3>
+<section id="id83">
+<h3>Added<a class="headerlink" href="#id83" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Post-training eval file writing in <code class="docutils literal notranslate"><span class="pre">mace_fit</span></code></strong> (<code class="docutils literal notranslate"><span class="pre">mlip/mace_wfl.py</span></code>): after <code class="docutils literal notranslate"><span class="pre">mace_run_train</span></code> finishes on the remote GPU node, the stagetwo compiled model evaluates both the training and test sets and writes <code class="docutils literal notranslate"><span class="pre">train_pred.xyz</span></code> / <code class="docutils literal notranslate"><span class="pre">test_pred.xyz</span></code> in the fit directory. These files carry <code class="docutils literal notranslate"><span class="pre">mace_energy</span></code> and <code class="docutils literal notranslate"><span class="pre">mace_forces</span></code> keys and are synced back by ExPyRe alongside the model files. <code class="docutils literal notranslate"><span class="pre">store_mlip_predictions</span></code> then reads them locally with no model loading required. <strong>Note:</strong> the remote machine must have the updated alomancy package installed (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">alomancy==0.4.2</span></code> or <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">-e</span> <span class="pre">.</span></code> there) for the new eval step to run.</p></li>
 </ul>
 </section>
 </section>
-<section id="id83">
-<h2><a class="reference external" href="https://github.com/julianholland/ALomancy/compare/v0.4.0...v0.4.1">0.4.1</a> - 2026-07-27<a class="headerlink" href="#id83" title="Link to this heading">¶</a></h2>
 <section id="id84">
-<h3>Added<a class="headerlink" href="#id84" title="Link to this heading">¶</a></h3>
+<h2><a class="reference external" href="https://github.com/julianholland/ALomancy/compare/v0.4.0...v0.4.1">0.4.1</a> - 2026-07-27<a class="headerlink" href="#id84" title="Link to this heading">¶</a></h2>
+<section id="id85">
+<h3>Added<a class="headerlink" href="#id85" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">alomancy</span> <span class="pre">add-hpc</span></code> wizard</strong> (<code class="docutils literal notranslate"><span class="pre">cli/add_hpc.py</span></code>): interactive terminal wizard that configures two files in one go — <code class="docutils literal notranslate"><span class="pre">~/.expyre/config.json</span></code> (ExPyRe scheduler entry) and <code class="docutils literal notranslate"><span class="pre">~/.alomancy/hpc_config.yaml</span></code> (ALomancy HPC profile). Wizard flow: reads available SSH aliases from <code class="docutils literal notranslate"><span class="pre">~/.ssh/config</span></code> and presents a numbered pick-list; collects Slurm partition details (name, cores, max time, memory); builds the correct CPU or GPU SBATCH header automatically; collects the venv activation command and optional <code class="docutils literal notranslate"><span class="pre">TRITON_CACHE_DIR</span></code> for GPU nodes; optionally collects DFT paths (<code class="docutils literal notranslate"><span class="pre">pwx_path</span></code>/<code class="docutils literal notranslate"><span class="pre">pp_path</span></code> for QE, <code class="docutils literal notranslate"><span class="pre">vasp_path</span></code>/<code class="docutils literal notranslate"><span class="pre">pp_path</span></code> for VASP); optionally runs <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">alomancy</span></code> on the remote over SSH. Existing entries in both files are preserved — the wizard only adds/overwrites the named entry.</p></li>
 <li><p><strong>Global HPC config</strong> (<code class="docutils literal notranslate"><span class="pre">configs/global_config.py</span></code>): <code class="docutils literal notranslate"><span class="pre">~/.alomancy/hpc_config.yaml</span></code> stores named HPC profiles. <code class="docutils literal notranslate"><span class="pre">_load_global_hpc_config()</span></code> reads it; path constants (<code class="docutils literal notranslate"><span class="pre">ALOMANCY_HPC_CONFIG</span></code>, <code class="docutils literal notranslate"><span class="pre">EXPYRE_CONFIG</span></code>) are importable for reuse.</p></li>
@@ -1267,18 +1290,18 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">eligible_config_types</span></code></strong> parameter on <code class="docutils literal notranslate"><span class="pre">split_atoms_list_into_test_and_train</span></code>: restricts which config_types are eligible to enter the test split; structures with other config_types always go to train unconditionally (e.g. <code class="docutils literal notranslate"><span class="pre">IsolatedAtom</span></code> stays in train so MACE can read E0s).</p></li>
 </ul>
 </section>
-<section id="id85">
-<h3>Fixed<a class="headerlink" href="#id85" title="Link to this heading">¶</a></h3>
+<section id="id86">
+<h3>Fixed<a class="headerlink" href="#id86" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>MAE plot energy/force swap</strong>: <code class="docutils literal notranslate"><span class="pre">mae_al_loop_plot</span></code> was displaying the energy and force error lines inverted. Root cause: <code class="docutils literal notranslate"><span class="pre">get_mace_eval_info</span></code> was collecting <code class="docutils literal notranslate"><span class="pre">mae_e</span></code> (total energy per structure, ~0.2 eV) which has similar magnitude to <code class="docutils literal notranslate"><span class="pre">mae_f</span></code> (~0.2 eV/Å). Fixed throughout <code class="docutils literal notranslate"><span class="pre">get_mace_eval_info.py</span></code> and <code class="docutils literal notranslate"><span class="pre">plotting.py</span></code> by switching to <code class="docutils literal notranslate"><span class="pre">mae_e_per_atom</span></code> (~0.017 eV/atom), which now also matches the scale used in <code class="docutils literal notranslate"><span class="pre">mlip_plots.py</span></code> training-curve plots.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">None</span> <span class="pre">|</span> <span class="pre">str</span></code> type annotation in <code class="docutils literal notranslate"><span class="pre">test_train_manager.py</span></code> corrected to <code class="docutils literal notranslate"><span class="pre">str</span> <span class="pre">|</span> <span class="pre">None</span></code> (ruff RUF036).</p></li>
 </ul>
 </section>
 </section>
-<section id="id86">
-<h2><a class="reference external" href="https://github.com/julianholland/ALomancy/compare/v0.1.1...v0.2.0">0.2.0</a> - 2026-07-13<a class="headerlink" href="#id86" title="Link to this heading">¶</a></h2>
 <section id="id87">
-<h3>Added<a class="headerlink" href="#id87" title="Link to this heading">¶</a></h3>
+<h2><a class="reference external" href="https://github.com/julianholland/ALomancy/compare/v0.1.1...v0.2.0">0.2.0</a> - 2026-07-13<a class="headerlink" href="#id87" title="Link to this heading">¶</a></h2>
+<section id="id88">
+<h3>Added<a class="headerlink" href="#id88" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Per-fit validation set carving</strong>: <code class="docutils literal notranslate"><span class="pre">mace_fit</span></code> now carves a per-committee-member held-out validation set from the training data before calling MACE. Eligible structures are those with <code class="docutils literal notranslate"><span class="pre">config_type</span></code> in <code class="docutils literal notranslate"><span class="pre">mlip_committee.valid_config_types</span></code> (defaults to <code class="docutils literal notranslate"><span class="pre">initialization.test_config_types</span></code>) or <code class="docutils literal notranslate"><span class="pre">&quot;high_sd&quot;</span></code>. Fraction is controlled by <code class="docutils literal notranslate"><span class="pre">mlip_committee.valid_fraction</span></code> (default 0.05). When no eligible structures exist or the fraction rounds to zero, MACE is pointed directly at the shared <code class="docutils literal notranslate"><span class="pre">train_set.xyz</span></code> without writing a redundant copy. Each member uses seed <code class="docutils literal notranslate"><span class="pre">seed</span> <span class="pre">+</span> <span class="pre">fit_idx</span></code> for reproducible but distinct splits. The helper <code class="docutils literal notranslate"><span class="pre">_select_validation_split</span></code> is module-level for testability.</p></li>
 <li><p><strong>Log-scale MAE plots</strong>: <code class="docutils literal notranslate"><span class="pre">mae_al_loop_plot</span></code> now renders the y-axis on a log scale, making error improvements across orders of magnitude visible across many AL loops.</p></li>
@@ -1297,8 +1320,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p><code class="docutils literal notranslate"><span class="pre">&quot;high_sd&quot;</span></code> is automatically appended to <code class="docutils literal notranslate"><span class="pre">selectable_configs</span></code> in <code class="docutils literal notranslate"><span class="pre">select_initial_structures</span></code> so that structures from previous AL loops are always eligible for seeding MD, even when <code class="docutils literal notranslate"><span class="pre">selectable_configs</span></code> is explicitly set.</p></li>
 </ul>
 </section>
-<section id="id88">
-<h3>Changed<a class="headerlink" href="#id88" title="Link to this heading">¶</a></h3>
+<section id="id89">
+<h3>Changed<a class="headerlink" href="#id89" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">train_mlip</span></code> abstract method and <code class="docutils literal notranslate"><span class="pre">ActiveLearningStandardMACE</span></code> implementation now receive the full <code class="docutils literal notranslate"><span class="pre">job_dict</span></code> (all four top-level keys) instead of <code class="docutils literal notranslate"><span class="pre">mlip_committee_job_dict</span></code>. <code class="docutils literal notranslate"><span class="pre">mace_fit</span></code> likewise takes <code class="docutils literal notranslate"><span class="pre">job_dict</span></code> so it can read <code class="docutils literal notranslate"><span class="pre">initialization.test_config_types</span></code> as the default validation config types.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">ase_remote_submitter</span></code> replaces <code class="docutils literal notranslate"><span class="pre">qe_remote_submitter</span></code>; output directories use <code class="docutils literal notranslate"><span class="pre">ase_output_</span></code> prefix instead of <code class="docutils literal notranslate"><span class="pre">qe_output_</span></code>. The interface is otherwise unchanged.</p></li>
@@ -1309,8 +1332,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p>Logging replaces all bare print() calls; no external API change.</p></li>
 </ul>
 </section>
-<section id="id89">
-<h3>Fixed<a class="headerlink" href="#id89" title="Link to this heading">¶</a></h3>
+<section id="id90">
+<h3>Fixed<a class="headerlink" href="#id90" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">select_initial_structures</span></code> no longer mutates <code class="docutils literal notranslate"><span class="pre">Atoms</span></code> objects in <code class="docutils literal notranslate"><span class="pre">train_atoms_list</span></code>; selected structures are <code class="docutils literal notranslate"><span class="pre">.copy()</span></code>-d before <code class="docutils literal notranslate"><span class="pre">mark_structures_for_dft</span></code> writes to them. Previously, marking corrupted <code class="docutils literal notranslate"><span class="pre">config_type</span></code> on shared references, causing the <code class="docutils literal notranslate"><span class="pre">selectable_configs</span></code> filter to find zero matches on subsequent AL loops.</p></li>
 <li><p>Batch numbering collision between GO (geometry-optimisation) and SP (single-point) DFT jobs.</p></li>
@@ -1324,10 +1347,10 @@ and this project adheres to <a class="reference external" href="https://semver.o
 </ul>
 </section>
 </section>
-<section id="id90">
-<h2><a class="reference external" href="https://github.com/julianholland/ALomancy/compare/v0.1.0...v0.1.1">0.1.1</a> - 2025-08-14<a class="headerlink" href="#id90" title="Link to this heading">¶</a></h2>
 <section id="id91">
-<h3>Added<a class="headerlink" href="#id91" title="Link to this heading">¶</a></h3>
+<h2><a class="reference external" href="https://github.com/julianholland/ALomancy/compare/v0.1.0...v0.1.1">0.1.1</a> - 2025-08-14<a class="headerlink" href="#id91" title="Link to this heading">¶</a></h2>
+<section id="id92">
+<h3>Added<a class="headerlink" href="#id92" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p>Initial changelog documentation</p></li>
 <li><p>Optional extra dictionaries to control function behaviour inside core funcitons</p></li>
@@ -1335,8 +1358,8 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><p>read the docs documentation</p></li>
 </ul>
 </section>
-<section id="id92">
-<h3>Changed<a class="headerlink" href="#id92" title="Link to this heading">¶</a></h3>
+<section id="id93">
+<h3>Changed<a class="headerlink" href="#id93" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p>Improved package documentation and examples</p></li>
 <li><p>Improved testing</p></li>
@@ -1346,10 +1369,10 @@ and this project adheres to <a class="reference external" href="https://semver.o
 </ul>
 </section>
 </section>
-<section id="id93">
-<h2><a class="reference external" href="https://github.com/julianholland/ALomancy/releases/tag/v0.1.0">0.1.0</a> - 2025-08-13<a class="headerlink" href="#id93" title="Link to this heading">¶</a></h2>
 <section id="id94">
-<h3>Added<a class="headerlink" href="#id94" title="Link to this heading">¶</a></h3>
+<h2><a class="reference external" href="https://github.com/julianholland/ALomancy/releases/tag/v0.1.0">0.1.0</a> - 2025-08-13<a class="headerlink" href="#id94" title="Link to this heading">¶</a></h2>
+<section id="id95">
+<h3>Added<a class="headerlink" href="#id95" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p>Initial release of ALomancy package</p></li>
 <li><p>Standard MACE active learning workflow (<code class="docutils literal notranslate"><span class="pre">ActiveLearningStandardMACE</span></code>)</p></li>
@@ -1461,6 +1484,7 @@ and this project adheres to <a class="reference external" href="https://semver.o
             <ul>
 <li><a class="reference internal" href="#">Changelog</a><ul>
 <li><a class="reference internal" href="#unreleased">Unreleased</a><ul>
+<li><a class="reference internal" href="#added">Added</a></li>
 <li><a class="reference internal" href="#changed">Changed</a></li>
 <li><a class="reference internal" href="#fixed">Fixed</a></li>
 <li><a class="reference internal" href="#removed">Removed</a></li>
@@ -1469,160 +1493,160 @@ and this project adheres to <a class="reference external" href="https://semver.o
 <li><a class="reference internal" href="#id1">[1.5.0] - 2026-12-14</a><ul>
 <li><a class="reference internal" href="#changed-breaking-install">Changed (breaking: install)</a></li>
 <li><a class="reference internal" href="#id2">Fixed</a></li>
-<li><a class="reference internal" href="#added">Added</a></li>
-<li><a class="reference internal" href="#id3">Changed</a></li>
+<li><a class="reference internal" href="#id3">Added</a></li>
+<li><a class="reference internal" href="#id4">Changed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id4">[1.4.0] - 2026-12-01</a><ul>
-<li><a class="reference internal" href="#id5">Added</a></li>
-<li><a class="reference internal" href="#id6">Changed</a></li>
-<li><a class="reference internal" href="#id7">Fixed</a></li>
+<li><a class="reference internal" href="#id5">[1.4.0] - 2026-12-01</a><ul>
+<li><a class="reference internal" href="#id6">Added</a></li>
+<li><a class="reference internal" href="#id7">Changed</a></li>
+<li><a class="reference internal" href="#id8">Fixed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id8">[1.3.0] - 2026-11-10</a><ul>
-<li><a class="reference internal" href="#id9">Added</a></li>
-<li><a class="reference internal" href="#id10">Changed</a></li>
-<li><a class="reference internal" href="#id11">Fixed</a></li>
+<li><a class="reference internal" href="#id9">[1.3.0] - 2026-11-10</a><ul>
+<li><a class="reference internal" href="#id10">Added</a></li>
+<li><a class="reference internal" href="#id11">Changed</a></li>
+<li><a class="reference internal" href="#id12">Fixed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id12">[1.2.0] - 2026-11-04</a><ul>
-<li><a class="reference internal" href="#id13">Added</a></li>
-<li><a class="reference internal" href="#id14">Changed</a></li>
-<li><a class="reference internal" href="#id15">Fixed</a></li>
+<li><a class="reference internal" href="#id13">[1.2.0] - 2026-11-04</a><ul>
+<li><a class="reference internal" href="#id14">Added</a></li>
+<li><a class="reference internal" href="#id15">Changed</a></li>
+<li><a class="reference internal" href="#id16">Fixed</a></li>
 <li><a class="reference internal" href="#documentation">Documentation</a></li>
 <li><a class="reference internal" href="#remote-reinstall-needed">Remote reinstall needed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id16">[1.1.0] - 2026-10-30</a><ul>
-<li><a class="reference internal" href="#id17">Added</a></li>
-<li><a class="reference internal" href="#id18">Fixed</a></li>
-<li><a class="reference internal" href="#id19">Changed</a></li>
+<li><a class="reference internal" href="#id17">[1.1.0] - 2026-10-30</a><ul>
+<li><a class="reference internal" href="#id18">Added</a></li>
+<li><a class="reference internal" href="#id19">Fixed</a></li>
+<li><a class="reference internal" href="#id20">Changed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id20">[1.0.4] - 2026-10-27</a><ul>
-<li><a class="reference internal" href="#id21">Changed</a></li>
-<li><a class="reference internal" href="#id22">Added</a></li>
-<li><a class="reference internal" href="#id23">Fixed</a></li>
+<li><a class="reference internal" href="#id21">[1.0.4] - 2026-10-27</a><ul>
+<li><a class="reference internal" href="#id22">Changed</a></li>
+<li><a class="reference internal" href="#id23">Added</a></li>
+<li><a class="reference internal" href="#id24">Fixed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id24">[1.0.3] - 2026-10-27</a><ul>
-<li><a class="reference internal" href="#id25">Added</a></li>
-<li><a class="reference internal" href="#id26">Fixed</a></li>
-<li><a class="reference internal" href="#id27">Changed</a></li>
-<li><a class="reference internal" href="#id28">Removed</a></li>
+<li><a class="reference internal" href="#id25">[1.0.3] - 2026-10-27</a><ul>
+<li><a class="reference internal" href="#id26">Added</a></li>
+<li><a class="reference internal" href="#id27">Fixed</a></li>
+<li><a class="reference internal" href="#id28">Changed</a></li>
+<li><a class="reference internal" href="#id29">Removed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id29">[1.0.2] - 2026-10-10</a><ul>
-<li><a class="reference internal" href="#id30">Added</a></li>
-<li><a class="reference internal" href="#id31">Fixed</a></li>
-<li><a class="reference internal" href="#id32">Changed</a></li>
+<li><a class="reference internal" href="#id30">[1.0.2] - 2026-10-10</a><ul>
+<li><a class="reference internal" href="#id31">Added</a></li>
+<li><a class="reference internal" href="#id32">Fixed</a></li>
+<li><a class="reference internal" href="#id33">Changed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id33">[1.0.1] - 2026-10-04</a><ul>
-<li><a class="reference internal" href="#id34">Changed</a></li>
+<li><a class="reference internal" href="#id34">[1.0.1] - 2026-10-04</a><ul>
+<li><a class="reference internal" href="#id35">Changed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id35">[1.0.0] - 2026-10-04</a><ul>
-<li><a class="reference internal" href="#id36">Added</a></li>
-<li><a class="reference internal" href="#id37">Changed</a></li>
-<li><a class="reference internal" href="#id38">Fixed</a></li>
+<li><a class="reference internal" href="#id36">[1.0.0] - 2026-10-04</a><ul>
+<li><a class="reference internal" href="#id37">Added</a></li>
+<li><a class="reference internal" href="#id38">Changed</a></li>
+<li><a class="reference internal" href="#id39">Fixed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id39">[0.9.0] - 2026-09-23</a><ul>
-<li><a class="reference internal" href="#id40">Added</a></li>
-<li><a class="reference internal" href="#id41">Changed</a></li>
-<li><a class="reference internal" href="#id42">Fixed</a></li>
+<li><a class="reference internal" href="#id40">[0.9.0] - 2026-09-23</a><ul>
+<li><a class="reference internal" href="#id41">Added</a></li>
+<li><a class="reference internal" href="#id42">Changed</a></li>
+<li><a class="reference internal" href="#id43">Fixed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id43">[0.8.0] - 2026-09-22</a><ul>
-<li><a class="reference internal" href="#id44">Added</a></li>
-<li><a class="reference internal" href="#id45">Changed</a></li>
-<li><a class="reference internal" href="#id46">Fixed</a></li>
+<li><a class="reference internal" href="#id44">[0.8.0] - 2026-09-22</a><ul>
+<li><a class="reference internal" href="#id45">Added</a></li>
+<li><a class="reference internal" href="#id46">Changed</a></li>
+<li><a class="reference internal" href="#id47">Fixed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id47">[0.7.0] - 2026-08-18</a><ul>
-<li><a class="reference internal" href="#id48">Added</a></li>
-<li><a class="reference internal" href="#id49">Fixed</a></li>
+<li><a class="reference internal" href="#id48">[0.7.0] - 2026-08-18</a><ul>
+<li><a class="reference internal" href="#id49">Added</a></li>
+<li><a class="reference internal" href="#id50">Fixed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id50">[0.6.1] - 2026-08-13</a><ul>
-<li><a class="reference internal" href="#id51">Added</a></li>
-<li><a class="reference internal" href="#id52">Changed</a></li>
+<li><a class="reference internal" href="#id51">[0.6.1] - 2026-08-13</a><ul>
+<li><a class="reference internal" href="#id52">Added</a></li>
+<li><a class="reference internal" href="#id53">Changed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id53">[0.6.0] - 2026-08-09</a><ul>
-<li><a class="reference internal" href="#id54">Added</a></li>
-<li><a class="reference internal" href="#id55">Fixed</a></li>
+<li><a class="reference internal" href="#id54">[0.6.0] - 2026-08-09</a><ul>
+<li><a class="reference internal" href="#id55">Added</a></li>
+<li><a class="reference internal" href="#id56">Fixed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id56">[0.5.3] - 2026-08-08</a><ul>
-<li><a class="reference internal" href="#id57">Added</a></li>
-<li><a class="reference internal" href="#id58">Changed</a></li>
-<li><a class="reference internal" href="#id59">Fixed</a></li>
+<li><a class="reference internal" href="#id57">[0.5.3] - 2026-08-08</a><ul>
+<li><a class="reference internal" href="#id58">Added</a></li>
+<li><a class="reference internal" href="#id59">Changed</a></li>
+<li><a class="reference internal" href="#id60">Fixed</a></li>
 <li><a class="reference internal" href="#known-issues">Known issues</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id60">[0.5.2] - 2026-08-06</a><ul>
-<li><a class="reference internal" href="#id61">Fixed</a></li>
+<li><a class="reference internal" href="#id61">[0.5.2] - 2026-08-06</a><ul>
+<li><a class="reference internal" href="#id62">Fixed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id62">[0.5.1] - 2026-08-05</a><ul>
-<li><a class="reference internal" href="#id63">Added</a></li>
-<li><a class="reference internal" href="#id64">Fixed</a></li>
+<li><a class="reference internal" href="#id63">[0.5.1] - 2026-08-05</a><ul>
+<li><a class="reference internal" href="#id64">Added</a></li>
+<li><a class="reference internal" href="#id65">Fixed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id65">[0.5.0] - 2026-08-03</a><ul>
-<li><a class="reference internal" href="#id66">Added</a></li>
-<li><a class="reference internal" href="#id67">Changed</a></li>
+<li><a class="reference internal" href="#id66">[0.5.0] - 2026-08-03</a><ul>
+<li><a class="reference internal" href="#id67">Added</a></li>
+<li><a class="reference internal" href="#id68">Changed</a></li>
 <li><a class="reference internal" href="#deprecated">Deprecated</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id68">[0.4.7] - 2026-07-31</a><ul>
-<li><a class="reference internal" href="#id69">Fixed</a></li>
-<li><a class="reference internal" href="#id70">Added</a></li>
+<li><a class="reference internal" href="#id69">[0.4.7] - 2026-07-31</a><ul>
+<li><a class="reference internal" href="#id70">Fixed</a></li>
+<li><a class="reference internal" href="#id71">Added</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id71">[0.4.6] - 2026-07-30</a><ul>
-<li><a class="reference internal" href="#id72">Fixed</a></li>
+<li><a class="reference internal" href="#id72">[0.4.6] - 2026-07-30</a><ul>
+<li><a class="reference internal" href="#id73">Fixed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id73">[0.4.5] - 2026-07-30</a><ul>
-<li><a class="reference internal" href="#id74">Fixed</a></li>
+<li><a class="reference internal" href="#id74">[0.4.5] - 2026-07-30</a><ul>
+<li><a class="reference internal" href="#id75">Fixed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id75">[0.4.4] - 2026-07-29</a><ul>
-<li><a class="reference internal" href="#id76">Fixed</a></li>
-<li><a class="reference internal" href="#id77">Added</a></li>
+<li><a class="reference internal" href="#id76">[0.4.4] - 2026-07-29</a><ul>
+<li><a class="reference internal" href="#id77">Fixed</a></li>
+<li><a class="reference internal" href="#id78">Added</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id78">[0.4.3] - 2026-07-29</a><ul>
-<li><a class="reference internal" href="#id79">Fixed</a></li>
+<li><a class="reference internal" href="#id79">[0.4.3] - 2026-07-29</a><ul>
+<li><a class="reference internal" href="#id80">Fixed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id80">0.4.2 - 2026-07-28</a><ul>
-<li><a class="reference internal" href="#id81">Fixed</a></li>
-<li><a class="reference internal" href="#id82">Added</a></li>
+<li><a class="reference internal" href="#id81">0.4.2 - 2026-07-28</a><ul>
+<li><a class="reference internal" href="#id82">Fixed</a></li>
+<li><a class="reference internal" href="#id83">Added</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id83">0.4.1 - 2026-07-27</a><ul>
-<li><a class="reference internal" href="#id84">Added</a></li>
-<li><a class="reference internal" href="#id85">Fixed</a></li>
+<li><a class="reference internal" href="#id84">0.4.1 - 2026-07-27</a><ul>
+<li><a class="reference internal" href="#id85">Added</a></li>
+<li><a class="reference internal" href="#id86">Fixed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id86">0.2.0 - 2026-07-13</a><ul>
-<li><a class="reference internal" href="#id87">Added</a></li>
-<li><a class="reference internal" href="#id88">Changed</a></li>
-<li><a class="reference internal" href="#id89">Fixed</a></li>
+<li><a class="reference internal" href="#id87">0.2.0 - 2026-07-13</a><ul>
+<li><a class="reference internal" href="#id88">Added</a></li>
+<li><a class="reference internal" href="#id89">Changed</a></li>
+<li><a class="reference internal" href="#id90">Fixed</a></li>
 <li><a class="reference internal" href="#dependencies">Dependencies</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id90">0.1.1 - 2025-08-14</a><ul>
-<li><a class="reference internal" href="#id91">Added</a></li>
-<li><a class="reference internal" href="#id92">Changed</a></li>
+<li><a class="reference internal" href="#id91">0.1.1 - 2025-08-14</a><ul>
+<li><a class="reference internal" href="#id92">Added</a></li>
+<li><a class="reference internal" href="#id93">Changed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id93">0.1.0 - 2025-08-13</a><ul>
-<li><a class="reference internal" href="#id94">Added</a></li>
+<li><a class="reference internal" href="#id94">0.1.0 - 2025-08-13</a><ul>
+<li><a class="reference internal" href="#id95">Added</a></li>
 <li><a class="reference internal" href="#features">Features</a></li>
 </ul>
 </li>

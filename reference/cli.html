@@ -403,7 +403,10 @@ and offers to delete its ExPyRe folders.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>alomancy<span class="w"> </span>report<span class="w"> </span><span class="o">[</span>--loop<span class="w"> </span>N<span class="w"> </span><span class="p">|</span><span class="w"> </span>--all<span class="o">]</span><span class="w"> </span><span class="o">[</span>--results-dir<span class="w"> </span>PATH<span class="o">]</span><span class="w"> </span><span class="o">[</span>--config<span class="w"> </span>PATH<span class="o">]</span>
 </pre></div>
 </div>
-<p>Writes the per-loop <a class="reference internal" href="reports.html"><span class="std std-doc">report</span></a> for an existing results directory.</p>
+<p>Writes the per-loop <a class="reference internal" href="reports.html"><span class="std std-doc">report</span></a> for an existing results directory. It opens
+the run’s database read-only and never changes it. While the run is still going, its
+database is locked, so the command stops with an error: wait for the run to stop, or
+copy the run directory (<code class="docutils literal notranslate"><span class="pre">cp</span> <span class="pre">-a</span></code>) and report on the copy.</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -433,8 +436,10 @@ and offers to delete its ExPyRe folders.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>alomancy<span class="w"> </span>results<span class="w"> </span>--replot<span class="w"> </span><span class="o">[</span>--no-parity<span class="o">]</span><span class="w"> </span><span class="o">[</span>--results-dir<span class="w"> </span>PATH<span class="o">]</span>
 </pre></div>
 </div>
-<p>Regenerates every plot from an existing results directory. Don’t run it while a run
-is using that directory.</p>
+<p>Regenerates every plot from an existing results directory. It opens the run’s
+database read-only. While the run is still going, its database is locked: the parity
+plots are then drawn from the prediction files, with raw energies per atom instead of
+formation energies, and a warning says so.</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>

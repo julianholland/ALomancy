@@ -339,6 +339,7 @@ below.</p>
 
 <span class="w">  </span><span class="nt">isolated_atom_kwargs</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">break_symmetry</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">               </span><span class="c1"># default</span>
 
 <span class="w">  </span><span class="nt">dimer_kwargs</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
@@ -413,9 +414,37 @@ empty, ALomancy falls back to generating the structures as configured.</p>
 </section>
 <section id="isolated-atom-kwargs">
 <h2><code class="docutils literal notranslate"><span class="pre">isolated_atom_kwargs</span></code><a class="headerlink" href="#isolated-atom-kwargs" title="Link to this heading">¶</a></h2>
-<p>One isolated atom per element in <code class="docutils literal notranslate"><span class="pre">general.elements</span></code>, in a box three times the van der
-Waals radius. Their DFT energies are the per-element reference energies used by the
-trainer and for formation energies in the plots and filters, so keep this block on.</p>
+<p>One isolated atom per element in <code class="docutils literal notranslate"><span class="pre">general.elements</span></code>, in a box at least 15 Å wide. Their
+DFT energies are the per-element reference energies used by the trainer and for
+formation energies in the plots and filters, so keep this block on.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Setting</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">enabled</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>Make the isolated atoms.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">break_symmetry</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>Compute each atom in its non-spherical ground state: a box with three different edges (15 × 16 × 17 Å), symmetry off, and Gaussian smearing of 0.01 eV. <code class="docutils literal notranslate"><span class="pre">false</span></code> uses a cubic box with symmetry on and the dataset’s smearing, as before version 1.6.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>With symmetry on and the usual smearing, an atom with a partly filled shell (C, O, Si,
+the transition metals) shares its electrons equally among its degenerate orbitals, so it
+comes out spherical, at a higher energy than its ground state. QE and VASP were affected.
+FHI-aims already computed a free atom with no box and no symmetry; with
+<code class="docutils literal notranslate"><span class="pre">break_symmetry</span></code> it also gets the 0.01 eV smearing. ORCA needs no change.</p>
+<p>Set <code class="docutils literal notranslate"><span class="pre">break_symmetry:</span> <span class="pre">false</span></code> in a run whose isolated atoms were computed before 1.6 and
+that will add a new element, so all its reference energies are computed the same way.
+Atoms already in the database are never re-computed.</p>
 </section>
 <section id="dimer-kwargs">
 <h2><code class="docutils literal notranslate"><span class="pre">dimer_kwargs</span></code><a class="headerlink" href="#dimer-kwargs" title="Link to this heading">¶</a></h2>

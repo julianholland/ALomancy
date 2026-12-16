@@ -329,6 +329,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">cast</span>
@@ -342,6 +343,10 @@
     <span class="n">plan_bundles</span><span class="p">,</span>
     <span class="n">resolve_bundle_settings</span><span class="p">,</span>
     <span class="n">run_sp_bundle</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.high_accuracy_evaluation.failures</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">RETRYABLE</span><span class="p">,</span>
+    <span class="n">classify_dft_failure</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.high_accuracy_evaluation.level_of_theory</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">LevelOfTheory</span><span class="p">,</span>
@@ -651,6 +656,122 @@
 
 
 
+<span class="c1">#: The file, next to the batches, that lists every structure that failed in</span>
+<span class="c1">#: the last evaluation, why, whether it was retried and whether the retry</span>
+<span class="c1">#: succeeded (written by _triage_and_retry).</span>
+<span class="n">FAILURES_FILE</span> <span class="o">=</span> <span class="s2">"failures.json"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_structure_item</span><span class="p">(</span><span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The structure's name in job events (as ase_remote_submitter names</span>
+<span class="sd">    its job), falling back to its digest when it has no job_id."""</span>
+    <span class="n">job_id</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"job_id"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">job_id</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"structure_</span><span class="si">{</span><span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="n">DFT_INPUT_DIGEST_KEY</span><span class="p">][:</span><span class="mi">8</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"structure_</span><span class="si">{</span><span class="n">job_id</span><span class="si">}</span><span class="s2">"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_triage_and_retry</span><span class="p">(</span>
+    <span class="n">structures</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span>
+    <span class="n">out_dirs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">],</span>
+    <span class="n">failures</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
+    <span class="n">submit_batch</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]],</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">],</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]],</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Classify every structure of this submission that has no result</span>
+<span class="sd">    (failures.classify_dft_failure), submit the transient ones</span>
+<span class="sd">    (failures.RETRYABLE: srun, died) once more, and record the outcome:</span>
+<span class="sd">    FAILURES_FILE next to the batches and one dft_failures event, which the</span>
+<span class="sd">    loop report reads. *out_dirs* are the structures' output directories,</span>
+<span class="sd">    in order. A retried structure goes to a new batch: its failed slot is</span>
+<span class="sd">    marked used first, so ExPyRe can't reattach to the failed job."""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">has_result</span><span class="p">(</span><span class="n">out_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">out_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.xyz"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+
+    <span class="n">eval_dir</span> <span class="o">=</span> <span class="n">out_dirs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">parent</span>
+    <span class="n">records</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">atoms</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">structures</span><span class="p">,</span> <span class="n">out_dirs</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="n">has_result</span><span class="p">(</span><span class="n">out_dir</span><span class="p">):</span>
+            <span class="k">continue</span>
+        <span class="n">failure</span> <span class="o">=</span> <span class="n">failures</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">out_dir</span><span class="p">))</span>
+        <span class="n">records</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"item"</span><span class="p">:</span> <span class="n">_structure_item</span><span class="p">(</span><span class="n">atoms</span><span class="p">),</span>
+            <span class="s2">"class"</span><span class="p">:</span> <span class="n">classify_dft_failure</span><span class="p">(</span><span class="n">failure</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">),</span>
+            <span class="s2">"failure"</span><span class="p">:</span> <span class="n">failure</span><span class="p">,</span>
+            <span class="s2">"output_dir"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">out_dir</span><span class="p">),</span>
+            <span class="s2">"retried"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+            <span class="s2">"recovered"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="p">}</span>
+
+    <span class="n">retry</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">records</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">r</span><span class="p">[</span><span class="s2">"class"</span><span class="p">]</span> <span class="ow">in</span> <span class="n">RETRYABLE</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">retry</span><span class="p">:</span>
+        <span class="n">retry_classes</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">retry</span><span class="p">:</span>
+            <span class="n">record</span> <span class="o">=</span> <span class="n">records</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+            <span class="n">retry_classes</span><span class="p">[</span><span class="n">record</span><span class="p">[</span><span class="s2">"class"</span><span class="p">]]</span> <span class="o">=</span> <span class="n">retry_classes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"class"</span><span class="p">],</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="n">record</span><span class="p">[</span><span class="s2">"retried"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">Path</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"output_dir"</span><span class="p">])</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"</span><span class="si">%d</span><span class="s2"> of </span><span class="si">%d</span><span class="s2"> DFT structure(s) failed for a transient reason (</span><span class="si">%s</span><span class="s2">); "</span>
+            <span class="s2">"submitting them once more."</span><span class="p">,</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">retry</span><span class="p">),</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">structures</span><span class="p">),</span>
+            <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">retry_classes</span><span class="o">.</span><span class="n">items</span><span class="p">())),</span>
+            <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"dft_retry"</span><span class="p">,</span>
+                <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">"n"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">retry</span><span class="p">),</span>
+                    <span class="s2">"total"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">structures</span><span class="p">),</span>
+                    <span class="s2">"by_class"</span><span class="p">:</span> <span class="n">retry_classes</span><span class="p">,</span>
+                    <span class="s2">"items"</span><span class="p">:</span> <span class="p">[</span><span class="n">records</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">"item"</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">retry</span><span class="p">],</span>
+                <span class="p">},</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">retry_dirs</span><span class="p">,</span> <span class="n">retry_failures</span> <span class="o">=</span> <span class="n">submit_batch</span><span class="p">([</span><span class="n">structures</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">retry</span><span class="p">])</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">out_dir</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">retry</span><span class="p">,</span> <span class="n">retry_dirs</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+            <span class="n">record</span> <span class="o">=</span> <span class="n">records</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+            <span class="n">record</span><span class="p">[</span><span class="s2">"retry_output_dir"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">out_dir</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">has_result</span><span class="p">(</span><span class="n">out_dir</span><span class="p">):</span>
+                <span class="n">record</span><span class="p">[</span><span class="s2">"recovered"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="k">continue</span>
+            <span class="n">failure</span> <span class="o">=</span> <span class="n">retry_failures</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">out_dir</span><span class="p">))</span>
+            <span class="n">record</span><span class="p">[</span><span class="s2">"retry_failure"</span><span class="p">]</span> <span class="o">=</span> <span class="n">failure</span>
+            <span class="n">record</span><span class="p">[</span><span class="s2">"class"</span><span class="p">]</span> <span class="o">=</span> <span class="n">classify_dft_failure</span><span class="p">(</span><span class="n">failure</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">)</span>
+
+    <span class="n">still_failed</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">records</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">r</span><span class="p">[</span><span class="s2">"recovered"</span><span class="p">]]</span>
+    <span class="n">by_class</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">still_failed</span><span class="p">:</span>
+        <span class="n">by_class</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"class"</span><span class="p">],</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"item"</span><span class="p">])</span>
+    <span class="p">(</span><span class="n">eval_dir</span> <span class="o">/</span> <span class="n">FAILURES_FILE</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span>
+        <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">records</span><span class="o">.</span><span class="n">values</span><span class="p">()),</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span>
+    <span class="p">)</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"submitted"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">structures</span><span class="p">),</span>
+        <span class="s2">"failed"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">still_failed</span><span class="p">),</span>
+        <span class="s2">"by_class"</span><span class="p">:</span> <span class="p">{</span><span class="n">c</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">items</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">by_class</span><span class="o">.</span><span class="n">items</span><span class="p">())},</span>
+        <span class="s2">"retried"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">retry</span><span class="p">),</span>
+        <span class="s2">"recovered"</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"recovered"</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">records</span><span class="o">.</span><span class="n">values</span><span class="p">()),</span>
+        <span class="s2">"items"</span><span class="p">:</span> <span class="n">by_class</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="k">if</span> <span class="n">still_failed</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"</span><span class="si">%d</span><span class="s2"> of </span><span class="si">%d</span><span class="s2"> DFT structure(s) failed: </span><span class="si">%s</span><span class="s2">. Per structure: </span><span class="si">%s</span><span class="s2">."</span><span class="p">,</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">still_failed</span><span class="p">),</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">structures</span><span class="p">),</span>
+            <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">data</span><span class="p">[</span><span class="s2">"by_class"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()),</span>
+            <span class="n">eval_dir</span> <span class="o">/</span> <span class="n">FAILURES_FILE</span><span class="p">,</span>
+            <span class="n">extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"dft_failures"</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">:</span> <span class="n">data</span><span class="p">},</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="s2">"All </span><span class="si">%d</span><span class="s2"> DFT structure(s) labelled</span><span class="si">%s</span><span class="s2">."</span><span class="p">,</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">structures</span><span class="p">),</span>
+            <span class="sa">f</span><span class="s2">" (</span><span class="si">{</span><span class="n">data</span><span class="p">[</span><span class="s1">'recovered'</span><span class="p">]</span><span class="si">}</span><span class="s2"> after a retry)"</span> <span class="k">if</span> <span class="n">data</span><span class="p">[</span><span class="s2">"recovered"</span><span class="p">]</span> <span class="k">else</span> <span class="s2">""</span><span class="p">,</span>
+            <span class="n">extra</span><span class="o">=</span><span class="p">{</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"dft_failures"</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">:</span> <span class="n">data</span><span class="p">},</span>
+        <span class="p">)</span>
+
+
 <div class="viewcode-block" id="high_accuracy_evaluation">
 <a class="viewcode-back" href="../../../reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.high_accuracy_calc_interface.high_accuracy_evaluation">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">high_accuracy_evaluation</span><span class="p">(</span>
@@ -764,109 +885,130 @@
     <span class="c1"># structures that already survived the bond-distance filter.</span>
     <span class="n">structures</span> <span class="o">=</span> <span class="n">wrap_structures_into_cell</span><span class="p">(</span><span class="n">structures</span><span class="p">)</span>
 
-    <span class="n">existing_batches</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">eval_dir</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">"batch_*"</span><span class="p">))</span>
-    <span class="n">current_batches</span><span class="p">,</span> <span class="n">places</span><span class="p">,</span> <span class="n">new_digests</span> <span class="o">=</span> <span class="n">_batch_and_slots</span><span class="p">(</span><span class="n">eval_dir</span><span class="p">,</span> <span class="n">structures</span><span class="p">)</span>
-    <span class="c1"># The plain layout (everything new, in order) needs no explicit slots.</span>
-    <span class="n">slots</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="kc">None</span>
-        <span class="k">if</span> <span class="n">places</span> <span class="o">==</span> <span class="p">[(</span><span class="n">current_batches</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">structures</span><span class="p">))]</span>
-        <span class="k">else</span> <span class="n">places</span>
-    <span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">submit_batch</span><span class="p">(</span>
+        <span class="n">structures</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">],</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""Submit *structures* as the next batch (some may go back to their</span>
+<span class="sd">        slots in an earlier one). Returns the batch number, each structure's</span>
+<span class="sd">        output directory (in order), and the failed output directories with</span>
+<span class="sd">        the executor's failure record."""</span>
+        <span class="n">failures</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
 
-    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
-        <span class="s2">"Structures to process: </span><span class="si">%d</span><span class="s2"> (existing batch dirs: </span><span class="si">%d</span><span class="s2">)"</span><span class="p">,</span>
-        <span class="nb">len</span><span class="p">(</span><span class="n">structures</span><span class="p">),</span>
-        <span class="n">existing_batches</span><span class="p">,</span>
-    <span class="p">)</span>
-    <span class="n">n_back</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">b</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">places</span> <span class="k">if</span> <span class="n">b</span> <span class="o">!=</span> <span class="n">current_batches</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">n_back</span><span class="p">:</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
-            <span class="s2">"</span><span class="si">%d</span><span class="s2"> of </span><span class="si">%d</span><span class="s2"> structure(s) to process go back to the output slots they "</span>
-            <span class="s2">"were first submitted in (the batches' </span><span class="si">%s</span><span class="s2">), so jobs still queued "</span>
-            <span class="s2">"from that submission are reconnected to; </span><span class="si">%d</span><span class="s2"> go to batch </span><span class="si">%d</span><span class="s2">."</span><span class="p">,</span>
-            <span class="n">n_back</span><span class="p">,</span>
-            <span class="nb">len</span><span class="p">(</span><span class="n">structures</span><span class="p">),</span>
-            <span class="n">BATCH_MANIFEST</span><span class="p">,</span>
-            <span class="nb">len</span><span class="p">(</span><span class="n">new_digests</span><span class="p">),</span>
-            <span class="n">current_batches</span><span class="p">,</span>
+        <span class="n">existing_batches</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">eval_dir</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">"batch_*"</span><span class="p">))</span>
+        <span class="n">current_batches</span><span class="p">,</span> <span class="n">places</span><span class="p">,</span> <span class="n">new_digests</span> <span class="o">=</span> <span class="n">_batch_and_slots</span><span class="p">(</span><span class="n">eval_dir</span><span class="p">,</span> <span class="n">structures</span><span class="p">)</span>
+        <span class="c1"># The plain layout (everything new, in order) needs no explicit slots.</span>
+        <span class="n">slots</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">places</span> <span class="o">==</span> <span class="p">[(</span><span class="n">current_batches</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">structures</span><span class="p">))]</span>
+            <span class="k">else</span> <span class="n">places</span>
         <span class="p">)</span>
-    <span class="k">if</span> <span class="n">new_digests</span><span class="p">:</span>
-        <span class="n">_write_batch_manifest</span><span class="p">(</span><span class="n">eval_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"batch_</span><span class="si">{</span><span class="n">current_batches</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">new_digests</span><span class="p">)</span>
 
-    <span class="n">bundle_settings</span> <span class="o">=</span> <span class="n">resolve_bundle_settings</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
-    <span class="n">bundles</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="n">plan_bundles</span><span class="p">(</span><span class="n">structures</span><span class="p">,</span> <span class="n">bundle_settings</span><span class="p">,</span> <span class="n">allow_relaxation</span><span class="o">=</span><span class="n">allow_relaxation</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">bundle_settings</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">structures</span>
-        <span class="k">else</span> <span class="p">[]</span>
-    <span class="p">)</span>
-    <span class="n">bundle_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="k">if</span> <span class="n">bundles</span><span class="p">:</span>
-        <span class="n">bundle_kwargs</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="s2">"bundles"</span><span class="p">:</span> <span class="n">bundles</span><span class="p">,</span>
-            <span class="s2">"bundle_function"</span><span class="p">:</span> <span class="n">run_sp_bundle</span><span class="p">,</span>
-            <span class="c1"># Bundles hold single points only: the section's max_time, never</span>
-            <span class="c1"># max_go_time (whatever the rest of the batch gets).</span>
-            <span class="s2">"bundle_resources"</span><span class="p">:</span> <span class="n">get_remote_info</span><span class="p">(</span>
-                <span class="n">worker_config</span><span class="p">,</span> <span class="n">input_files</span><span class="o">=</span><span class="p">[]</span>
-            <span class="p">)</span><span class="o">.</span><span class="n">resources</span><span class="p">,</span>
-        <span class="p">}</span>
-    <span class="n">bundled</span> <span class="o">=</span> <span class="p">{</span><span class="n">i</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">bundles</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">b</span><span class="p">}</span>
-
-    <span class="k">if</span> <span class="n">structures</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">allow_relaxation</span> <span class="ow">or</span> <span class="n">bundles</span><span class="p">:</span>
-            <span class="c1"># Only the unbundled jobs decide the GO walltime: a bundle holds</span>
-            <span class="c1"># single points only and has its own (bundle_resources).</span>
-            <span class="n">needs_go</span> <span class="o">=</span> <span class="n">allow_relaxation</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span>
-                <span class="n">atom</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"needs_relaxation"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span>
-                <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">atom</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">structures</span><span class="p">)</span>
-                <span class="k">if</span> <span class="n">i</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">bundled</span>
-            <span class="p">)</span>
-            <span class="n">submit_config</span> <span class="o">=</span> <span class="n">worker_config</span>
-            <span class="k">if</span> <span class="n">needs_go</span><span class="p">:</span>
-                <span class="n">go_max_time</span> <span class="o">=</span> <span class="n">worker_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
-                    <span class="s2">"max_go_time"</span><span class="p">,</span> <span class="n">worker_config</span><span class="p">[</span><span class="s2">"max_time"</span><span class="p">]</span>
-                <span class="p">)</span>
-                <span class="n">submit_config</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">worker_config</span><span class="p">)</span>
-                <span class="n">submit_config</span><span class="p">[</span><span class="s2">"max_time"</span><span class="p">]</span> <span class="o">=</span> <span class="n">go_max_time</span>
-
-            <span class="n">per_structure_function</span> <span class="o">=</span> <span class="p">[</span>
-                <span class="n">run_go</span>
-                <span class="k">if</span> <span class="n">allow_relaxation</span> <span class="ow">and</span> <span class="n">atom</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"needs_relaxation"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span>
-                <span class="k">else</span> <span class="n">run_sp</span>
-                <span class="k">for</span> <span class="n">atom</span> <span class="ow">in</span> <span class="n">structures</span>
-            <span class="p">]</span>
-            <span class="n">n_go</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">fn</span> <span class="ow">is</span> <span class="n">run_go</span> <span class="k">for</span> <span class="n">fn</span> <span class="ow">in</span> <span class="n">per_structure_function</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="s2">"Structures to process: </span><span class="si">%d</span><span class="s2"> (existing batch dirs: </span><span class="si">%d</span><span class="s2">)"</span><span class="p">,</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">structures</span><span class="p">),</span>
+            <span class="n">existing_batches</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">n_back</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">b</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">places</span> <span class="k">if</span> <span class="n">b</span> <span class="o">!=</span> <span class="n">current_batches</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">n_back</span><span class="p">:</span>
             <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
-                <span class="s2">"Submitting batch </span><span class="si">%d</span><span class="s2">: </span><span class="si">%d</span><span class="s2"> GO + </span><span class="si">%d</span><span class="s2"> SP structures (shared queue)"</span><span class="p">,</span>
+                <span class="s2">"</span><span class="si">%d</span><span class="s2"> of </span><span class="si">%d</span><span class="s2"> structure(s) to process go back to the output slots they "</span>
+                <span class="s2">"were first submitted in (the batches' </span><span class="si">%s</span><span class="s2">), so jobs still queued "</span>
+                <span class="s2">"from that submission are reconnected to; </span><span class="si">%d</span><span class="s2"> go to batch </span><span class="si">%d</span><span class="s2">."</span><span class="p">,</span>
+                <span class="n">n_back</span><span class="p">,</span>
+                <span class="nb">len</span><span class="p">(</span><span class="n">structures</span><span class="p">),</span>
+                <span class="n">BATCH_MANIFEST</span><span class="p">,</span>
+                <span class="nb">len</span><span class="p">(</span><span class="n">new_digests</span><span class="p">),</span>
                 <span class="n">current_batches</span><span class="p">,</span>
-                <span class="n">n_go</span><span class="p">,</span>
-                <span class="nb">len</span><span class="p">(</span><span class="n">structures</span><span class="p">)</span> <span class="o">-</span> <span class="n">n_go</span><span class="p">,</span>
             <span class="p">)</span>
-            <span class="n">ase_remote_submitter</span><span class="p">(</span>
-                <span class="n">remote_info</span><span class="o">=</span><span class="n">get_remote_info</span><span class="p">(</span><span class="n">submit_config</span><span class="p">,</span> <span class="n">input_files</span><span class="o">=</span><span class="p">[]),</span>
-                <span class="n">base_name</span><span class="o">=</span><span class="n">base_name</span><span class="p">,</span>
-                <span class="n">input_atoms_list</span><span class="o">=</span><span class="n">structures</span><span class="p">,</span>
-                <span class="n">per_structure_function</span><span class="o">=</span><span class="n">per_structure_function</span><span class="p">,</span>
-                <span class="n">batch</span><span class="o">=</span><span class="n">current_batches</span><span class="p">,</span>
-                <span class="n">function_kwargs</span><span class="o">=</span><span class="n">function_kwargs</span><span class="p">,</span>
-                <span class="n">max_output_dir_len</span><span class="o">=</span><span class="n">entry</span><span class="o">.</span><span class="n">max_output_dir_len</span><span class="p">,</span>
-                <span class="n">slots</span><span class="o">=</span><span class="n">slots</span><span class="p">,</span>
-                <span class="o">**</span><span class="n">bundle_kwargs</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
-                <span class="s2">"Submitting batch </span><span class="si">%d</span><span class="s2"> (</span><span class="si">%d</span><span class="s2"> structures)"</span><span class="p">,</span> <span class="n">current_batches</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">structures</span><span class="p">)</span>
-            <span class="p">)</span>
-            <span class="n">ase_remote_submitter</span><span class="p">(</span>
-                <span class="n">remote_info</span><span class="o">=</span><span class="n">get_remote_info</span><span class="p">(</span><span class="n">worker_config</span><span class="p">,</span> <span class="n">input_files</span><span class="o">=</span><span class="p">[]),</span>
-                <span class="n">base_name</span><span class="o">=</span><span class="n">base_name</span><span class="p">,</span>
-                <span class="n">input_atoms_list</span><span class="o">=</span><span class="n">structures</span><span class="p">,</span>
-                <span class="n">function</span><span class="o">=</span><span class="n">run_sp</span><span class="p">,</span>
-                <span class="n">batch</span><span class="o">=</span><span class="n">current_batches</span><span class="p">,</span>
-                <span class="n">function_kwargs</span><span class="o">=</span><span class="n">function_kwargs</span><span class="p">,</span>
-                <span class="n">max_output_dir_len</span><span class="o">=</span><span class="n">entry</span><span class="o">.</span><span class="n">max_output_dir_len</span><span class="p">,</span>
-                <span class="n">slots</span><span class="o">=</span><span class="n">slots</span><span class="p">,</span>
-            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">new_digests</span><span class="p">:</span>
+            <span class="n">_write_batch_manifest</span><span class="p">(</span><span class="n">eval_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"batch_</span><span class="si">{</span><span class="n">current_batches</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">new_digests</span><span class="p">)</span>
+
+        <span class="n">bundle_settings</span> <span class="o">=</span> <span class="n">resolve_bundle_settings</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+        <span class="n">bundles</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">plan_bundles</span><span class="p">(</span><span class="n">structures</span><span class="p">,</span> <span class="n">bundle_settings</span><span class="p">,</span> <span class="n">allow_relaxation</span><span class="o">=</span><span class="n">allow_relaxation</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">bundle_settings</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">structures</span>
+            <span class="k">else</span> <span class="p">[]</span>
+        <span class="p">)</span>
+        <span class="n">bundle_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">if</span> <span class="n">bundles</span><span class="p">:</span>
+            <span class="n">bundle_kwargs</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">"bundles"</span><span class="p">:</span> <span class="n">bundles</span><span class="p">,</span>
+                <span class="s2">"bundle_function"</span><span class="p">:</span> <span class="n">run_sp_bundle</span><span class="p">,</span>
+                <span class="c1"># Bundles hold single points only: the section's max_time, never</span>
+                <span class="c1"># max_go_time (whatever the rest of the batch gets).</span>
+                <span class="s2">"bundle_resources"</span><span class="p">:</span> <span class="n">get_remote_info</span><span class="p">(</span>
+                    <span class="n">worker_config</span><span class="p">,</span> <span class="n">input_files</span><span class="o">=</span><span class="p">[]</span>
+                <span class="p">)</span><span class="o">.</span><span class="n">resources</span><span class="p">,</span>
+            <span class="p">}</span>
+        <span class="n">bundled</span> <span class="o">=</span> <span class="p">{</span><span class="n">i</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">bundles</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">b</span><span class="p">}</span>
+
+        <span class="k">if</span> <span class="n">structures</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">allow_relaxation</span> <span class="ow">or</span> <span class="n">bundles</span><span class="p">:</span>
+                <span class="c1"># Only the unbundled jobs decide the GO walltime: a bundle holds</span>
+                <span class="c1"># single points only and has its own (bundle_resources).</span>
+                <span class="n">needs_go</span> <span class="o">=</span> <span class="n">allow_relaxation</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span>
+                    <span class="n">atom</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"needs_relaxation"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span>
+                    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">atom</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">structures</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">i</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">bundled</span>
+                <span class="p">)</span>
+                <span class="n">submit_config</span> <span class="o">=</span> <span class="n">worker_config</span>
+                <span class="k">if</span> <span class="n">needs_go</span><span class="p">:</span>
+                    <span class="n">go_max_time</span> <span class="o">=</span> <span class="n">worker_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                        <span class="s2">"max_go_time"</span><span class="p">,</span> <span class="n">worker_config</span><span class="p">[</span><span class="s2">"max_time"</span><span class="p">]</span>
+                    <span class="p">)</span>
+                    <span class="n">submit_config</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">worker_config</span><span class="p">)</span>
+                    <span class="n">submit_config</span><span class="p">[</span><span class="s2">"max_time"</span><span class="p">]</span> <span class="o">=</span> <span class="n">go_max_time</span>
+
+                <span class="n">per_structure_function</span> <span class="o">=</span> <span class="p">[</span>
+                    <span class="n">run_go</span>
+                    <span class="k">if</span> <span class="n">allow_relaxation</span> <span class="ow">and</span> <span class="n">atom</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"needs_relaxation"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span>
+                    <span class="k">else</span> <span class="n">run_sp</span>
+                    <span class="k">for</span> <span class="n">atom</span> <span class="ow">in</span> <span class="n">structures</span>
+                <span class="p">]</span>
+                <span class="n">n_go</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">fn</span> <span class="ow">is</span> <span class="n">run_go</span> <span class="k">for</span> <span class="n">fn</span> <span class="ow">in</span> <span class="n">per_structure_function</span><span class="p">)</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                    <span class="s2">"Submitting batch </span><span class="si">%d</span><span class="s2">: </span><span class="si">%d</span><span class="s2"> GO + </span><span class="si">%d</span><span class="s2"> SP structures (shared queue)"</span><span class="p">,</span>
+                    <span class="n">current_batches</span><span class="p">,</span>
+                    <span class="n">n_go</span><span class="p">,</span>
+                    <span class="nb">len</span><span class="p">(</span><span class="n">structures</span><span class="p">)</span> <span class="o">-</span> <span class="n">n_go</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="n">failures</span> <span class="o">=</span> <span class="n">ase_remote_submitter</span><span class="p">(</span>
+                    <span class="n">remote_info</span><span class="o">=</span><span class="n">get_remote_info</span><span class="p">(</span><span class="n">submit_config</span><span class="p">,</span> <span class="n">input_files</span><span class="o">=</span><span class="p">[]),</span>
+                    <span class="n">base_name</span><span class="o">=</span><span class="n">base_name</span><span class="p">,</span>
+                    <span class="n">input_atoms_list</span><span class="o">=</span><span class="n">structures</span><span class="p">,</span>
+                    <span class="n">per_structure_function</span><span class="o">=</span><span class="n">per_structure_function</span><span class="p">,</span>
+                    <span class="n">batch</span><span class="o">=</span><span class="n">current_batches</span><span class="p">,</span>
+                    <span class="n">function_kwargs</span><span class="o">=</span><span class="n">function_kwargs</span><span class="p">,</span>
+                    <span class="n">max_output_dir_len</span><span class="o">=</span><span class="n">entry</span><span class="o">.</span><span class="n">max_output_dir_len</span><span class="p">,</span>
+                    <span class="n">slots</span><span class="o">=</span><span class="n">slots</span><span class="p">,</span>
+                    <span class="o">**</span><span class="n">bundle_kwargs</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                    <span class="s2">"Submitting batch </span><span class="si">%d</span><span class="s2"> (</span><span class="si">%d</span><span class="s2"> structures)"</span><span class="p">,</span>
+                    <span class="n">current_batches</span><span class="p">,</span>
+                    <span class="nb">len</span><span class="p">(</span><span class="n">structures</span><span class="p">),</span>
+                <span class="p">)</span>
+                <span class="n">failures</span> <span class="o">=</span> <span class="n">ase_remote_submitter</span><span class="p">(</span>
+                    <span class="n">remote_info</span><span class="o">=</span><span class="n">get_remote_info</span><span class="p">(</span><span class="n">worker_config</span><span class="p">,</span> <span class="n">input_files</span><span class="o">=</span><span class="p">[]),</span>
+                    <span class="n">base_name</span><span class="o">=</span><span class="n">base_name</span><span class="p">,</span>
+                    <span class="n">input_atoms_list</span><span class="o">=</span><span class="n">structures</span><span class="p">,</span>
+                    <span class="n">function</span><span class="o">=</span><span class="n">run_sp</span><span class="p">,</span>
+                    <span class="n">batch</span><span class="o">=</span><span class="n">current_batches</span><span class="p">,</span>
+                    <span class="n">function_kwargs</span><span class="o">=</span><span class="n">function_kwargs</span><span class="p">,</span>
+                    <span class="n">max_output_dir_len</span><span class="o">=</span><span class="n">entry</span><span class="o">.</span><span class="n">max_output_dir_len</span><span class="p">,</span>
+                    <span class="n">slots</span><span class="o">=</span><span class="n">slots</span><span class="p">,</span>
+                <span class="p">)</span>
+        <span class="n">out_dirs</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">eval_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"batch_</span><span class="si">{</span><span class="n">batch</span><span class="si">}</span><span class="s2">"</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ASE_OUTPUT_PREFIX</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">slot</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">for</span> <span class="n">batch</span><span class="p">,</span> <span class="n">slot</span> <span class="ow">in</span> <span class="n">places</span>
+        <span class="p">]</span>
+        <span class="k">return</span> <span class="n">current_batches</span><span class="p">,</span> <span class="n">out_dirs</span><span class="p">,</span> <span class="n">failures</span>
+
+    <span class="n">current_batches</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">if</span> <span class="n">structures</span><span class="p">:</span>
+        <span class="n">current_batches</span><span class="p">,</span> <span class="n">out_dirs</span><span class="p">,</span> <span class="n">failures</span> <span class="o">=</span> <span class="n">submit_batch</span><span class="p">(</span><span class="n">structures</span><span class="p">)</span>
+        <span class="n">_triage_and_retry</span><span class="p">(</span><span class="n">structures</span><span class="p">,</span> <span class="n">out_dirs</span><span class="p">,</span> <span class="n">failures</span><span class="p">,</span> <span class="n">submit_batch</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
 
     <span class="n">high_accuracy_structures</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">directory_list</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">eval_dir</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="sa">f</span><span class="s2">"batch_*/</span><span class="si">{</span><span class="n">ASE_OUTPUT_PREFIX</span><span class="si">}</span><span class="s2">_*"</span><span class="p">))</span>

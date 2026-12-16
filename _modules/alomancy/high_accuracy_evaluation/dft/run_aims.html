@@ -330,6 +330,10 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">ase</span><span class="w"> </span><span class="kn">import</span> <span class="n">Atoms</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ase.calculators.aims</span><span class="w"> </span><span class="kn">import</span> <span class="n">Aims</span><span class="p">,</span> <span class="n">AimsProfile</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.high_accuracy_evaluation.isolated_atom</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">SMEARING_EV</span><span class="p">,</span>
+    <span class="n">breaks_symmetry</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.high_accuracy_evaluation.level_of_theory</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">LevelOfTheory</span><span class="p">,</span>
     <span class="n">functional_rung</span><span class="p">,</span>
@@ -510,6 +514,20 @@
 
 
 
+<div class="viewcode-block" id="apply_symmetry_breaking">
+<a class="viewcode-back" href="../../../../reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.dft.run_aims.apply_symmetry_breaking">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">apply_symmetry_breaking</span><span class="p">(</span><span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">params</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""For an isolated atom flagged break_symmetry</span>
+<span class="sd">    (high_accuracy_evaluation/isolated_atom.py), in place: Gaussian</span>
+<span class="sd">    occupation smearing of SMEARING_EV, replacing the dataset's. The free</span>
+<span class="sd">    atom (prepare_structure) already runs without symmetry or a box."""</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">breaks_symmetry</span><span class="p">(</span><span class="n">atoms</span><span class="p">):</span>
+        <span class="k">return</span>
+    <span class="n">params</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"smearing"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">params</span><span class="p">[</span><span class="s2">"occupation_type"</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"gaussian </span><span class="si">{</span><span class="n">SMEARING_EV</span><span class="si">}</span><span class="s2">"</span></div>
+
+
+
 <div class="viewcode-block" id="prepare_structure">
 <a class="viewcode-back" href="../../../../reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.dft.run_aims.prepare_structure">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">prepare_structure</span><span class="p">(</span><span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">k_spacing</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">KSPACING</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
@@ -551,6 +569,7 @@
     <span class="n">apply_spin_polarisation</span><span class="p">(</span>
         <span class="n">atoms</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span> <span class="n">resolve_spin_polarisation</span><span class="p">(</span><span class="n">high_accuracy_eval_job_dict</span><span class="p">)</span>
     <span class="p">)</span>
+    <span class="n">apply_symmetry_breaking</span><span class="p">(</span><span class="n">atoms</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
     <span class="n">setting</span> <span class="o">=</span> <span class="n">resolve_aims_kwargs</span><span class="p">(</span><span class="n">aims_kwargs</span><span class="p">)[</span><span class="s2">"species_defaults"</span><span class="p">]</span>
     <span class="k">return</span> <span class="n">Aims</span><span class="p">(</span>
         <span class="c1"># OMP_NUM_THREADS=1 for FHI-aims only (MPI-only code; srun passes</span>

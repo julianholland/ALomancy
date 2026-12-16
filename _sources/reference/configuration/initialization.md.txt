@@ -39,6 +39,7 @@ initialization:
 
   isolated_atom_kwargs:
     enabled: true
+    break_symmetry: true               # default
 
   dimer_kwargs:
     enabled: true
@@ -112,9 +113,24 @@ empty, ALomancy falls back to generating the structures as configured.
 
 ## `isolated_atom_kwargs`
 
-One isolated atom per element in `general.elements`, in a box three times the van der
-Waals radius. Their DFT energies are the per-element reference energies used by the
-trainer and for formation energies in the plots and filters, so keep this block on.
+One isolated atom per element in `general.elements`, in a box at least 15 Å wide. Their
+DFT energies are the per-element reference energies used by the trainer and for
+formation energies in the plots and filters, so keep this block on.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `enabled` | `true` | Make the isolated atoms. |
+| `break_symmetry` | `true` | Compute each atom in its non-spherical ground state: a box with three different edges (15 × 16 × 17 Å), symmetry off, and Gaussian smearing of 0.01 eV. `false` uses a cubic box with symmetry on and the dataset's smearing, as before version 1.6. |
+
+With symmetry on and the usual smearing, an atom with a partly filled shell (C, O, Si,
+the transition metals) shares its electrons equally among its degenerate orbitals, so it
+comes out spherical, at a higher energy than its ground state. QE and VASP were affected.
+FHI-aims already computed a free atom with no box and no symmetry; with
+`break_symmetry` it also gets the 0.01 eV smearing. ORCA needs no change.
+
+Set `break_symmetry: false` in a run whose isolated atoms were computed before 1.6 and
+that will add a new element, so all its reference energies are computed the same way.
+Atoms already in the database are never re-computed.
 
 ## `dimer_kwargs`
 

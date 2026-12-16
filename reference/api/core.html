@@ -829,22 +829,28 @@ its own candidates file for restarts.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="alomancy.core.active_learning_workflow.ActiveLearningWorkflow.predict">
-<span class="sig-name descname"><span class="pre">predict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ctx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">models</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">structures</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/core/active_learning_workflow.html#ActiveLearningWorkflow.predict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.core.active_learning_workflow.ActiveLearningWorkflow.predict" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">predict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ctx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">models</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">structures</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_successful</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">required</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/core/active_learning_workflow.html#ActiveLearningWorkflow.predict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.core.active_learning_workflow.ActiveLearningWorkflow.predict" title="Link to this definition">¶</a></dt>
 <dd><p>Energies/forces of <em>structures</em> from every model, as one parallel
-remote batch on the structure-generation HPC. Returns one
-<code class="docutils literal notranslate"><span class="pre">{&quot;forces&quot;:</span> <span class="pre">[...],</span> <span class="pre">&quot;energies&quot;:</span> <span class="pre">[...]}</span></code> per model (same order as
-<em>models</em>, each index-aligned with <em>structures</em>); raises if any
-model’s prediction fails.</p>
+remote batch on the structure-generation HPC.</p>
+<p>A model whose prediction job fails is submitted once more, as a
+failed fit is (unless every model failed with the same error, which a
+retry would only repeat). Returns <code class="docutils literal notranslate"><span class="pre">(model,</span> <span class="pre">{&quot;forces&quot;:</span> <span class="pre">[...],</span>
+<span class="pre">&quot;energies&quot;:</span> <span class="pre">[...]})</span></code> for each model that succeeded, in the order of
+<em>models</em>, each index-aligned with <em>structures</em>. Raises RuntimeError if
+fewer than <em>min_successful</em> succeeded, or <em>required</em> (e.g. the model
+that generated the candidates) did not.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>ctx</strong> (<a class="reference internal" href="#alomancy.core.active_learning_workflow.LoopContext" title="alomancy.core.active_learning_workflow.LoopContext"><em>LoopContext</em></a>)</p></li>
 <li><p><strong>models</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference internal" href="#alomancy.core.active_learning_workflow.TrainedModel" title="alomancy.core.active_learning_workflow.TrainedModel"><em>TrainedModel</em></a><em>]</em>)</p></li>
 <li><p><strong>structures</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><em>Atoms</em><em>]</em>)</p></li>
+<li><p><strong>min_successful</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p></li>
+<li><p><strong>required</strong> (<a class="reference internal" href="#alomancy.core.active_learning_workflow.TrainedModel" title="alomancy.core.active_learning_workflow.TrainedModel"><em>TrainedModel</em></a><em> | </em><em>None</em>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>]</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a>[<a class="reference internal" href="#alomancy.core.active_learning_workflow.TrainedModel" title="alomancy.core.active_learning_workflow.TrainedModel"><em>TrainedModel</em></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>]]</p>
 </dd>
 </dl>
 </dd></dl>

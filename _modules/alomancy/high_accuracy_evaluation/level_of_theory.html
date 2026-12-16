@@ -319,7 +319,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">asdict</span><span class="p">,</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span><span class="p">,</span> <span class="n">fields</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">asdict</span><span class="p">,</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span><span class="p">,</span> <span class="n">fields</span><span class="p">,</span> <span class="n">replace</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 
 <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
@@ -469,10 +469,24 @@
 <a class="viewcode-back" href="../../../reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.level_of_theory.stamp_level_of_theory">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">stamp_level_of_theory</span><span class="p">(</span><span class="n">atoms_list</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span> <span class="n">level</span><span class="p">:</span> <span class="s2">"LevelOfTheory"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Write *level* into each structure's info (LEVEL_OF_THEORY_KEY,</span>
-<span class="sd">    LEVEL_OF_THEORY_ID_KEY); returns the same list."""</span>
+<span class="sd">    LEVEL_OF_THEORY_ID_KEY); returns the same list. A symmetry-broken</span>
+<span class="sd">    isolated atom (high_accuracy_evaluation/isolated_atom.py) records the</span>
+<span class="sd">    smearing it ran with, when the evaluator smears at all; smearing is a</span>
+<span class="sd">    precision field, so its id is the dataset's."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.high_accuracy_evaluation.isolated_atom</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+        <span class="n">breaks_symmetry</span><span class="p">,</span>
+        <span class="n">smearing_record</span><span class="p">,</span>
+    <span class="p">)</span>
+
     <span class="n">text</span><span class="p">,</span> <span class="n">identity</span> <span class="o">=</span> <span class="n">level</span><span class="o">.</span><span class="n">to_json</span><span class="p">(),</span> <span class="n">level</span><span class="o">.</span><span class="n">identity_id</span><span class="p">()</span>
+    <span class="n">atom_text</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">level</span><span class="o">.</span><span class="n">smearing</span> <span class="ow">is</span> <span class="kc">None</span>
+        <span class="k">else</span> <span class="n">replace</span><span class="p">(</span><span class="n">level</span><span class="p">,</span> <span class="n">smearing</span><span class="o">=</span><span class="n">smearing_record</span><span class="p">())</span><span class="o">.</span><span class="n">to_json</span><span class="p">()</span>
+    <span class="p">)</span>
     <span class="k">for</span> <span class="n">atoms</span> <span class="ow">in</span> <span class="n">atoms_list</span><span class="p">:</span>
-        <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="n">LEVEL_OF_THEORY_KEY</span><span class="p">]</span> <span class="o">=</span> <span class="n">text</span>
+        <span class="n">broken</span> <span class="o">=</span> <span class="n">atom_text</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">breaks_symmetry</span><span class="p">(</span><span class="n">atoms</span><span class="p">)</span>
+        <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="n">LEVEL_OF_THEORY_KEY</span><span class="p">]</span> <span class="o">=</span> <span class="n">atom_text</span> <span class="k">if</span> <span class="n">broken</span> <span class="k">else</span> <span class="n">text</span>
         <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="n">LEVEL_OF_THEORY_ID_KEY</span><span class="p">]</span> <span class="o">=</span> <span class="n">identity</span>
     <span class="k">return</span> <span class="n">atoms_list</span></div>
 

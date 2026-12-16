@@ -298,6 +298,10 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">ase</span><span class="w"> </span><span class="kn">import</span> <span class="n">Atoms</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ase.calculators.espresso</span><span class="w"> </span><span class="kn">import</span> <span class="n">Espresso</span><span class="p">,</span> <span class="n">EspressoProfile</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.high_accuracy_evaluation.isolated_atom</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">SMEARING_EV</span><span class="p">,</span>
+    <span class="n">breaks_symmetry</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.high_accuracy_evaluation.level_of_theory</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">RYDBERG_EV</span><span class="p">,</span>
     <span class="n">LevelOfTheory</span><span class="p">,</span>
@@ -553,6 +557,23 @@
 
 
 
+<div class="viewcode-block" id="apply_symmetry_breaking">
+<a class="viewcode-back" href="../../../../reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.dft.run_qe.apply_symmetry_breaking">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">apply_symmetry_breaking</span><span class="p">(</span><span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">input_data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""For an isolated atom flagged break_symmetry</span>
+<span class="sd">    (high_accuracy_evaluation/isolated_atom.py), in place: no symmetry</span>
+<span class="sd">    (nosym) and Gaussian smearing of SMEARING_EV, replacing the dataset's</span>
+<span class="sd">    occupations. Its own box is used as built (QE is always periodic)."""</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">breaks_symmetry</span><span class="p">(</span><span class="n">atoms</span><span class="p">):</span>
+        <span class="k">return</span>
+    <span class="n">system</span> <span class="o">=</span> <span class="n">input_data</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"system"</span><span class="p">,</span> <span class="p">{})</span>
+    <span class="n">system</span><span class="p">[</span><span class="s2">"nosym"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">system</span><span class="p">[</span><span class="s2">"occupations"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"smearing"</span>
+    <span class="n">system</span><span class="p">[</span><span class="s2">"smearing"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"gaussian"</span>
+    <span class="n">system</span><span class="p">[</span><span class="s2">"degauss"</span><span class="p">]</span> <span class="o">=</span> <span class="n">SMEARING_EV</span> <span class="o">/</span> <span class="n">RYDBERG_EV</span></div>
+
+
+
 <div class="viewcode-block" id="create_qe_calc_object">
 <a class="viewcode-back" href="../../../../reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.dft.run_qe.create_qe_calc_object">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">create_qe_calc_object</span><span class="p">(</span>
@@ -576,6 +597,7 @@
     <span class="n">apply_spin_polarisation</span><span class="p">(</span>
         <span class="n">atoms</span><span class="p">,</span> <span class="n">input_data</span><span class="p">,</span> <span class="n">resolve_spin_polarisation</span><span class="p">(</span><span class="n">high_accuracy_eval_job_dict</span><span class="p">)</span>
     <span class="p">)</span>
+    <span class="n">apply_symmetry_breaking</span><span class="p">(</span><span class="n">atoms</span><span class="p">,</span> <span class="n">input_data</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">Espresso</span><span class="p">(</span>
         <span class="n">profile</span><span class="o">=</span><span class="n">create_espresso_profile</span><span class="p">(</span>
             <span class="n">para_info_dict</span><span class="o">=</span><span class="n">high_accuracy_eval_job_dict</span><span class="p">[</span><span class="s2">"hpc"</span><span class="p">][</span><span class="s2">"node_info"</span><span class="p">],</span>

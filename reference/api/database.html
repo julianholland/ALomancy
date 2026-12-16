@@ -353,6 +353,14 @@ metadata; the caller copies what it needs from container metadata.</p>
 that does not belong to its db_index.sqlite (see read_storage).</p>
 </dd></dl>
 
+<dl class="py exception">
+<dt class="sig sig-object py" id="alomancy.database.global_database.DatabaseInUseError">
+<em class="property"><span class="pre">exception</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">alomancy.database.global_database.</span></span><span class="sig-name descname"><span class="pre">DatabaseInUseError</span></span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#DatabaseInUseError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.DatabaseInUseError" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ValueError</span></code></a></p>
+<p>A read-only open found the database held by another process (most
+likely its run is still going): HDF5 refuses to lock the file.</p>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="alomancy.database.global_database.finalize_sqlite">
 <span class="sig-prename descclassname"><span class="pre">alomancy.database.global_database.</span></span><span class="sig-name descname"><span class="pre">finalize_sqlite</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">db_dir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#finalize_sqlite"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.finalize_sqlite" title="Link to this definition">¶</a></dt>
@@ -422,7 +430,7 @@ stale one raises StaleWalError instead of being read.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="alomancy.database.global_database.GlobalDatabase">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">alomancy.database.global_database.</span></span><span class="sig-name descname"><span class="pre">GlobalDatabase</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">db_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'results/global_database'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase" title="Link to this definition">¶</a></dt>
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">alomancy.database.global_database.</span></span><span class="sig-name descname"><span class="pre">GlobalDatabase</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">db_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'results/global_database'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">read_only</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/database/global_database.html#GlobalDatabase"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.database.global_database.GlobalDatabase" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Persistent store for all DFT-evaluated structures across the AL workflow.</p>
 <p>Wraps sage_lib’s Partition (hybrid storage: HDF5 + SQLite) and adds
@@ -433,7 +441,10 @@ The DB is the authoritative source for what has been evaluated; individual
 modules still work with xyz files and are unaware of the DB.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>db_path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>db_path</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>read_only</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>)</p></li>
+</ul>
 </dd>
 </dl>
 <dl class="py method">
@@ -1036,6 +1047,7 @@ init_crystal.</p>
 <li><a class="reference internal" href="#alomancy.database.global_database.is_in_training_set"><code class="docutils literal notranslate"><span class="pre">is_in_training_set()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.database.global_database.atoms_from_container"><code class="docutils literal notranslate"><span class="pre">atoms_from_container()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.database.global_database.StaleWalError"><code class="docutils literal notranslate"><span class="pre">StaleWalError</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.database.global_database.DatabaseInUseError"><code class="docutils literal notranslate"><span class="pre">DatabaseInUseError</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.database.global_database.finalize_sqlite"><code class="docutils literal notranslate"><span class="pre">finalize_sqlite()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.database.global_database.drop_stale_sqlite_sidecars"><code class="docutils literal notranslate"><span class="pre">drop_stale_sqlite_sidecars()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.database.global_database.read_storage"><code class="docutils literal notranslate"><span class="pre">read_storage()</span></code></a></li>
