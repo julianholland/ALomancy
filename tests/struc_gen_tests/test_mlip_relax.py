@@ -289,14 +289,17 @@ def test_the_committee_scores_the_relaxed_candidates(
     wf = _workflow(minimal_jobs_dict, shared_db, relaxation={"fmax": 0.01})
     scored: list[Atoms] = []
 
-    def fake_predict(ctx, models, structures):
+    def fake_predict(ctx, models, structures, **kwargs):
         scored.extend(structures)
         return [
-            {
-                "forces": [np.zeros((1, 3 * len(a))) + k for a in structures],
-                "energies": [np.array(0.0) for _ in structures],
-            }
-            for k in range(len(models))
+            (
+                model,
+                {
+                    "forces": [np.zeros((1, 3 * len(a))) + k for a in structures],
+                    "energies": [np.array(0.0) for _ in structures],
+                },
+            )
+            for k, model in enumerate(models)
         ]
 
     models = [

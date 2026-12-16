@@ -184,6 +184,9 @@ def _dft_stats(base_name: str, events: dict, force_ceiling: float | None) -> dic
     results = load_dft_results(base_name)
     summaries = events["data"].get("dft_summary") or []
     submitted = summaries[-1].get("submitted") if summaries else None
+    # The DFT orchestrator's triage (high_accuracy_evaluation/failures.py):
+    # failures by class after its one retry of transient ones.
+    triages = events["data"].get("dft_failures") or []
     go = [a for a in results if "geometry_converged" in a.info]
     steps = [int(a.info["geometry_steps"]) for a in go if "geometry_steps" in a.info]
     budgets = [
@@ -206,6 +209,7 @@ def _dft_stats(base_name: str, events: dict, force_ceiling: float | None) -> dic
         "wall_time_s": {k: _summary(v) for k, v in by_type.items()},
         "max_force": _summary(forces),
         "force_ceiling": force_ceiling,
+        "failures": triages[-1] if triages else None,
     }
 
 

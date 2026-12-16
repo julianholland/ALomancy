@@ -12,12 +12,6 @@ Current release: v1.5.0. Add or update items with `/al-todo`.
 ## 1.6 — paper runs and production reliability
 - [ ] P1 Remote external property validation (branch 106): commit, then check a real run with `running_for: every_loop`
 - [ ] P1 Multihead MACE training plot: plot the `Default` head, `pt_head` separately; check the other `*_train.txt` readers
-- [ ] P1 AL picks hardcoded as `"high_sd"` in seed selection and `recover_dft_labels`: use the workflow's `NEW_STRUCTURE_CONFIG_TYPE`; fix the docs
-- [ ] P1 Decide whether to redo viper_omat/ezga_committee loop 0 for the paper (stale WAL, #99)
-- [ ] P2 DFT failure triage: classify (srun, SCF, walltime, missing forces), retry the retryable once, yield per loop by class in the report
-- [ ] P2 Retry a failed committee prediction job once, with a minimum
-- [ ] P2 Read-only database opens for `alomancy results --replot` and the prediction-key migration
-- [ ] P2 Pin a tested `expyre-wfl` range; test that the patched ExPyRe attributes exist
 - [ ] P3 Isolated-atom cell: asymmetric box (MACE guidance); does smearing keep the atom spherical?
 
 ## 1.7 — plots and HPC setup for other groups

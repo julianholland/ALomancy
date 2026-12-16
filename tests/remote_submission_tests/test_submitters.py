@@ -32,6 +32,41 @@ def _fake_run_and_wait(captured: dict):
 
 class TestAseRemoteSubmitter:
     @pytest.mark.unit
+    @pytest.mark.parametrize("slots", [None, [(0, 0), (2, 5)]])
+    def test_returns_the_output_dirs_of_failed_jobs(self, tmp_path, monkeypatch, slots):
+        """The executor's failure record, by each failed structure's output
+        directory, for the DFT triage (high_accuracy_evaluation/failures.py)."""
+        monkeypatch.chdir(tmp_path)
+
+        def _run(self, function, job_configs, **kwargs):
+            self.failures = {1: "CalledProcessError: srun exited 1"}
+            return [object(), None]
+
+        monkeypatch.setattr(
+            "alomancy.remote_submission.executor.RemoteJobExecutor.run_and_wait",
+            _run,
+        )
+
+        def run_sp(**kwargs):
+            pass
+
+        remote_info = MagicMock()
+        remote_info.job_name = "high_accuracy_evaluation"
+        failed = ase_remote_submitter(
+            remote_info=remote_info,
+            base_name="al_loop_0",
+            input_atoms_list=[Atoms("H"), Atoms("He")],
+            function=run_sp,
+            max_output_dir_len=None,
+            slots=slots,
+        )
+        batch, slot = slots[1] if slots else (0, 1)
+        assert failed == {
+            f"results/al_loop_0/high_accuracy_evaluation/batch_{batch}/"
+            f"ase_output_{slot}": "CalledProcessError: srun exited 1"
+        }
+
+    @pytest.mark.unit
     def test_per_structure_function_length_mismatch_raises(self):
         remote_info = MagicMock()
         remote_info.job_name = "high_accuracy_evaluation"

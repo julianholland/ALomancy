@@ -1069,6 +1069,97 @@ class TestImportedSources:
         assert db.imported_sources == {}
 
 
+def _hold_database(db_path):
+    """A subprocess holding the database at *db_path* open read-write, as a
+    running run does; send it "" on stdin to close it."""
+    import subprocess
+    import sys
+
+    holder = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            "import sys\n"
+            "from alomancy.database.global_database import GlobalDatabase\n"
+            f"db = GlobalDatabase({str(db_path)!r})\n"
+            "print('open', flush=True)\n"
+            "sys.stdin.read()\n",
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    assert holder.stdout is not None
+    assert holder.stdout.readline().strip() == "open"
+    return holder
+
+
+class TestReadOnlyOpen:
+    """GlobalDatabase(read_only=True) is for readers of another process's
+    run (replot, report, the migration's probe): it never changes the
+    database on disk."""
+
+    @staticmethod
+    def _db_with_one(path):
+        db = GlobalDatabase(str(path))
+        db.add_structures([_c_atoms(-1.0)], split="train")
+        db.partition.close()
+
+    @pytest.mark.unit
+    def test_reads_without_writing(self, tmp_path):
+        self._db_with_one(tmp_path / "db")
+        db = GlobalDatabase(str(tmp_path / "db"), read_only=True)
+        assert len(db.get_train_atoms()) == 1
+        with pytest.raises(RuntimeError, match="opened read-only"):
+            db.add_structures([_c_atoms(-2.0)], split="train")
+        assert _on_disk_count(tmp_path / "db") == 1
+
+    @pytest.mark.unit
+    def test_missing_database_is_not_created(self, tmp_path):
+        with pytest.raises(FileNotFoundError, match="No ALomancy database"):
+            GlobalDatabase(str(tmp_path / "nowhere"), read_only=True)
+        assert not (tmp_path / "nowhere").exists()
+
+    @pytest.mark.unit
+    @pytest.mark.slow
+    def test_held_database_raises_and_is_left_untouched(self, tmp_path):
+        from alomancy.database.global_database import DatabaseInUseError
+
+        self._db_with_one(tmp_path / "db")
+        store = tmp_path / "db" / "hybrid_local"
+        before = {p.name: p.stat().st_ino for p in store.iterdir()}
+        holder = _hold_database(tmp_path / "db")
+        try:
+            with pytest.raises(DatabaseInUseError, match="open in another process"):
+                GlobalDatabase(str(tmp_path / "db"), read_only=True)
+            after = {p.name: p.stat().st_ino for p in store.iterdir()}
+            assert not [n for n in after if ".corrupted_" in n]
+            for name in ("db_index.sqlite", "db_objects.h5"):
+                assert after[name] == before[name]
+        finally:
+            holder.communicate("", timeout=30)
+
+    @pytest.mark.unit
+    @pytest.mark.slow
+    def test_migration_refuses_a_held_database(self, tmp_path):
+        from alomancy.database.global_database import DatabaseInUseError
+        from alomancy.database.migrate_mace_prediction_keys import migrate
+
+        self._db_with_one(tmp_path / "db")
+        store = tmp_path / "db" / "hybrid_local"
+        before = {p.name: p.stat().st_ino for p in store.iterdir()}
+        holder = _hold_database(tmp_path / "db")
+        try:
+            with pytest.raises(DatabaseInUseError):
+                migrate(tmp_path / "results", tmp_path / "db")
+            after = {p.name: p.stat().st_ino for p in store.iterdir()}
+            assert not [n for n in after if ".corrupted_" in n]
+            for name in ("db_index.sqlite", "db_objects.h5"):
+                assert after[name] == before[name]
+        finally:
+            holder.communicate("", timeout=30)
+
+
 class TestExportIsExtxyzSafe:
     """Structures leaving the DB never carry an empty info value: extxyz
     turns one into a bare "key=" on its second write, which swallows the

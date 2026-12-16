@@ -8,6 +8,7 @@ in the now-deleted test_standard_active_learning.py) against this module's
 free-function interface.
 """
 
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -53,6 +54,7 @@ def _fake_submit(*, base_name, input_atoms_list, batch, slots=None, **_kwargs):
         )
         d.mkdir(parents=True, exist_ok=True)
         ase_write(str(d / "high_accuracy_evaluation.xyz"), atoms, format="extxyz")
+    return {}
 
 
 def _call(structures, tmp_path, **overrides):
@@ -255,7 +257,7 @@ class TestHighAccuracyEvaluation:
 
         # The one newly submitted job produces no output (failed); the two
         # earlier results are still collected and the phase completes.
-        with patch(f"{_MODULE}.ase_remote_submitter"):
+        with patch(f"{_MODULE}.ase_remote_submitter", return_value={}):
             result = _call([_atoms() for _ in range(3)], tmp_path)
 
         assert len(result) == 2
@@ -267,7 +269,7 @@ class TestHighAccuracyEvaluation:
         used to mark the phase done with zero structures, permanently."""
         monkeypatch.chdir(tmp_path)
         with (
-            patch(f"{_MODULE}.ase_remote_submitter"),
+            patch(f"{_MODULE}.ase_remote_submitter", return_value={}),
             pytest.raises(RuntimeError, match="All 2 high-accuracy"),
         ):
             _call([_atoms(), _atoms()], tmp_path)
@@ -300,7 +302,7 @@ class TestHighAccuracyEvaluation:
         selection) marks the phase done with an empty results file; a
         restart must read that back as no structures, not crash on it."""
         monkeypatch.chdir(tmp_path)
-        with patch(f"{_MODULE}.ase_remote_submitter") as mock_sub:
+        with patch(f"{_MODULE}.ase_remote_submitter", return_value={}) as mock_sub:
             assert _call([], tmp_path) == []
             assert _call([], tmp_path) == []
 
@@ -376,6 +378,7 @@ def _fake_go_submit(*, base_name, input_atoms_list, batch, **_kwargs):
         ase_write(
             str(d / "high_accuracy_evaluation_initial.xyz"), initial, format="extxyz"
         )
+    return {}
 
 
 @pytest.mark.unit
@@ -649,3 +652,158 @@ def test_results_carry_the_level_of_theory(tmp_path, monkeypatch):
         {}, base_name="test_loop", name="high_accuracy_evaluation"
     )
     assert all(a.info[LEVEL_OF_THEORY_KEY] == expected.to_json() for a in cached)
+
+
+def _failing_submit(fail: dict[str, tuple[str, dict[str, str]]], calls: list):
+    """A submitter stand-in where the structures whose symbol is in *fail*
+    fail on their first submission: its output dir gets the given files and
+    the executor's failure text is recorded. Every other submission writes a
+    result, as _fake_submit does."""
+    seen: set[str] = set()
+
+    def submit(*, base_name, input_atoms_list, batch, slots=None, **_kwargs):
+        calls.append([a.get_chemical_formula() for a in input_atoms_list])
+        failures = {}
+        for i, atoms in enumerate(input_atoms_list):
+            b, slot = slots[i] if slots is not None else (batch, i)
+            d = Path(
+                f"results/{base_name}/high_accuracy_evaluation/batch_{b}",
+                f"{ASE_OUTPUT_PREFIX}_{slot}",
+            )
+            symbol = atoms.get_chemical_formula()
+            if symbol in fail and symbol not in seen:
+                seen.add(symbol)
+                failure, files = fail[symbol]
+                if files:
+                    d.mkdir(parents=True, exist_ok=True)
+                    for name, text in files.items():
+                        (d / name).write_text(text)
+                failures[str(d)] = failure
+                continue
+            d.mkdir(parents=True, exist_ok=True)
+            ase_write(str(d / "high_accuracy_evaluation.xyz"), atoms, format="extxyz")
+        return failures
+
+    return submit
+
+
+def _collect_events():
+    import logging
+
+    records: list = []
+
+    class _Collector(logging.Handler):
+        def emit(self, record):
+            records.append(record)
+
+    handler = _Collector()
+    logging.getLogger("alomancy").addHandler(handler)
+    return handler, records
+
+
+_SRUN_FAILURE = (
+    "CalledProcessError: Command '['srun', 'pw.x']' returned non-zero exit status 1."
+)
+
+
+@pytest.mark.unit
+class TestDftFailureTriage:
+    @staticmethod
+    def _run(tmp_path, fail):
+        import logging
+
+        calls: list = []
+        handler, records = _collect_events()
+        al_logger = logging.getLogger("alomancy")
+        level = al_logger.level
+        al_logger.setLevel(logging.DEBUG)
+        try:
+            with patch(
+                f"{_MODULE}.ase_remote_submitter",
+                side_effect=_failing_submit(fail, calls),
+            ):
+                result = _call([_atoms("H"), _atoms("He"), _atoms("Li")], tmp_path)
+        finally:
+            al_logger.removeHandler(handler)
+            al_logger.setLevel(level)
+        events = {getattr(r, "event", None): getattr(r, "data", None) for r in records}
+        return result, calls, events
+
+    @pytest.mark.unit
+    def test_srun_failure_is_retried_once_in_a_new_batch(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        result, calls, events = self._run(
+            tmp_path,
+            {
+                "He": (
+                    _SRUN_FAILURE,
+                    {"espresso.err": "srun: error: Unable to create step\n"},
+                )
+            },
+        )
+        assert calls == [["H", "He", "Li"], ["He"]]
+        assert sorted(a.get_chemical_formula() for a in result) == ["H", "He", "Li"]
+        retried = Path("results/test_loop/high_accuracy_evaluation/batch_1")
+        assert (
+            retried / f"{ASE_OUTPUT_PREFIX}_0" / "high_accuracy_evaluation.xyz"
+        ).exists()
+        assert events["dft_retry"]["by_class"] == {"srun": 1}
+        assert events["dft_failures"]["failed"] == 0
+        assert events["dft_failures"]["recovered"] == 1
+        record = json.loads(
+            Path("results/test_loop/high_accuracy_evaluation/failures.json").read_text()
+        )
+        assert [(r["class"], r["retried"], r["recovered"]) for r in record] == [
+            ("srun", True, True)
+        ]
+
+    @pytest.mark.unit
+    def test_scf_failure_is_reported_not_retried(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        result, calls, events = self._run(
+            tmp_path,
+            {
+                "Li": (
+                    _SRUN_FAILURE.replace("srun', ", ""),
+                    {"espresso.pwo": "convergence NOT achieved after 100 iterations"},
+                )
+            },
+        )
+        assert calls == [["H", "He", "Li"]]
+        assert len(result) == 2
+        assert "dft_retry" not in events
+        assert events["dft_failures"]["by_class"] == {"scf_not_converged": 1}
+        assert events["dft_failures"]["failed"] == 1
+        assert len(events["dft_failures"]["items"]["scf_not_converged"]) == 1
+        assert Path("results/test_loop/high_accuracy_eval.done").exists()
+
+    @pytest.mark.unit
+    def test_a_died_job_with_no_output_is_retried(self, tmp_path, monkeypatch):
+        """A job killed for no recorded reason leaves no output dir: the
+        failed slot is marked used, so the retry is a new job in a new batch
+        rather than ExPyRe reattaching to the dead one."""
+        monkeypatch.chdir(tmp_path)
+        result, calls, events = self._run(
+            tmp_path,
+            {"H": ("ExPyReJobDiedError: Job died. job stderr: Bus error", {})},
+        )
+        assert calls == [["H", "He", "Li"], ["H"]]
+        assert len(result) == 3
+        assert Path(
+            f"results/test_loop/high_accuracy_evaluation/batch_0/{ASE_OUTPUT_PREFIX}_0"
+        ).is_dir()
+        assert events["dft_retry"]["by_class"] == {"died": 1}
+
+    @pytest.mark.unit
+    def test_no_failures_records_an_empty_triage(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        _, calls, events = self._run(tmp_path, {})
+        assert calls == [["H", "He", "Li"]]
+        assert events["dft_failures"] == {
+            "submitted": 3,
+            "failed": 0,
+            "by_class": {},
+            "retried": 0,
+            "recovered": 0,
+            "items": {},
+        }

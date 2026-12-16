@@ -199,6 +199,37 @@ def overfitting(stats: dict) -> dict | None:
     return {"value": test / train, "train_mae_f": train, "test_mae_f": test}
 
 
+def _dft_failure_class(stats: dict, *classes: str) -> dict | None:
+    """Fraction of this loop's DFT structures still failed with one of
+    *classes* after the triage's retry (dft_failures event)."""
+    failures = stats["dft"].get("failures")
+    if not failures:
+        return None
+    by_class = failures.get("by_class") or {}
+    n = sum(int(by_class.get(c, 0)) for c in classes)
+    if not n:
+        return None
+    return _fraction(n, int(failures.get("submitted") or 0))
+
+
+@trigger("dft_scf_failures")
+def dft_scf_failures(stats: dict) -> dict | None:
+    """DFT structures whose SCF didn't converge."""
+    return _dft_failure_class(stats, "scf_not_converged")
+
+
+@trigger("dft_walltime_failures")
+def dft_walltime_failures(stats: dict) -> dict | None:
+    """DFT structures killed at the job's time limit."""
+    return _dft_failure_class(stats, "walltime")
+
+
+@trigger("dft_srun_failures")
+def dft_srun_failures(stats: dict) -> dict | None:
+    """DFT structures still failed by srun or a died job after their retry."""
+    return _dft_failure_class(stats, "srun", "died")
+
+
 @trigger("dft_partial_failure")
 def dft_partial_failure(stats: dict) -> dict | None:
     """Fraction of structures sent to DFT that came back without a result."""

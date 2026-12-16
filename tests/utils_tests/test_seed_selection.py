@@ -1,10 +1,9 @@
-"""Tests for utils/seed_selection.py -- the two responsibilities split out
-of structure_generation.select_initial_structures.select_initial_structures
-(still in place unchanged, still what current production
-generate_structures calls) for the modular AL architecture: eligibility
-filtering (called once by the skeleton before any generator) and
-diversity-maximizing selection (called internally by generators that can
-only run from a bounded set of individually-submitted seeds, e.g. MD)."""
+"""Tests for utils/seed_selection.py: eligibility filtering (called once by
+the skeleton before any generator) and diversity-maximizing selection
+(called internally by generators that can only run from a bounded set of
+individually-submitted seeds, e.g. MD)."""
+
+import logging
 
 import numpy as np
 import pytest
@@ -17,12 +16,14 @@ from alomancy.utils.seed_selection import (
 )
 
 
-def _make_atoms(symbols, config_type="train"):
+def _make_atoms(symbols, config_type="train", al_loop=None):
     n = len(symbols)
     atoms = Atoms(
         symbols=symbols, positions=np.eye(n, 3) * 2, cell=[10, 10, 10], pbc=True
     )
     atoms.info["config_type"] = config_type
+    if al_loop is not None:
+        atoms.info["al_loop"] = al_loop
     return atoms
 
 
@@ -60,18 +61,67 @@ class TestFilterEligibleStructures:
         assert all(a.info["config_type"] == "al_loop_0" for a in result)
 
     @pytest.mark.unit
-    def test_high_sd_auto_included_when_selectable_configs_set(self):
+    @pytest.mark.parametrize(
+        "pick_type", ["high_sd", "random_selection", "novelty_selection"]
+    )
+    def test_al_picks_of_every_workflow_included(self, pick_type):
+        """Whichever workflow picked a structure, an earlier loop's pick
+        (al_loop set) seeds later loops when selectable_configs is set."""
         init_structures = [
             _make_atoms(["H", "H"], config_type="init_amorphous") for _ in range(5)
         ]
-        high_sd_structures = [
-            _make_atoms(["H", "H"], config_type="high_sd") for _ in range(5)
+        picks = [
+            _make_atoms(["H", "H"], config_type=pick_type, al_loop=i) for i in range(3)
         ]
         result = filter_eligible_structures(
-            init_structures + high_sd_structures,
+            init_structures + picks, selectable_configs=["init_amorphous"]
+        )
+        assert len(result) == 8
+        assert sum(a.info["config_type"] == pick_type for a in result) == 3
+
+    @pytest.mark.unit
+    def test_unlisted_config_type_without_al_loop_excluded(self):
+        """A config_type named like a pick but never labelled in a loop (no
+        al_loop) is not an AL pick and stays out."""
+        structures = [
+            _make_atoms(["H", "H"], config_type="init_amorphous"),
+            _make_atoms(["H", "H"], config_type="high_sd"),
+            _make_atoms(["H", "H"], config_type="init_dimer"),
+        ]
+        result = filter_eligible_structures(
+            structures, selectable_configs=["init_amorphous"]
+        )
+        assert [a.info["config_type"] for a in result] == ["init_amorphous"]
+
+    @pytest.mark.unit
+    def test_al_picks_still_obey_formula_and_size_filters(self):
+        structures = [
+            _make_atoms(["H", "H"], config_type="init_amorphous"),
+            _make_atoms(["O", "O"], config_type="random_selection", al_loop=0),
+            _make_atoms(["H", "H", "H"], config_type="random_selection", al_loop=0),
+            _make_atoms(["H", "H"], config_type="random_selection", al_loop=1),
+        ]
+        result = filter_eligible_structures(
+            structures,
+            chem_formula_list=["H2"],
             selectable_configs=["init_amorphous"],
+            atom_number_range=(2, 2),
+        )
+        assert len(result) == 2
+        assert all(a.get_chemical_formula() == "H2" for a in result)
+
+    @pytest.mark.unit
+    def test_combined_formula_and_atom_range_filter(self):
+        structures = (
+            [_make_atoms(["H", "H"]) for _ in range(5)]
+            + [_make_atoms(["O", "O"]) for _ in range(5)]
+            + [_make_atoms(["H", "O", "O"]) for _ in range(5)]
+        )
+        result = filter_eligible_structures(
+            structures, chem_formula_list=["H2", "O2"], atom_number_range=(2, 2)
         )
         assert len(result) == 10
+        assert all(len(a) == 2 for a in result)
 
     @pytest.mark.unit
     def test_caller_selectable_configs_list_not_mutated(self):
@@ -168,6 +218,70 @@ class TestSelectDiverseSeeds:
             num_of_md_starts=3,
         )
         assert all(a.info["config_type"] == "al_loop_0" for a in structures)
+
+    @pytest.mark.unit
+    def test_reuse_logs_a_warning(self):
+        structures = [_make_atoms(["H", "H"]) for _ in range(2)]
+        records: list[logging.LogRecord] = []
+
+        class _Collector(logging.Handler):
+            def emit(self, record: logging.LogRecord) -> None:
+                records.append(record)
+
+        handler = _Collector()
+        al_logger = logging.getLogger("alomancy")
+        al_logger.addHandler(handler)
+        try:
+            select_diverse_seeds(
+                base_name="test",
+                job_name="md",
+                eligible_structures=structures,
+                num_of_md_starts=5,
+            )
+        finally:
+            al_logger.removeHandler(handler)
+        assert any(
+            r.levelno == logging.WARNING and "reusing structures" in r.getMessage()
+            for r in records
+        )
+
+    @pytest.mark.unit
+    def test_no_reuse_when_enough_structures(self):
+        structures = [_make_atoms(["H", "H"]) for _ in range(10)]
+        for i, a in enumerate(structures):
+            a.info["source"] = i
+        result = select_diverse_seeds(
+            base_name="test",
+            job_name="md",
+            eligible_structures=structures,
+            num_of_md_starts=3,
+        )
+        assert len({a.info["source"] for a in result}) == 3
+
+    @pytest.mark.unit
+    def test_chemical_diversity_with_more_formulas_than_runs(self):
+        formulas = [["H", "H"], ["O", "O"], ["H", "O"], ["C", "O"], ["C", "H"]]
+        structures = [_make_atoms(s) for s in formulas for _ in range(4)]
+        result = select_diverse_seeds(
+            base_name="test",
+            job_name="md",
+            eligible_structures=structures,
+            num_of_md_starts=3,
+            enforce_chemical_diversity=True,
+        )
+        assert len({a.get_chemical_formula() for a in result}) == 3
+
+    @pytest.mark.unit
+    def test_chemical_diversity_with_reuse(self):
+        result = select_diverse_seeds(
+            base_name="test",
+            job_name="md",
+            eligible_structures=[_make_atoms(["H", "H"])],
+            num_of_md_starts=4,
+            enforce_chemical_diversity=True,
+        )
+        assert len(result) == 4
+        assert len({a.info["md_seed"] for a in result}) == 4
 
     @pytest.mark.unit
     def test_chemical_diversity_selects_unique_formulas(self):

@@ -25,7 +25,7 @@ The file always gets DEBUG, so every run has a complete timestamped record; ExPy
 - `attempt` (`ATTEMPT_ID`, one per process);
 - `phase` (`set_current_phase`, set by `@phase`, which also logs `phase_started`/`phase_completed`).
 
-Job events carry `data.item` (the job config's `item`: `fit_<i>`, `md_run_<slot>` (a replacement seed shares its original's slot), `structure_<job_id>`); the executor logs `job_succeeded` per finished job; retry/summary events (`fit_retry`, `fit_missing`, `fit_not_evaluated`, `md_no_steps`, `md_unfinished`) list `data.items`.
+Job events carry `data.item` (the job config's `item`: `fit_<i>`, `md_run_<slot>` (a replacement seed shares its original's slot), `structure_<job_id>`); the executor logs `job_succeeded` per finished job; retry/summary events (`fit_retry`, `fit_missing`, `fit_not_evaluated`, `prediction_retry`, `prediction_missing`, `dft_retry`, `md_no_steps`, `md_unfinished`) list `data.items`; `dft_failures` lists them by failure class (`high_accuracy_evaluation.md`).
 
 The report counts events instead of parsing log text, so **give a new warning an event code when the report should count it**, and a new retry path should give its jobs an `item` and name the items in its retry event.
 

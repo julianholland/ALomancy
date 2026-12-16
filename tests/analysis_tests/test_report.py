@@ -144,6 +144,20 @@ def finished_loop(tmp_path, monkeypatch, jobs_dict, shared_db):
         "summary",
         extra={"event": "dft_summary", "data": {"submitted": 5, "returned": 4}},
     )
+    _LOGGER.warning(
+        "1 of 5 DFT structure(s) failed",
+        extra={
+            "event": "dft_failures",
+            "data": {
+                "submitted": 5,
+                "failed": 1,
+                "by_class": {"scf_not_converged": 1},
+                "retried": 1,
+                "recovered": 1,
+                "items": {"scf_not_converged": ["structure_4"]},
+            },
+        },
+    )
     _LOGGER.info("jobs", extra={"event": "jobs_started", "data": {"n": 10}})
     _LOGGER.warning("Job 3 failed: boom", extra={"event": "job_failed"})
     _LOGGER.warning("something odd happened")
@@ -298,6 +312,7 @@ def test_stats_dft_and_model(finished_loop):
     assert stats["model"]["best_fit_idx"] == 0
     assert stats["model"]["errors"]["test"]["mae_f"] == pytest.approx(0.3)
     assert stats["events"]["by_event"]["job_failed"] == 1
+    assert dft["failures"]["by_class"] == {"scf_not_converged": 1}
     json.dumps(stats)  # report.json must be JSON-safe
 
 
@@ -339,6 +354,10 @@ def test_findings_from_a_finished_loop(finished_loop):
     assert "go_not_converged" in fired
     assert "1/3 geometry optimisations (33%)" in fired["go_not_converged"].message
     assert "dft_partial_failure" in fired
+    assert "1/5 DFT structures (20%) stopped because the SCF" in (
+        fired["dft_scf_failures"].message
+    )
+    assert "dft_walltime_failures" not in fired
     assert "remote_jobs_failed" in fired
     assert "redundancy_removed_new" not in fired
     assert notes == []
@@ -420,6 +439,8 @@ def test_report_markdown_sections_and_plots(finished_loop):
     ):
         assert heading in markdown
     assert "go_not_converged" in markdown
+    assert "- Failed: 1 SCF not converged (1 retried, 1 recovered)." in markdown
+    assert "| 1 (1 SCF not converged) |" in markdown
     assert "something odd happened" in markdown
     links = _image_links(markdown)
     assert "plots/training_set_composition.png" in links

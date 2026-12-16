@@ -73,7 +73,10 @@ and offers to delete its ExPyRe folders.
 $ alomancy report [--loop N | --all] [--results-dir PATH] [--config PATH]
 ```
 
-Writes the per-loop [report](reports.md) for an existing results directory.
+Writes the per-loop [report](reports.md) for an existing results directory. It opens
+the run's database read-only and never changes it. While the run is still going, its
+database is locked, so the command stops with an error: wait for the run to stop, or
+copy the run directory (`cp -a`) and report on the copy.
 
 | Option | Meaning |
 |---|---|
@@ -88,8 +91,10 @@ Writes the per-loop [report](reports.md) for an existing results directory.
 $ alomancy results --replot [--no-parity] [--results-dir PATH]
 ```
 
-Regenerates every plot from an existing results directory. Don't run it while a run
-is using that directory.
+Regenerates every plot from an existing results directory. It opens the run's
+database read-only. While the run is still going, its database is locked: the parity
+plots are then drawn from the prediction files, with raw energies per atom instead of
+formation energies, and a warning says so.
 
 | Option | Meaning |
 |---|---|

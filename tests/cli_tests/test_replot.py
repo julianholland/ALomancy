@@ -163,7 +163,7 @@ def test_replot_passes_db_and_loop_idx_when_global_database_exists(tmp_path):
         db_instance = m_db_cls.return_value
         replot_results(results)
 
-    m_db_cls.assert_called_once_with(str(results / "global_database"))
+    m_db_cls.assert_called_once_with(str(results / "global_database"), read_only=True)
     assert m_parity.call_count == 2
     loop_idxs = {call.kwargs["loop_idx"] for call in m_parity.call_args_list}
     assert loop_idxs == {0, 1}
@@ -190,14 +190,45 @@ def test_replot_no_global_database_dir_falls_back(tmp_path):
         mock.patch("alomancy.cli.replot.mae_al_loop_plot"),
         mock.patch("alomancy.cli.replot.timing_plots"),
         mock.patch("os.chdir"),
-        mock.patch("alomancy.cli.replot.GlobalDatabase") as m_db_cls,
     ):
         replot_results(results)
 
-    m_db_cls.assert_not_called()
+    assert not (results / "global_database").exists()
     for call in m_parity.call_args_list:
         assert call.kwargs["db"] is None
         assert call.kwargs["loop_idx"] == 0
+
+
+@pytest.mark.unit
+def test_replot_with_a_held_database_falls_back_to_prediction_files(tmp_path):
+    """A running run holds its database: replot must not open it read-write
+    (sage_lib would move the run's files aside); it plots without it."""
+    from alomancy.cli.replot import replot_results
+    from alomancy.database.global_database import DatabaseInUseError
+
+    results = _make_results_tree(tmp_path)
+
+    import polars as pl
+
+    with (
+        mock.patch("alomancy.cli.replot.plot_training_curves"),
+        mock.patch("alomancy.cli.replot.plot_dft_vs_model") as m_parity,
+        mock.patch(
+            "alomancy.cli.replot.metrics_by_loop",
+            return_value=pl.DataFrame([{"al_loop": 0, "mae_f": 0.1}]),
+        ),
+        mock.patch("alomancy.cli.replot.mae_al_loop_plot"),
+        mock.patch("alomancy.cli.replot.timing_plots"),
+        mock.patch("os.chdir"),
+        mock.patch(
+            "alomancy.cli.replot.GlobalDatabase",
+            side_effect=DatabaseInUseError("held"),
+        ),
+    ):
+        replot_results(results)
+
+    assert m_parity.call_args_list
+    assert all(call.kwargs["db"] is None for call in m_parity.call_args_list)
 
 
 @pytest.mark.unit

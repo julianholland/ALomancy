@@ -6,7 +6,7 @@ import time
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 import numpy as np
 from ase import Atoms
@@ -34,6 +34,11 @@ def _guarded_write(method):
 
     @functools.wraps(method)
     def wrapper(self, *args, **kwargs):
+        if self.read_only:
+            raise RuntimeError(
+                f"{method.__name__}: the database at {self.db_path} was "
+                "opened read-only."
+            )
         self.ensure_on_disk()
         n_before = self.partition.N
         try:
@@ -106,6 +111,19 @@ _SQLITE_SIDECARS = ("-wal", "-shm")
 class StaleWalError(RuntimeError):
     """A sage_lib storage copied back from a remote job has a -wal file
     that does not belong to its db_index.sqlite (see read_storage)."""
+
+
+class DatabaseInUseError(ValueError):
+    """A read-only open found the database held by another process (most
+    likely its run is still going): HDF5 refuses to lock the file."""
+
+
+def _raise_if_held(exc: OSError, message: str) -> NoReturn:
+    """Turn the HDF5 lock error a read-only open of a held sage_lib storage
+    raises into DatabaseInUseError(*message*); re-raise anything else."""
+    if "lock" not in str(exc).lower():
+        raise exc
+    raise DatabaseInUseError(message) from exc
 
 
 def _sqlite_journal_byte(sqlite_path: Path) -> int:
@@ -290,13 +308,40 @@ class GlobalDatabase:
     modules still work with xyz files and are unaware of the DB.
     """
 
-    def __init__(self, db_path: str = "results/global_database") -> None:
-        Path(db_path).mkdir(parents=True, exist_ok=True)
+    def __init__(
+        self, db_path: str = "results/global_database", read_only: bool = False
+    ) -> None:
+        """Open (read-write, creating it if missing) the database at
+        *db_path*. With *read_only*, open an existing database without
+        changing anything on disk, for readers of another process's run
+        (replot, report): a read-write open of a database a run holds makes
+        sage_lib move that run's files aside. A held database then raises
+        DatabaseInUseError, a missing one FileNotFoundError, and every write
+        raises RuntimeError."""
         self.db_path = Path(db_path)
+        self.read_only = read_only
+        if read_only:
+            if not (self.db_path / "hybrid_local" / "db_index.sqlite").exists():
+                raise FileNotFoundError(f"No ALomancy database at {db_path}.")
+        else:
+            self.db_path.mkdir(parents=True, exist_ok=True)
         self._open()
 
     def _open(self) -> None:
-        self.partition = Partition(path=str(self.db_path), storage="hybrid")
+        if self.read_only:
+            try:
+                self.partition = Partition(
+                    path=str(self.db_path), storage="hybrid", access="ro"
+                )
+            except OSError as exc:
+                _raise_if_held(
+                    exc,
+                    f"The database at {self.db_path} is open in another process "
+                    "(most likely its run is still going). Wait for the run to "
+                    "stop, or copy the database (cp -a) and read the copy.",
+                )
+        else:
+            self.partition = Partition(path=str(self.db_path), storage="hybrid")
         self._open_inodes = {path: _inode(path) for path in self._store_paths()}
 
     # ------------------------------------------------------------------
@@ -580,13 +625,12 @@ class GlobalDatabase:
         except FileNotFoundError as exc:
             raise FileNotFoundError(f"No ALomancy database at {source}.") from exc
         except OSError as exc:
-            if "lock" not in str(exc).lower():
-                raise
-            raise ValueError(
+            _raise_if_held(
+                exc,
                 f"start_from.database {source} is open in another process "
                 "(most likely its run is still going). Stop that run, or copy "
-                "the database (cp -a) and point start_from.database at the copy."
-            ) from exc
+                "the database (cp -a) and point start_from.database at the copy.",
+            )
         if not containers:
             raise ValueError(
                 f"start_from.database {source} holds no structures; nothing to "

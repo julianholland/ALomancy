@@ -3392,12 +3392,20 @@ class ActiveLearningWorkflow(ABC):
         ctx: LoopContext,
         models: list[TrainedModel],
         structures: list[Atoms],
-    ) -> list[dict]:
+        *,
+        min_successful: int = 1,
+        required: TrainedModel | None = None,
+    ) -> list[tuple[TrainedModel, dict]]:
         """Energies/forces of *structures* from every model, as one parallel
-        remote batch on the structure-generation HPC. Returns one
-        ``{"forces": [...], "energies": [...]}`` per model (same order as
-        *models*, each index-aligned with *structures*); raises if any
-        model's prediction fails."""
+        remote batch on the structure-generation HPC.
+
+        A model whose prediction job fails is submitted once more, as a
+        failed fit is (unless every model failed with the same error, which a
+        retry would only repeat). Returns ``(model, {"forces": [...],
+        "energies": [...]})`` for each model that succeeded, in the order of
+        *models*, each index-aligned with *structures*. Raises RuntimeError if
+        fewer than *min_successful* succeeded, or *required* (e.g. the model
+        that generated the candidates) did not."""
         sg_config = self.jobs_dict["structure_generation"]
         trainer_name = self.training_config.get("trainer", "mace")
         remote_info = get_remote_info(
@@ -3408,24 +3416,108 @@ class ActiveLearningWorkflow(ABC):
             },
             input_files=[m.model_path for m in models],
         )
-        job_configs = [
-            {
-                "function_kwargs": {
-                    "structure_list": structures,
-                    "model_path": m.model_path,
-                    "trainer": trainer_name,
-                    "trainer_config": self.training_config,
+        results: dict[int, dict] = {}
+        errors: dict[int, str | None] = {}
+
+        def submit(batch: list[TrainedModel]) -> None:
+            job_configs = [
+                {
+                    "function_kwargs": {
+                        "structure_list": structures,
+                        "model_path": m.model_path,
+                        "trainer": trainer_name,
+                        "trainer_config": self.training_config,
+                    },
+                    "item": f"fit_{m.fit_idx}",
                 }
-            }
-            for m in models
-        ]
-        results = submit_n(predict_with_model, job_configs, remote_info)
-        for m, result in zip(models, results, strict=True):
-            if result is None:
-                raise RuntimeError(
-                    f"Prediction failed for fit_{m.fit_idx} on {ctx.base_name}."
-                )
-        return list(results)
+                for m in batch
+            ]
+            failures: dict[int, str] = {}
+            outputs = submit_n(
+                predict_with_model, job_configs, remote_info, failures=failures
+            )
+            for position, (m, output) in enumerate(zip(batch, outputs, strict=True)):
+                if output is None:
+                    errors[m.fit_idx] = failures.get(position)
+                else:
+                    results[m.fit_idx] = output
+                    errors.pop(m.fit_idx, None)
+
+        submit(models)
+        failed = [m for m in models if m.fit_idx not in results]
+        same_error = {errors.get(m.fit_idx) for m in failed}
+        if (
+            len(failed) > 1
+            and len(failed) == len(models)
+            and len(same_error) == 1
+            and None not in same_error
+        ):
+            # Every model failed the same way (no GPU, a missing ExPyRe
+            # system): a retry would only fail again.
+            logger.warning(
+                "Prediction for %s: all %d models failed with the same "
+                "error, so they are not retried: %s",
+                ctx.base_name,
+                len(failed),
+                next(iter(same_error)),
+                extra={
+                    "event": "prediction_retry_skipped",
+                    "data": {"n": len(failed), "total": len(models)},
+                },
+            )
+            failed = []
+        if failed:
+            logger.warning(
+                "Prediction for %s: %s failed; retrying them once.",
+                ctx.base_name,
+                ", ".join(f"fit_{m.fit_idx}" for m in failed),
+                extra={
+                    "event": "prediction_retry",
+                    "data": {
+                        "n": len(failed),
+                        "total": len(models),
+                        "items": [f"fit_{m.fit_idx}" for m in failed],
+                    },
+                },
+            )
+            submit(failed)
+
+        missing = [m for m in models if m.fit_idx not in results]
+        first_error = next(
+            (errors[m.fit_idx] for m in missing if errors.get(m.fit_idx)), None
+        )
+        detail = f" First error: {first_error}" if first_error else ""
+        if required is not None and required.fit_idx not in results:
+            raise RuntimeError(
+                f"Prediction failed for fit_{required.fit_idx} on "
+                f"{ctx.base_name}, which this loop needs (it generated the "
+                f"candidates).{detail}"
+            )
+        if len(results) < min_successful:
+            raise RuntimeError(
+                f"Prediction for {ctx.base_name}: only {len(results)} of "
+                f"{len(models)} models succeeded ("
+                + ", ".join(f"fit_{m.fit_idx}" for m in missing)
+                + f" failed); this workflow needs at least {min_successful}."
+                + detail
+            )
+        if missing:
+            logger.warning(
+                "Prediction for %s: %s failed after a retry; proceeding with "
+                "the other %d models.",
+                ctx.base_name,
+                ", ".join(f"fit_{m.fit_idx}" for m in missing),
+                len(results),
+                extra={
+                    "event": "prediction_missing",
+                    "data": {
+                        "n": len(missing),
+                        "total": len(models),
+                        "items": [f"fit_{m.fit_idx}" for m in missing],
+                    },
+                },
+            )
+        return [(m, results[m.fit_idx]) for m in models if m.fit_idx in results]
 
     @phase("mlip_relax", load=_load_mlip_relaxed)
     def _mlip_relax(

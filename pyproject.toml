@@ -31,7 +31,7 @@ dependencies = [
     "tqdm>=4.60.0",
     "rich>=13",
     "matplotlib>=3.5.0",
-    "expyre-wfl>=0.1.0",
+    "expyre-wfl>=0.1.6,<0.2",
     "mp_api>=0.40.0",
     "pymatgen>2024.2.20",
     "sage_lib>=0.1.9.13",
