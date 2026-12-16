@@ -53,7 +53,20 @@ def validation_models(
         )
     metadata = json.loads(metadata_path.read_text())
 
+    # The fit's file name is the backend's (MACE compiled .model, SevenNet
+    # .pth): ask the trainer, as _update_best_model does.
+    trainer_obj = get_trainer(trainer, training_config)
+    training_dir = results_dir / f"al_loop_{metadata['al_loop']}" / "training"
+    # best_model/ holds a copy of the best fit's model. The fit's own file is
+    # used when it's there: the validation runs as a remote job in the
+    # background, and the next loop's training replaces best_model/.
     best_path = results_dir / _BEST_MODEL_DIR / metadata["model_file"]
+    if metadata.get("fit_idx") is not None:
+        fit_model = trainer_obj.deployable_model_path(
+            training_dir / f"fit_{metadata['fit_idx']}"
+        )
+        if fit_model is not None and Path(fit_model).is_file():
+            best_path = Path(fit_model)
     best = ValidationModel(
         label="best",
         spec=CalculatorSpec(trainer, training_config, str(best_path)),
@@ -62,10 +75,6 @@ def validation_models(
     if not committee:
         return [best]
 
-    # The fit's file name is the backend's (MACE compiled .model, SevenNet
-    # .pth): ask the trainer, as _update_best_model does.
-    trainer_obj = get_trainer(trainer, training_config)
-    training_dir = results_dir / f"al_loop_{metadata['al_loop']}" / "training"
     fit_dirs = sorted(
         (p for p in training_dir.glob("fit_*") if p.is_dir()),
         key=_fit_index,  # numeric: fit_10 after fit_9, not after fit_1

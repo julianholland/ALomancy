@@ -211,6 +211,21 @@ def _sections(workflow: Any, stats: dict, plots_dir: Path | None) -> list[Sectio
         lambda: workflow.report_sections(stats, plots_dir),
     )
     sections.extend(own or [])
+    if (getattr(workflow, "external_property_validation", None) or {}).get("enabled"):
+        from alomancy.analysis.report.sections import (
+            external_property_validation_section,
+        )
+
+        validation = _attempt(
+            "external property validation report section",
+            lambda: external_property_validation_section(
+                int(stats["loop"]),
+                running=sorted(getattr(workflow, "_validation_jobs", {})),
+                plots_dir=plots_dir,
+            ),
+        )
+        if validation is not None:
+            sections.append(validation)
     return sections
 
 

@@ -80,11 +80,22 @@ To add a QoI: write the module, register it, and add its defaults to `TEST_DEFAU
 
 ## Running it (`external_property_validation/runner.py`, `models.py`, `relaxation.py`, `dispersion.py`)
 
-- `ActiveLearningWorkflow.validate_external_properties(ctx)` is called from `finish_loop` (when `running_for: every_loop`) and from `finish_final_training` (always).
-- It is `@phase("external_property_validation")`, and restart loads the summary.
-- An exception is logged (`external_property_validation_failed`), never raised, and leaves the phase undone.
-- `run_external_property_validation` does no DB access and submits nothing; the models run locally on `device`:
-  - `validation_models` gives the best model plus, with `committee_uncertainty`, every fit of its loop;
+**A remote job in the background of the loop.** The results are for viewing only, so the loop never waits for them.
+- **Submission:** `ActiveLearningWorkflow._start_external_property_validation(ctx)` runs at the start of `high_accuracy_evaluate` (every workflow), and in `finish_final_training`. It needs the validation to be due (`running_for: every_loop`, or the final training), not done, and not already running.
+  - MD and committee scoring are finished by then, so the GPU job runs while DFT runs on CPU nodes.
+  - It runs on structure_generation's `hpc` and `max_time`, as committee prediction does. A section without them raises at construction.
+- **On the main thread**, `validation_structures` reads the DB (sage_lib isn't thread-safe) and `validation_models` resolves the models. The best model is its fit's own file under `al_loop_<n>/training/fit_<i>/`, not `best_model/`, which the next loop replaces. The model files are the job's `input_files`, and `results/al_loop_<n>/external_property_validation/` its output.
+- **The background thread** is a daemon `threading.Thread` holding one `submit_n(run_external_property_validation_job, ...)` call, which fills in a `Future` kept in `self._validation_jobs[loop]`.
+  - Daemon, not a `ThreadPoolExecutor`: those are joined at interpreter exit, so a crashed or interrupted run would hang until the remote job ended. The job stays in ExPyRe's DB for the restart to reconnect to.
+  - The thread only submits and waits. It runs neither the `@phase` bookkeeping nor any plotting (pyplot isn't thread-safe).
+  - Its events carry its own loop and phase (`logging_config.tag_thread`; the executor's workers take their submitter's tags through `inherit_thread_tags`), not the main thread's step.
+- **Collection, on the main thread** (`_collect_external_property_validations`): `finish_loop` collects whatever has finished without waiting; `finish_final_training` and the end of `ALomancy.run` (`wait_for_background_jobs`) wait for all of them.
+  - A success writes `external_property_validation.done` in its loop and redraws the across-loop plots.
+  - A failure is logged (`external_property_validation_failed`) and leaves the phase undone. A failure before submission (no model yet) is logged the same way. Neither ever fails the run.
+- **Restart** (`_resume_external_property_validation`, end of `prepare_run`): the latest finished loop whose validation is due but not done is started again. It's the same job (`canonical_args`, same model files), so ExPyRe reconnects to it if it's still queued. Older unfinished ones are left, with a log line.
+- **Report:** `analysis/report/sections.external_property_validation_section` shows the newest loop ≤ the report's with a comparison CSV, says which loops are still running, lists the scalar comparisons (at most 30 rows; the rest are in the CSV), and copies the across-loop and `plots/errors/` plots into the report.
+- `run_external_property_validation_job` (module-level: ExPyRe pickles by reference) builds the models from `{label, model_path, is_best}` dicts (`models_for_job`) and resolves `device` on the node (`resolve_device`: `auto`, the default, is cuda when torch sees a GPU). It then calls `run_external_property_validation`, which does no DB access and submits nothing:
+  - the models given: the best model plus, with `committee_uncertainty`, every fit of its loop (`validation_models`);
   - `relax_structure` relaxes cell and ions with `FixSymmetry`;
   - each property listed for the structure's config_type is run with that config_type's settings, plus a `+D3` run (`with_d3`: a torch-dftd `SumCalculator`) of the properties with `d3: true`;
   - `_aggregate` gives the committee mean/std per variant;

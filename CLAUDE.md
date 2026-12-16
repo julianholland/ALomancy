@@ -59,6 +59,8 @@ ALomancy runs active learning (AL) for machine-learned interatomic potentials (M
 | `cli/` | `docs/architecture/cli.md` |
 | `external_property_validation/` (QoIs such as EOS and elastic constants vs `qoi_<name>` references on DB structures, MP references, DFT references, D3) | `docs/architecture/external_property_validation.md` |
 
+Planned work: `TODO.md` (checklist by release and priority) and `ROADMAP.md` (the detail per item). Add items with `/al-todo`; `/publish` carries open items forward at each release.
+
 User-facing docs (published on Read the Docs): `docs/quickstart.md`, `docs/starting_a_run.md`, `docs/examples.md`, `docs/reports.md`, `docs/writing_a_workflow.md`, `docs/deprecations.md`.
 
 When a change alters what one of these files says, update it in the same change. `tests/test_architecture_docs.py` checks that every source path and `path.name` reference in them (and in this file) still exists.

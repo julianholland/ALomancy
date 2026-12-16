@@ -9,6 +9,7 @@ through a registered backend-free trainer."""
 
 import json
 import logging
+import threading
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -343,8 +344,65 @@ def test_nothing_is_computed_without_recalculate(minimal_jobs_dict, shared_db, e
 
 
 # --------------------------------------------------------------------------
-# the validation phase
+# the validation phase: a remote job in the background of the loop
 # --------------------------------------------------------------------------
+
+
+class _RemoteStandIn:
+    """Stands in for submit_n: runs the real remote function in-process
+    (in the background thread that calls it), after *gate* is set, and
+    records what it was given. A raising job gives None and a failure, as
+    submit_n does."""
+
+    def __init__(self, *, held: bool = False, fail: bool = False):
+        self.gate = threading.Event()
+        if not held:
+            self.gate.set()
+        self.fail = fail
+        self.calls: list[dict] = []
+
+    def __call__(self, function, job_configs, remote_info, failures=None, **_kw):
+        (job,) = job_configs
+        self.calls.append({"job": job, "remote_info": remote_info})
+        self.gate.wait(timeout=30)
+        try:
+            if self.fail:
+                raise RuntimeError("remote validation exploded")
+            return [function(**job["function_kwargs"])]
+        except Exception as exc:
+            if failures is not None:
+                failures[0] = str(exc)
+            return [None]
+
+
+@pytest.fixture
+def remote(monkeypatch):
+    def install(**kwargs) -> _RemoteStandIn:
+        stand_in = _RemoteStandIn(**kwargs)
+        monkeypatch.setattr(alw, "submit_n", stand_in)
+        return stand_in
+
+    return install
+
+
+def _trained_loop(loop: int = 0) -> Path:
+    """best_model/ and the fit it was copied from, after loop *loop*."""
+    fit = Path(f"results/al_loop_{loop}/training/fit_0")
+    fit.mkdir(parents=True)
+    (fit / _trainers.MODEL_FILE).write_text("")
+    best = Path("results/best_model")
+    best.mkdir(parents=True, exist_ok=True)
+    (best / _trainers.MODEL_FILE).write_text("")
+    (best / "model_metadata.json").write_text(
+        json.dumps({"al_loop": loop, "fit_idx": 0, "model_file": _trainers.MODEL_FILE})
+    )
+    return fit / _trainers.MODEL_FILE
+
+
+_DONE = "external_property_validation.done"
+_SUMMARY = Path(
+    "external_property_validation/external_property_validation_summary.json"
+)
 
 
 @pytest.mark.unit
@@ -357,53 +415,212 @@ def test_nothing_is_computed_without_recalculate(minimal_jobs_dict, shared_db, e
         ("every_loop", True, True),
     ],
 )
-def test_validation_runs_when_due(
-    minimal_jobs_dict, shared_db, running_for, final, runs
+def test_validation_is_a_remote_job_when_due(
+    minimal_jobs_dict, shared_db, remote, running_for, final, runs
 ):
+    stand_in = remote()
     wf = _workflow(
         minimal_jobs_dict,
         shared_db,
         {**_SECTION, "running_for": running_for, "committee_uncertainty": False},
     )
     shared_db.add_structures([_crystal()], split="train", skip_duplicates=False)
-    _best_model()
-    summary = wf.validate_external_properties(_ctx(1, final=final))
-    out = Path("results/al_loop_1/external_property_validation")
-    assert (summary is not None) is runs
-    assert (out / "external_property_validation_summary.json").is_file() is runs
-    if runs:
-        (name,) = summary["structures"]
-        assert name == "Pd_init_crystal_0"
-        assert summary["al_loop"] == 1
+    fit_model = _trained_loop(0)
+    wf._start_external_property_validation(_ctx(0, final=final))
+    wf.wait_for_background_jobs()
+
+    assert bool(stand_in.calls) is runs
+    assert Path("results/al_loop_0", _DONE).is_file() is runs
+    if not runs:
+        return
+    (call,) = stand_in.calls
+    # structure_generation's profile and walltime, with the loop's own fit
+    # (not best_model/, which the next loop replaces) uploaded.
+    assert call["remote_info"].job_name == "external_property_validation"
+    assert call["remote_info"].input_files == [str(fit_model)]
+    kwargs = call["job"]["function_kwargs"]
+    assert [m["model_path"] for m in kwargs["models"]] == [str(fit_model)]
+    assert call["job"]["output_files"] == [
+        "results/al_loop_0/external_property_validation"
+    ]
+    summary = json.loads(Path("results/al_loop_0", _SUMMARY).read_text())
+    (name,) = summary["structures"]
+    assert name == "Pd_init_crystal_0"
+    assert summary["al_loop"] == 0
 
 
 @pytest.mark.unit
-def test_a_finished_validation_is_loaded_on_restart(minimal_jobs_dict, shared_db):
-    section = {**_SECTION, "running_for": "every_loop", "committee_uncertainty": False}
+def test_the_loop_never_waits_for_the_validation(minimal_jobs_dict, shared_db, remote):
+    from alomancy.analysis.report.sections import (
+        external_property_validation_section,
+    )
+
+    stand_in = remote(held=True)
+    wf = _workflow(
+        minimal_jobs_dict,
+        shared_db,
+        {**_SECTION, "running_for": "every_loop", "committee_uncertainty": False},
+    )
     shared_db.add_structures([_crystal()], split="train", skip_duplicates=False)
-    _best_model()
-    first = _workflow(
-        minimal_jobs_dict, shared_db, section
-    ).validate_external_properties(_ctx(0))
-    assert Path("results/al_loop_0/external_property_validation.done").is_file()
+    _trained_loop(0)
+    wf._start_external_property_validation(_ctx(0))
+    wf._start_external_property_validation(_ctx(0))  # never twice
 
-    # The model changes; a restarted run reloads the finished phase instead.
-    Path("results/best_model/model_metadata.json").unlink()
-    again = _workflow(
-        minimal_jobs_dict, shared_db, section
-    ).validate_external_properties(_ctx(0))
-    assert again == first
+    # The job is still held: collecting doesn't wait, nothing is done yet,
+    # and the report says so.
+    wf._collect_external_property_validations(wait=False)
+    assert not Path("results/al_loop_0", _DONE).exists()
+    section = external_property_validation_section(
+        0, running=sorted(wf._validation_jobs), plots_dir=None
+    )
+    assert "No results yet. Loop(s) 0 still running." in section.lines[0]
+
+    stand_in.gate.set()
+    wf.wait_for_background_jobs()
+    assert Path("results/al_loop_0", _DONE).is_file()
+    assert len(stand_in.calls) == 1
+    assert wf._validation_jobs == {}
 
 
 @pytest.mark.unit
-def test_a_failing_validation_never_fails_the_run(
-    minimal_jobs_dict, shared_db, request
+def test_a_failing_remote_validation_never_fails_the_run(
+    minimal_jobs_dict, shared_db, remote, request
 ):
+    remote(fail=True)
     wf = _workflow(
         minimal_jobs_dict, shared_db, {**_SECTION, "running_for": "every_loop"}
     )
     events = request.getfixturevalue("events")  # after setup_logging
-    # no best model yet
-    assert wf.validate_external_properties(_ctx(0)) is None
+    shared_db.add_structures([_crystal()], split="train", skip_duplicates=False)
+    _trained_loop(0)
+    wf._start_external_property_validation(_ctx(0))
+    wf.wait_for_background_jobs()
     assert "external_property_validation_failed" in events
-    assert not Path("results/al_loop_0/external_property_validation.done").exists()
+    assert not Path("results/al_loop_0", _DONE).exists()
+
+
+@pytest.mark.unit
+def test_no_model_yet_is_logged_and_nothing_is_submitted(
+    minimal_jobs_dict, shared_db, remote, request
+):
+    stand_in = remote()
+    wf = _workflow(
+        minimal_jobs_dict, shared_db, {**_SECTION, "running_for": "every_loop"}
+    )
+    events = request.getfixturevalue("events")
+    wf._start_external_property_validation(_ctx(0))
+    assert stand_in.calls == []
+    assert "external_property_validation_failed" in events
+
+
+@pytest.mark.unit
+def test_a_done_validation_is_not_submitted_again(minimal_jobs_dict, shared_db, remote):
+    stand_in = remote()
+    section = {**_SECTION, "running_for": "every_loop", "committee_uncertainty": False}
+    shared_db.add_structures([_crystal()], split="train", skip_duplicates=False)
+    _trained_loop(0)
+    first = _workflow(minimal_jobs_dict, shared_db, section)
+    first._start_external_property_validation(_ctx(0))
+    first.wait_for_background_jobs()
+    again = _workflow(minimal_jobs_dict, shared_db, section)
+    again._start_external_property_validation(_ctx(0))
+    assert len(stand_in.calls) == 1 and again._validation_jobs == {}
+
+
+@pytest.mark.unit
+def test_a_restart_resubmits_the_unfinished_validation_unchanged(
+    minimal_jobs_dict, shared_db, remote
+):
+    """The run stopped while loop 0's validation was queued: the restart
+    submits the same job (same pickled arguments after canonical_args, same
+    input files), so ExPyRe reconnects to the queued one."""
+    import pickle
+
+    from alomancy.remote_submission.canonical import canonical_args
+
+    stand_in = remote(held=True)
+    section = {**_SECTION, "running_for": "every_loop", "committee_uncertainty": False}
+    shared_db.add_structures([_crystal()], split="train", skip_duplicates=False)
+    _trained_loop(0)
+    _workflow(
+        minimal_jobs_dict, shared_db, section
+    )._start_external_property_validation(_ctx(0))
+    Path("results/al_loop_0/loop.done").write_text("")  # the loop itself finished
+
+    restarted = _workflow(minimal_jobs_dict, shared_db, section)
+    restarted._resume_external_property_validation(start=1)
+    stand_in.gate.set()
+    restarted.wait_for_background_jobs()
+
+    first, again = stand_in.calls
+    assert again["remote_info"].input_files == first["remote_info"].input_files
+    assert pickle.dumps(
+        canonical_args(again["job"]["function_kwargs"])
+    ) == pickle.dumps(canonical_args(first["job"]["function_kwargs"]))
+    assert Path("results/al_loop_0", _DONE).is_file()
+
+
+@pytest.mark.unit
+def test_the_validation_needs_structure_generations_profile(
+    minimal_jobs_dict, shared_db
+):
+    with pytest.raises(ValueError, match="structure_generation's HPC profile"):
+        _workflow(
+            minimal_jobs_dict, shared_db, _SECTION, drop=("structure_generation",)
+        )
+
+
+@pytest.mark.unit
+def test_report_shows_the_latest_finished_results(tmp_path):
+    from alomancy.analysis.report.sections import (
+        external_property_validation_section,
+    )
+    from alomancy.external_property_validation.runner import (
+        COMPARISON_FILE,
+        comparison_table,
+    )
+
+    summary = {
+        "al_loop": 1,
+        "structures": {
+            "Pd_init_crystal_0": {
+                "config_type": "init_crystal",
+                "comparison": {
+                    "eos": [
+                        {
+                            "model": "best",
+                            "source": "dft",
+                            "level_of_theory": "qe",
+                            "keys": {
+                                "bulk_modulus_GPa": {
+                                    "model": 165.0,
+                                    "reference": 150.0,
+                                },
+                                "eigen": {"model": [1.0, 2.0], "reference": [1.0, 2.0]},
+                            },
+                        }
+                    ]
+                },
+            }
+        },
+    }
+    out = Path("results/al_loop_1/external_property_validation")
+    out.mkdir(parents=True)
+    comparison_table(summary).write_csv(out / COMPARISON_FILE)
+    (out / "plots" / "errors").mkdir(parents=True)
+    (out / "plots" / "errors" / "qoi_error_eos.png").write_bytes(b"png")
+
+    section = external_property_validation_section(
+        3, running=[2, 3], plots_dir=tmp_path / "report_plots"
+    )
+    assert section.lines[0].startswith("- Results of loop 1 (the latest finished).")
+    assert "Loop(s) 2, 3 still running." in section.lines[0]
+    rows = [line for line in section.lines if line.startswith("| Pd_")]
+    # Scalar keys only; the eigenvalue elements stay in the CSV.
+    assert rows == [
+        "| Pd_init_crystal_0 | eos: bulk_modulus_GPa | best | dft | 165 | 150 | +10.0 % |"
+    ]
+    assert [p.name for p in section.plots] == [
+        "external_property_validation_qoi_error_eos.png"
+    ]
+    assert section.plots[0].is_file()

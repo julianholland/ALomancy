@@ -175,10 +175,12 @@ import json
 import logging
 import os
 import shutil
+import threading
 import urllib.error
 import urllib.request
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterator
+from concurrent.futures import Future
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -211,6 +213,7 @@ from alomancy.external_property_validation.config import (
 from alomancy.external_property_validation.existing_data import (
     stretch_frames_by_parent,
 )
+from alomancy.external_property_validation.models import validation_models
 from alomancy.external_property_validation.plots import (
     plot_errors_across_loops,
     read_comparisons_across_loops,
@@ -227,10 +230,8 @@ from alomancy.external_property_validation.runner import (
     COMPARISON_FILE as _EXTERNAL_PROPERTY_COMPARISON_FILE,
 )
 from alomancy.external_property_validation.runner import (
-    SUMMARY_FILE as _EXTERNAL_PROPERTY_SUMMARY_FILE,
-)
-from alomancy.external_property_validation.runner import (
-    run_external_property_validation,
+    models_for_job,
+    run_external_property_validation_job,
 )
 from alomancy.external_property_validation.structures import (
     attach_mp_references,
@@ -314,6 +315,7 @@ from alomancy.utils.logging_config import (
     set_current_loop,
     set_current_phase,
     setup_logging,
+    tag_thread,
 )
 from alomancy.utils.remote_ssh import (
     check_expyre_systems,
@@ -1185,22 +1187,6 @@ def _load_high_accuracy_results(
     return self._label_new_structures(ctx, labelled)
 
 
-def _load_external_property_validation(
-    self: "ActiveLearningWorkflow",  # noqa: ARG001 -- phase loader signature
-    ctx: LoopContext,
-    *_args: Any,
-    **_kwargs: Any,
-) -> dict:
-    """external_property_validation.done loader: the summary it wrote."""
-    path = (
-        ctx.workdir
-        / _EXTERNAL_PROPERTY_VALIDATION_NAME
-        / _EXTERNAL_PROPERTY_SUMMARY_FILE
-    )
-    summary: dict = json.loads(path.read_text())
-    return summary
-
-
 def _fit_dir(base_name: str, fit_idx: int) -> Path:
     """results/<loop>/training/fit_<i>: where fit *fit_idx* of a loop lives."""
     return Path("results", base_name, _TRAINING_NAME, f"fit_{fit_idx}")
@@ -1421,10 +1407,20 @@ class ActiveLearningWorkflow(ABC):
         self.external_property_validation = resolve_external_property_validation_config(
             general_config.get(_EXTERNAL_PROPERTY_VALIDATION_KEY)
         )
+        # loop -> the remote validation job running in the background
+        # (_start_external_property_validation).
+        self._validation_jobs: dict[int, tuple[LoopContext, Future]] = {}
         if self.external_property_validation["enabled"]:
             validate_external_property_validation_config(
                 self.external_property_validation
             )
+            sg_section = jobs_dict.get(_STRUCTURE_GENERATION_NAME) or {}
+            if not sg_section.get("hpc") or not sg_section.get("max_time"):
+                raise ValueError(
+                    f"general.{_EXTERNAL_PROPERTY_VALIDATION_KEY} runs as a remote "
+                    "job on structure_generation's HPC profile, with its max_time: "
+                    "set structure_generation.hpc and .max_time."
+                )
             if recalculate_pairs(
                 self.external_property_validation
             ) and not jobs_dict.get(_HIGH_ACCURACY_EVALUATION_NAME):
@@ -2713,6 +2709,7 @@ class ActiveLearningWorkflow(ABC):
 
         self._prepare_qoi_references()
         self._curate_dataset()
+        self._resume_external_property_validation(int(effective_start))
         return int(effective_start)
 
     def _prepare_qoi_references(self) -> None:
@@ -3524,7 +3521,11 @@ class ActiveLearningWorkflow(ABC):
         """DFT-label AL-generated *structures*: each is relaxed until its
         max force is at most high_accuracy_evaluation.force_ceiling (null =
         single point), then labelled with this workflow's
-        NEW_STRUCTURE_CONFIG_TYPE and the loop number."""
+        NEW_STRUCTURE_CONFIG_TYPE and the loop number. The loop's external
+        property validation (when due) is submitted first and runs in the
+        background meanwhile: the GPU is free once generation and scoring
+        are done, and DFT runs on CPU nodes."""
+        self._start_external_property_validation(ctx)
         for i, structure in enumerate(structures):
             structure.info["job_id"] = i
             # Set explicitly: a candidate can inherit needs_relaxation=True
@@ -3648,7 +3649,10 @@ class ActiveLearningWorkflow(ABC):
             "the best model is in results/best_model/.",
             ctx.loop,
         )
-        self.validate_external_properties(ctx)
+        self._start_external_property_validation(ctx)
+        # Nothing comes after the final training: wait for its validation
+        # (and any earlier one still running) so the final report has it.
+        self._collect_external_property_validations(wait=True)
         self._write_loop_report(ctx)
 
     def finish_loop(self, ctx: LoopContext) -> None:
@@ -3656,7 +3660,9 @@ class ActiveLearningWorkflow(ABC):
         removal on the grown database, the external property validation
         (with running_for: every_loop), then mark the loop done."""
         self._curate_dataset(ctx.base_name)
-        self.validate_external_properties(ctx)
+        # Never waits: a validation still running is collected by a later
+        # loop, and the report shows the latest finished one.
+        self._collect_external_property_validations(wait=False)
         self._mark_phase_done(ctx.base_name, "loop")
         self._write_loop_report(ctx)
         logger.debug(
@@ -3669,48 +3675,195 @@ class ActiveLearningWorkflow(ABC):
 
             timing_plots(self.log_file, Path("results", "current_plots"))
 
-    def validate_external_properties(self, ctx: LoopContext) -> dict | None:
-        """The external property validation of this loop's best model, when
-        it is enabled and due (every loop, or only the final training).
-        Never fails the run: an error is logged
-        (``external_property_validation_failed``) and the phase stays
-        undone, so a restart tries again. Returns the summary, or None."""
+    def _validation_due(self, ctx: LoopContext) -> bool:
         cfg = self.external_property_validation
-        if not cfg["enabled"] or not (ctx.final or cfg["running_for"] == "every_loop"):
-            return None
+        return bool(cfg["enabled"]) and (
+            ctx.final or cfg["running_for"] == "every_loop"
+        )
+
+    def _start_external_property_validation(self, ctx: LoopContext) -> None:
+        """Submit this loop's external property validation as a remote job
+        (structure_generation's profile and max_time, as committee
+        prediction) in a background thread, when it is due, not done and
+        not already running. Never raises: it is for viewing only, so a
+        problem is logged (``external_property_validation_failed``).
+
+        The DB and the model files are read here, on the main thread
+        (sage_lib isn't thread-safe); the thread only submits and waits. It
+        doesn't run the ``@phase`` bookkeeping either (set_current_phase is
+        process-wide and labels the main thread's log events):
+        ``_collect_external_property_validations`` does, on the main
+        thread."""
+        if not self._validation_due(ctx) or ctx.loop in self._validation_jobs:
+            return
+        if self._phase_done(ctx.base_name, _EXTERNAL_PROPERTY_VALIDATION_NAME):
+            return
+        cfg = self.external_property_validation
         try:
-            summary: dict = self._external_property_validation_phase(ctx)
+            trainer = self.training_config.get("trainer", "mace")
+            models = validation_models(
+                Path("results"),
+                trainer,
+                self.training_config,
+                committee=cfg["committee_uncertainty"],
+            )
+            structures = validation_structures(self.db, list(cfg["config_types"]))
+            sg_config = self.jobs_dict[_STRUCTURE_GENERATION_NAME]
+            model_paths = [m.spec.model_path for m in models]
+            remote_info = get_remote_info(
+                {
+                    "hpc": sg_config["hpc"],
+                    "name": _EXTERNAL_PROPERTY_VALIDATION_NAME,
+                    "max_time": sg_config["max_time"],
+                },
+                input_files=list(dict.fromkeys(model_paths)),
+            )
+            out_dir = ctx.workdir / _EXTERNAL_PROPERTY_VALIDATION_NAME
+            job = {
+                "function_kwargs": {
+                    "cfg": cfg,
+                    "structures": structures,
+                    "models": models_for_job(models),
+                    "trainer": trainer,
+                    "training_config": self.training_config,
+                    "out_dir": str(out_dir),
+                    "seed": self.seed,
+                    "al_loop": ctx.loop,
+                    "plots": self.plots,
+                },
+                "output_files": [str(out_dir)],
+                "item": f"{_EXTERNAL_PROPERTY_VALIDATION_NAME}_{ctx.loop}",
+            }
         except Exception as exc:
-            logger.warning(
-                "External property validation of %s failed: %s",
+            self._log_validation_failure(ctx, exc)
+            return
+
+        future: Future = Future()
+
+        def _run() -> None:
+            # Its events are the validation's, not the main thread's step.
+            tag_thread(ctx.loop, _EXTERNAL_PROPERTY_VALIDATION_NAME)
+            failures: dict[int, str] = {}
+            try:
+                (result,) = submit_n(
+                    run_external_property_validation_job,
+                    [job],
+                    remote_info,
+                    failures=failures,
+                )
+                if result is None:
+                    raise RuntimeError(
+                        failures.get(0, "the remote validation job failed")
+                    )
+                future.set_result(result)
+            except BaseException as exc:  # reported on the main thread
+                future.set_exception(exc)
+
+        # A daemon thread, not a ThreadPoolExecutor: those are joined at
+        # interpreter exit, so a crashed or interrupted run would hang until
+        # the remote job ended. The job stays in ExPyRe's DB for the
+        # restart to reconnect to.
+        threading.Thread(
+            target=_run, name=f"external_property_validation_{ctx.loop}", daemon=True
+        ).start()
+        self._validation_jobs[ctx.loop] = (ctx, future)
+        logger.info(
+            "External property validation of %s submitted as a remote job; "
+            "the loop carries on, and the report shows it once it has finished.",
+            ctx.base_name,
+            extra={
+                "event": "external_property_validation_submitted",
+                "data": {"al_loop": ctx.loop, "models": [m.label for m in models]},
+            },
+        )
+
+    def _collect_external_property_validations(self, *, wait: bool) -> None:
+        """Bookkeeping for the background validations that have finished
+        (all of them with *wait*): mark the phase done and redraw the
+        across-loop plots for a success, log a failure (the phase stays
+        undone, so a restart tries again). On the main thread."""
+        finished_any = False
+        for loop in sorted(self._validation_jobs):
+            ctx, future = self._validation_jobs[loop]
+            if not wait and not future.done():
+                continue
+            del self._validation_jobs[loop]
+            try:
+                future.result()
+            except Exception as exc:
+                self._log_validation_failure(ctx, exc)
+                continue
+            self._mark_phase_done(ctx.base_name, _EXTERNAL_PROPERTY_VALIDATION_NAME)
+            finished_any = True
+            logger.info(
+                "External property validation of %s finished.",
                 ctx.base_name,
-                exc,
-                exc_info=True,
                 extra={
-                    "event": "external_property_validation_failed",
+                    "event": "external_property_validation_collected",
                     "data": {"al_loop": ctx.loop},
                 },
             )
-            return None
-        return summary
-
-    @phase(_EXTERNAL_PROPERTY_VALIDATION_NAME, load=_load_external_property_validation)
-    def _external_property_validation_phase(self, ctx: LoopContext) -> dict:
-        cfg = self.external_property_validation
-        summary: dict = run_external_property_validation(
-            cfg,
-            validation_structures(self.db, list(cfg["config_types"])),
-            results_dir=Path("results"),
-            out_dir=ctx.workdir / _EXTERNAL_PROPERTY_VALIDATION_NAME,
-            trainer=self.training_config.get("trainer", "mace"),
-            training_config=self.training_config,
-            seed=self.seed,
-            al_loop=ctx.loop,
-            plots=self.plots,
-        )
-        if self.plots:
+        if finished_any and self.plots:
             self._plot_qoi_errors_across_loops()
-        return summary
+
+    def wait_for_background_jobs(self) -> None:
+        """Wait for every external property validation still running (the
+        end of a run that returned normally)."""
+        self._collect_external_property_validations(wait=True)
+
+    def _resume_external_property_validation(self, start: int) -> None:
+        """On a restart: start again the validation of the latest finished
+        loop before *start* if it is due but not done (the run stopped while
+        it was queued or running). ExPyRe reconnects to the queued job when
+        it is the same job. Older unfinished ones are left (logged)."""
+        if not self.external_property_validation["enabled"] or start <= 0:
+            return
+        undone = [
+            loop
+            for loop in range(start)
+            if self._validation_due(self._loop_context_for(loop))
+            and self._phase_done(f"al_loop_{loop}", "loop")
+            and not self._phase_done(
+                f"al_loop_{loop}", _EXTERNAL_PROPERTY_VALIDATION_NAME
+            )
+        ]
+        if not undone:
+            return
+        if len(undone) > 1:
+            logger.info(
+                "External property validation: loop(s) %s never finished theirs; "
+                "only loop %d's, the latest, is started again.",
+                undone[:-1],
+                undone[-1],
+            )
+        self._start_external_property_validation(self._loop_context_for(undone[-1]))
+
+    @staticmethod
+    def _loop_context_for(loop: int) -> LoopContext:
+        """A finished loop's context, for its background validation."""
+        base_name = f"al_loop_{loop}"
+        return LoopContext(
+            loop=loop,
+            base_name=base_name,
+            workdir=Path("results", base_name),
+            train=[],
+            test=[],
+            train_only=False,
+            plots_dir=Path("results", "current_plots", base_name),
+        )
+
+    @staticmethod
+    def _log_validation_failure(ctx: LoopContext, exc: BaseException) -> None:
+        logger.warning(
+            "External property validation of %s failed: %s",
+            ctx.base_name,
+            exc,
+            exc_info=exc,
+            extra={
+                "event": "external_property_validation_failed",
+                "data": {"al_loop": ctx.loop},
+            },
+        )
 
     def _plot_qoi_errors_across_loops(self) -> None:
         """Every loop's QoI errors against the loop number, in

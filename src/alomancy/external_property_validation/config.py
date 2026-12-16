@@ -54,10 +54,25 @@ _MOVED = {
     "damping/xc/cutoff are under d3_settings",
 }
 
+
+def resolve_device(device: str) -> str:
+    """*device* as torch takes it: ``auto`` is cuda when torch sees a GPU,
+    else cpu. Called on the node the models run on."""
+    if device != "auto":
+        return device
+    try:
+        import torch
+    except ImportError:
+        return "cpu"
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
 EXTERNAL_PROPERTY_VALIDATION_DEFAULTS: dict[str, Any] = {
     "enabled": False,
     "running_for": "final",
-    "device": "cpu",
+    # Where the models run, on the remote node: "auto" (cuda if the node has
+    # a GPU, else cpu), or a torch device name ("cpu", "cuda", "cuda:1").
+    "device": "auto",
     "committee_uncertainty": True,
     # {config_type: [property, ...]}: every DB structure of these
     # config_types is validated on its properties.
@@ -252,9 +267,10 @@ def validate_external_property_validation_config(cfg: dict) -> None:
             f"must be one of {RUNNING_FOR}, got {cfg['running_for']!r}",
         )
     _check_bool("committee_uncertainty", cfg["committee_uncertainty"])
-    if not isinstance(cfg["device"], str):
+    if not isinstance(cfg["device"], str) or not cfg["device"].strip():
         raise _bad(
-            "device", f"must be a device name (cpu, cuda), got {cfg['device']!r}"
+            "device",
+            f"must be 'auto' or a device name (cpu, cuda), got {cfg['device']!r}",
         )
 
     relax = cfg["relaxation"]

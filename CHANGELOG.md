@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **External property validation runs as a remote job and never holds up the loop.** It used to run on the machine running ALomancy, at the end of each loop, which waited for it. It is now submitted to structure_generation's HPC profile (with its `max_time`) when DFT starts, and runs while DFT does.
+  - A loop's report has a new "External property validation" section: that loop's results if they have finished, otherwise the latest finished ones, saying which loops are still running. Only the final training waits for its validation.
+  - A restart starts the latest unfinished validation again, and reconnects to its job if it is still queued.
+  - `device` now defaults to `auto` (cuda if the node has a GPU, else cpu); `cpu` and `cuda` still force one.
+  - The section now needs `structure_generation.hpc` and `.max_time`; without them the run stops at start-up.
+  - Remote reinstall needed (`alomancy upgrade-hpc`): a new remote function, and torch-dftd (for `d3: true`) is now used on the cluster.
+
 ## [1.5.0] - 2026-12-14
 
 ### Changed (breaking: install)

@@ -413,3 +413,87 @@ def novelty_section(stats: dict) -> Section | None:
             f"tolerance {_fmt(data.get('tolerance'))} (descriptor distance)."
         ],
     )
+
+
+# How many comparison rows the report lists (the full table is the CSV).
+_MAX_VALIDATION_ROWS = 30
+
+
+def external_property_validation_section(
+    loop: int, *, running: list[int], plots_dir: Path | None
+) -> Section:
+    """External property validation: the newest results up to loop *loop*.
+    The validation runs as a remote job in the background of the loop
+    (core/active_learning_workflow.py), so this loop's may not have finished
+    yet (*running*: the loops whose job is still going); the latest finished
+    one is shown instead, saying so."""
+    import shutil
+
+    import polars as pl
+
+    from alomancy.external_property_validation.runner import COMPARISON_FILE
+
+    name = "external_property_validation"
+    section = Section("External property validation")
+    newest = next(
+        (
+            k
+            for k in range(loop, -1, -1)
+            if (Path("results", f"al_loop_{k}", name, COMPARISON_FILE)).is_file()
+        ),
+        None,
+    )
+    still = [k for k in running if k <= loop]
+    still_text = (
+        f" Loop(s) {', '.join(map(str, still))} still running." if still else ""
+    )
+    if newest is None:
+        section.lines.append(f"- No results yet.{still_text}")
+        return section
+    out_dir = Path("results", f"al_loop_{newest}", name)
+    section.lines.append(
+        f"- Results of loop {newest}"
+        + (" (this loop)." if newest == loop else " (the latest finished).")
+        + still_text
+        + f" Full table: `{out_dir / COMPARISON_FILE}`."
+    )
+    table = pl.read_csv(out_dir / COMPARISON_FILE)
+    # Scalar keys only (eigenvalue elements, key[i], stay in the CSV).
+    table = table.filter(~pl.col("key").str.contains(r"\[", literal=False))
+    if table.is_empty():
+        section.lines.append("- No property had a reference to compare with.")
+    else:
+        section.lines += [
+            "",
+            "| Structure | Property | Model | Reference | Value | Reference value | Error |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        for row in table.head(_MAX_VALIDATION_ROWS).iter_rows(named=True):
+            rel = row["relative_error"]
+            section.lines.append(
+                f"| {row['structure']} | {row['test']}: {row['key']} | "
+                f"{row['model']} | {row['source']} | {_fmt(row['model_value'])} | "
+                f"{_fmt(row['reference_value'])} | "
+                + (f"{100 * rel:+.1f} %" if rel is not None else "n/a")
+                + " |"
+            )
+        if table.height > _MAX_VALIDATION_ROWS:
+            section.lines.append(
+                f"| ... {table.height - _MAX_VALIDATION_ROWS} more in the CSV | | | | | | |"
+            )
+    if plots_dir is not None:
+        sources = sorted(
+            Path("results", "current_plots", name).glob("qoi_error_vs_loop_*.png")
+        ) + sorted((out_dir / "plots" / "errors").glob("*.png"))
+        plots_dir.mkdir(parents=True, exist_ok=True)
+        for source in sources:
+            # The report links plots/<file name>: prefixed, so they never
+            # clash with the report's own plots.
+            target = plots_dir / f"{name}_{source.name}"
+            try:
+                shutil.copy2(source, target)
+            except OSError as exc:
+                logger.warning("Could not copy %s into the report: %s", source, exc)
+                continue
+            section.plots.append(target)
+    return section

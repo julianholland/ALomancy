@@ -924,7 +924,7 @@ general:
   external_property_validation:
     enabled: false              # off by default
     running_for: final          # final | every_loop
-    device: cpu                 # where the models run (locally)
+    device: auto                # where the models run on the node: auto (cuda if there), cpu, cuda
     committee_uncertainty: true # best model + every fit of its loop (mean, std)
     config_types: {}            # required when enabled: {config_type: [property, ...]}
     reference_fmax: 0.01        # eV/Å, DFT ion relaxation of recalculated elastic frames
@@ -972,6 +972,8 @@ general:
   - `plots/best/` (and `plots/best_D3/`): the best model's EOS curves and stress-strain fits;
   - `plots/errors/qoi_error_<property>.png` and `qoi_parity_<property>.png`.
 - With `running_for: every_loop`, `results/current_plots/external_property_validation/qoi_error_vs_loop_<property>.png` follows each error across the loops. With `final`, only the last loop's plots are made.
+
+The validation runs as a remote job on structure_generation's HPC profile, with its `max_time`. It is submitted when DFT starts, so it runs on the GPU while DFT runs, and the loop never waits for it: a loop's report shows that loop's results if they have finished, or the latest ones that have, saying which loops are still running. Only the final training waits for its validation, so the last report has it.
 
 All plots follow `general.plots`. A failing validation is logged (`external_property_validation_failed`) and never stops the run.
 

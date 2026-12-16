@@ -56,6 +56,10 @@ class ALomancy:
         progress.TRACKER.reset()
         with progress.ProgressMonitor(defer_live=True, watch_ssh=True):
             self.workflow.run()
+            # External property validations still running in the background
+            # (a run that stops early, e.g. train_only). A crash skips this:
+            # their jobs stay queued for the restart to reconnect to.
+            self.workflow.wait_for_background_jobs()
         ssh_master.MASTERS.close_all()
 
     def __getattr__(self, name: str) -> Any:
