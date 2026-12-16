@@ -23,6 +23,31 @@ It must be at least
 [`general.num_of_structures_per_loop`](general.md#num_of_structures_per_loop) (an
 error otherwise), and should be at least twice it (a warning otherwise).
 
+## `structure_selection_kwargs`
+
+Which training structures may seed any generator (MD runs or EZGA's starting
+population). Each setting narrows the pool; leave all three out to allow every
+training structure.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `selectable_configs` | none (any config_type) | The config_types that may seed, such as `["init_MP", "init_amorphous"]` |
+| `chem_formula_list` | none (any formula) | Only these chemical formulas, such as `["C8", "C16"]` |
+| `atom_number_range` | `[0, 0]` (any size) | Only structures with this many atoms, `[min, max]` inclusive |
+
+- Structures picked and labelled in earlier loops always stay eligible when
+  `selectable_configs` is set, whichever workflow picked them (`high_sd`,
+  `random_selection`, `novelty_selection`). The formula and size filters still apply
+  to them.
+- Without `selectable_configs`, isolated atoms, dimers and trimers from
+  initialization can become seeds. A minimum below 2 atoms in `atom_number_range`
+  logs a warning for the same reason.
+- If nothing passes the filters, the loop stops with an error naming them.
+
+How many seeds are drawn from this pool is set by the generator:
+[`md_kwargs.structure_selection_kwargs`](#md-starting-structures) for MD, and
+`ezga_kwargs.structure_selection_kwargs.num_of_seeds` for EZGA.
+
 ## `md_kwargs`
 
 MD parameters for `generator: "md"`:
@@ -37,7 +62,7 @@ MD parameters for `generator: "md"`:
 | `pressure` | Target pressure in GPa; only used when `ensemble` is `"npt"` |
 | `snapshot_oversample` | Default `10`; see [`snapshot_oversample`](#snapshot_oversample) |
 | `max_volume_ratio` | Default `3`; see [`max_volume_ratio`](#max_volume_ratio) |
-| `structure_selection_kwargs` | How the MD runs' starting structures are chosen from the database; see [`structure_selection_kwargs`](#structure_selection_kwargs) |
+| `structure_selection_kwargs` | How the MD runs' starting structures are chosen from the database; see [`md_kwargs.structure_selection_kwargs`](#md-starting-structures) |
 
 ```yaml
 structure_generation:
@@ -88,7 +113,7 @@ bound, and DFT on such cells runs out of memory or fails. When the filter cuts a
 the warning `md_volume_expanded` suggests a small positive `pressure` (such as 0.1 GPa)
 to keep the cell compact, or `ensemble: "nvt"`.
 
-### `structure_selection_kwargs`
+### MD starting structures
 
 Each loop runs one MD job per starting structure. The starting structures are drawn
 at random, with a fixed seed, from the database's eligible structures:

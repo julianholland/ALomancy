@@ -1,8 +1,12 @@
 """Recover archived labels from matching, converged VASP outputs.
 
 Usage: python -m alomancy.utils.recover_dft_labels SOURCE RAW_ROOT OUTPUT_DIR
+[--config-types TYPE ...]
 The input dataset and DFT output directories are read only. OUTPUT_DIR must
 not contain previous recovery artifacts. Unresolved records are quarantined.
+Structures whose config_type is one of --config-types (default: the picks of
+every AL workflow) are re-labelled from the AL loops' DFT outputs; the rest
+keep their labels.
 """
 
 import argparse
@@ -12,6 +16,7 @@ import json
 import logging
 import re
 from collections import defaultdict
+from collections.abc import Sequence
 from pathlib import Path
 from typing import cast
 
@@ -23,6 +28,10 @@ from alomancy.utils.dataset_curation import geometry_digest, structure_domain
 from alomancy.utils.dft_utils import refresh_dft_labels
 
 logger = logging.getLogger(__name__)
+
+#: The config_types the AL workflows give their picks (each workflow's
+#: NEW_STRUCTURE_CONFIG_TYPE): the structures labelled in AL loops.
+AL_PICK_CONFIG_TYPES = ("high_sd", "random_selection", "novelty_selection")
 
 
 def vasp_converged(outcar: Path) -> bool:
@@ -42,7 +51,12 @@ def vasp_converged(outcar: Path) -> bool:
     )
 
 
-def recover_dataset(source: Path, raw_root: Path, output_dir: Path) -> dict:
+def recover_dataset(
+    source: Path,
+    raw_root: Path,
+    output_dir: Path,
+    config_types: Sequence[str] = AL_PICK_CONFIG_TYPES,
+) -> dict:
     targets = [
         output_dir / name
         for name in ("recovered.xyz", "quarantine.xyz", "recovery.csv", "summary.json")
@@ -54,14 +68,16 @@ def recover_dataset(source: Path, raw_root: Path, output_dir: Path) -> dict:
     seed_domains = {
         a.info.get("global_db_id"): structure_domain(a)
         for a in atoms_list
-        if a.info.get("config_type") != "high_sd"
+        if a.info.get("config_type") not in config_types
     }
     for seed_file in (raw_root / "initialization").glob("*_set.xyz"):
         for seed in read(seed_file, ":", format="extxyz"):
-            if seed.info.get("config_type") != "high_sd":
+            if seed.info.get("config_type") not in config_types:
                 seed_domains[seed.info.get("global_db_id")] = structure_domain(seed)
     needed = {
-        geometry_digest(a) for a in atoms_list if a.info.get("config_type") == "high_sd"
+        geometry_digest(a)
+        for a in atoms_list
+        if a.info.get("config_type") in config_types
     }
     matches: dict[str, list[tuple[Path, Atoms]]] = defaultdict(list)
     parent_by_geometry = {}
@@ -121,7 +137,7 @@ def recover_dataset(source: Path, raw_root: Path, output_dir: Path) -> dict:
         reason = "original_initialization_labels"
         raw_source: Path | None = None
         old_energy = float(original.info["REF_energy"])
-        if original.info.get("config_type") == "high_sd":
+        if original.info.get("config_type") in config_types:
             candidates = [
                 (p, a)
                 for p, a in matches[geometry_digest(original)]
@@ -198,7 +214,8 @@ def recover_dataset(source: Path, raw_root: Path, output_dir: Path) -> dict:
         "source": str(source.resolve()),
         "source_sha256": source_digest,
         "input": len(atoms_list),
-        "recovered_high_sd": corrected,
+        "config_types": list(config_types),
+        "recovered_al_picks": corrected,
         "accepted": len(accepted),
         "quarantined": len(quarantine),
         "note": "Initial labels retained; original DFT protocol compatibility and convergence still require audit.",
@@ -212,11 +229,17 @@ def main() -> None:
     parser.add_argument("source", type=Path)
     parser.add_argument("raw_root", type=Path)
     parser.add_argument("output_dir", type=Path)
+    parser.add_argument(
+        "--config-types",
+        nargs="+",
+        default=list(AL_PICK_CONFIG_TYPES),
+        help="config_types of the structures to re-label (default: %(default)s)",
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
     logger.info(
         "Recovery summary: %s",
-        recover_dataset(args.source, args.raw_root, args.output_dir),
+        recover_dataset(args.source, args.raw_root, args.output_dir, args.config_types),
     )
 
 
