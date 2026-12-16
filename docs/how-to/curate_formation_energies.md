@@ -60,7 +60,9 @@ $ python -m alomancy.utils.recover_dft_labels source.xyz old_run/results recover
 $ python -m alomancy.utils.prepare_dataset recovery_v1/recovered.xyz init.yaml prepared_v1
 ```
 
-Recovery is intended for the historical `high_sd` label-inheritance defect. It
+`--config-types` names the structures to re-label (default: the picks of every AL
+workflow, `high_sd random_selection novelty_selection`); the rest keep their labels.
+Recovery is intended for the historical label-inheritance defect of AL picks. It
 matches ordered geometries to raw DFT outputs, checks completed/converged
 OUTCARs, and recovers energy and forces together. Missing or conflicting matches
 go to quarantine. Other labels are retained with an explicit audit limitation.

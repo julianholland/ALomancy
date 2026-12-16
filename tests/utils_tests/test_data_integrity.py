@@ -165,13 +165,16 @@ def test_reference_selection_excludes_hcp_and_retains_isolated_e0():
 
 
 @pytest.mark.unit
-def test_recovery_checks_convergence_and_replaces_both_labels(tmp_path):
+@pytest.mark.parametrize(
+    "pick_type", ["high_sd", "random_selection", "novelty_selection"]
+)
+def test_recovery_checks_convergence_and_replaces_both_labels(tmp_path, pick_type):
     from ase.io import write
 
     from alomancy.utils.recover_dft_labels import recover_dataset
 
     a = labelled(energy=123.0, forces=[[99.0, 0, 0], [-99.0, 0, 0]])
-    a.info["config_type"] = "high_sd"
+    a.info["config_type"] = pick_type
     source = tmp_path / "source.xyz"
     write(source, [a])
     a.calc = SinglePointCalculator(a, energy=-8.0, forces=np.zeros((2, 3)))
@@ -182,7 +185,7 @@ def test_recovery_checks_convergence_and_replaces_both_labels(tmp_path):
         "aborting loop because EDIFF is reached\nGeneral timing and accounting\n"
     )
     summary = recover_dataset(source, tmp_path / "raw", tmp_path / "recovered")
-    assert summary["recovered_high_sd"] == 1
+    assert summary["recovered_al_picks"] == 1
     recovered = read(tmp_path / "recovered/recovered.xyz")
     assert recovered.info["REF_energy"] == -8.0
     np.testing.assert_array_equal(recovered.arrays["REF_forces"], 0)
@@ -191,6 +194,33 @@ def test_recovery_checks_convergence_and_replaces_both_labels(tmp_path):
     )
     summary = recover_dataset(source, tmp_path / "raw", tmp_path / "quarantined")
     assert summary["quarantined"] == 1
+
+
+@pytest.mark.unit
+def test_recovery_leaves_config_types_not_asked_for(tmp_path):
+    """--config-types high_sd keeps a random_selection pick's own labels."""
+    from ase.io import write
+
+    from alomancy.utils.recover_dft_labels import recover_dataset
+
+    a = labelled(energy=123.0, forces=[[99.0, 0, 0], [-99.0, 0, 0]])
+    a.info["config_type"] = "random_selection"
+    source = tmp_path / "source.xyz"
+    write(source, [a])
+    a.calc = SinglePointCalculator(a, energy=-8.0, forces=np.zeros((2, 3)))
+    raw = tmp_path / "raw/al_loop_0/high_accuracy_evaluation/batch_0/ase_output_0"
+    raw.mkdir(parents=True)
+    write(raw / "high_accuracy_evaluation.xyz", a)
+    (raw / "OUTCAR").write_text(
+        "aborting loop because EDIFF is reached\nGeneral timing and accounting\n"
+    )
+    summary = recover_dataset(
+        source, tmp_path / "raw", tmp_path / "out", config_types=["high_sd"]
+    )
+    assert summary["recovered_al_picks"] == 0
+    assert summary["config_types"] == ["high_sd"]
+    kept = read(tmp_path / "out/recovered.xyz")
+    assert kept.info["REF_energy"] == 123.0
 
 
 @pytest.mark.unit
