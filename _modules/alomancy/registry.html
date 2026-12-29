@@ -198,6 +198,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/first_run.html">Run your first active-learning loop</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/molecules_on_surfaces.html">Explore molecules on a metal surface with EZGA</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
 <ul>
@@ -213,6 +214,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/filter_training_data.html">Filter the training and test sets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/add_surfaces.html">Add surfaces to the training set</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
@@ -534,6 +536,8 @@
     <span class="s2">"default"</span><span class="p">,</span>
     <span class="s2">"alomancy.initialize.initialiser_interface"</span><span class="p">,</span>
     <span class="n">compute_needs</span><span class="o">=</span><span class="s2">"compute_needs"</span><span class="p">,</span>
+    <span class="n">last_stage</span><span class="o">=</span><span class="s2">"last_stage"</span><span class="p">,</span>
+    <span class="n">projected_test_counts</span><span class="o">=</span><span class="s2">"projected_test_counts"</span><span class="p">,</span>
     <span class="n">generate</span><span class="o">=</span><span class="s2">"generate"</span><span class="p">,</span>
     <span class="n">output_paths</span><span class="o">=</span><span class="s2">"output_paths"</span><span class="p">,</span>
     <span class="n">read_existing_result</span><span class="o">=</span><span class="s2">"read_existing_result"</span><span class="p">,</span>
@@ -568,15 +572,25 @@
 <span class="c1"># Quantities of interest of the external property validation</span>
 <span class="c1"># (general.external_property_validation.test): one module each, see</span>
 <span class="c1"># external_property_validation/qoi/__init__.py for the entry points.</span>
-<span class="c1"># Optional: existing_points + min_reference_points, a QoI that can reuse</span>
-<span class="c1"># labelled frames already in the database (the EOS: stretch/compress).</span>
+<span class="c1"># Optional: existing_points (+ min_reference_points or remaining_frames), a</span>
+<span class="c1"># QoI that can reuse labelled frames already in the database (the EOS:</span>
+<span class="c1"># stretch/compress; surface_energy: init_surface slabs); combine, results</span>
+<span class="c1"># that need other structures' results (surface_energy: elemental bulks);</span>
+<span class="c1"># plot_with_references and report_plots.</span>
 <span class="n">_QOI_OPTIONAL</span> <span class="o">=</span> <span class="p">{</span>
     <span class="s2">"eos"</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">"existing_points"</span><span class="p">:</span> <span class="s2">"existing_points"</span><span class="p">,</span>
         <span class="s2">"min_reference_points"</span><span class="p">:</span> <span class="s2">"MIN_REFERENCE_POINTS"</span><span class="p">,</span>
     <span class="p">},</span>
+    <span class="s2">"surface_energy"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"existing_points"</span><span class="p">:</span> <span class="s2">"existing_points"</span><span class="p">,</span>
+        <span class="s2">"remaining_frames"</span><span class="p">:</span> <span class="s2">"remaining_frames"</span><span class="p">,</span>
+        <span class="s2">"combine"</span><span class="p">:</span> <span class="s2">"combine"</span><span class="p">,</span>
+        <span class="s2">"plot_with_references"</span><span class="p">:</span> <span class="s2">"PLOT_WITH_REFERENCES"</span><span class="p">,</span>
+        <span class="s2">"report_plots"</span><span class="p">:</span> <span class="s2">"REPORT_PLOTS"</span><span class="p">,</span>
+    <span class="p">},</span>
 <span class="p">}</span>
-<span class="k">for</span> <span class="n">_qoi</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"eos"</span><span class="p">,</span> <span class="s2">"elastic_constants"</span><span class="p">):</span>
+<span class="k">for</span> <span class="n">_qoi</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"eos"</span><span class="p">,</span> <span class="s2">"elastic_constants"</span><span class="p">,</span> <span class="s2">"surface_energy"</span><span class="p">):</span>
     <span class="n">register</span><span class="p">(</span>
         <span class="s2">"external_property_qoi"</span><span class="p">,</span>
         <span class="n">_qoi</span><span class="p">,</span>

@@ -37,6 +37,7 @@ The source code, issues and tested example configs are on
 tutorials/first_run
 tutorials/bulk_metal_cold_start
 tutorials/explore_with_ezga
+tutorials/molecules_on_surfaces
 ```
 
 ## How-to guides
@@ -57,6 +58,7 @@ how-to/label_with_orca
 how-to/fine_tune_a_foundation_model
 how-to/filter_training_data
 how-to/validate_external_properties
+how-to/add_surfaces
 how-to/read_model_predictions
 how-to/curate_formation_energies
 how-to/customise_report_suggestions

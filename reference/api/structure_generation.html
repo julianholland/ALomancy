@@ -199,6 +199,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/first_run.html">Run your first active-learning loop</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/molecules_on_surfaces.html">Explore molecules on a metal surface with EZGA</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
 <ul>
@@ -214,6 +215,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/filter_training_data.html">Filter the training and test sets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/add_surfaces.html">Add surfaces to the training set</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
@@ -551,8 +553,14 @@ recent generations, up to <code class="docutils literal notranslate"><span class
 
 <dl class="py function">
 <dt class="sig sig-object py" id="alomancy.structure_generation.ezga.generate_structures.bounded_mutation_add">
-<span class="sig-prename descclassname"><span class="pre">alomancy.structure_generation.ezga.generate_structures.</span></span><span class="sig-name descname"><span class="pre">bounded_mutation_add</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">species</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_atoms</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bound</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">collision_tolerance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slab</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/structure_generation/ezga/generate_structures.html#bounded_mutation_add"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.structure_generation.ezga.generate_structures.bounded_mutation_add" title="Link to this definition">¶</a></dt>
-<dd><p>EZGA’s add mutation, never growing a structure past <em>max_atoms</em>.</p>
+<span class="sig-prename descclassname"><span class="pre">alomancy.structure_generation.ezga.generate_structures.</span></span><span class="sig-name descname"><span class="pre">bounded_mutation_add</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">species</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_atoms</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bound</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">collision_tolerance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slab</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">constraints</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/structure_generation/ezga/generate_structures.html#bounded_mutation_add"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.structure_generation.ezga.generate_structures.bounded_mutation_add" title="Link to this definition">¶</a></dt>
+<dd><p>EZGA’s add mutation, never growing a structure past <em>max_atoms</em>.
+<em>constraints</em> (EZGA predicates, e.g. constraints.slab_layers) limit
+the <em>bound</em> atoms the new atom is placed next to.
+An add that placed nothing is None (EZGA’s no-op): sage_lib’s placement
+reports success and returns the structure unchanged when no site
+clears its collision check, which for molecules on a slab is most
+tries (methane never; use mutation_add_adsorbate for molecules).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -561,6 +569,7 @@ recent generations, up to <code class="docutils literal notranslate"><span class
 <li><p><strong>bound</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
 <li><p><strong>collision_tolerance</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>)</p></li>
 <li><p><strong>slab</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>)</p></li>
+<li><p><strong>constraints</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><em>Callable</em></a><em>[</em><em>[</em><em>...</em><em>]</em><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>]</em><em>] </em><em>| </em><em>None</em>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -571,13 +580,17 @@ recent generations, up to <code class="docutils literal notranslate"><span class
 
 <dl class="py function">
 <dt class="sig sig-object py" id="alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove">
-<span class="sig-prename descclassname"><span class="pre">alomancy.structure_generation.ezga.generate_structures.</span></span><span class="sig-name descname"><span class="pre">bounded_mutation_remove</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">species</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_atoms</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/structure_generation/ezga/generate_structures.html#bounded_mutation_remove"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove" title="Link to this definition">¶</a></dt>
-<dd><p>EZGA’s remove mutation, never shrinking a structure below <em>min_atoms</em>.</p>
+<span class="sig-prename descclassname"><span class="pre">alomancy.structure_generation.ezga.generate_structures.</span></span><span class="sig-name descname"><span class="pre">bounded_mutation_remove</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">species</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_atoms</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">constraints</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/structure_generation/ezga/generate_structures.html#bounded_mutation_remove"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove" title="Link to this definition">¶</a></dt>
+<dd><p>EZGA’s remove mutation, never shrinking a structure below
+<em>min_atoms</em>. Only atoms for which every one of <em>constraints</em> holds
+(EZGA predicates, e.g. constraints.slab_layers for the top layer of a
+slab) may be removed.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>species</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
 <li><p><strong>min_atoms</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em> | </em><em>None</em>)</p></li>
+<li><p><strong>constraints</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><em>Callable</em></a><em>[</em><em>[</em><em>...</em><em>]</em><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>]</em><em>] </em><em>| </em><em>None</em>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -588,17 +601,64 @@ recent generations, up to <code class="docutils literal notranslate"><span class
 
 <dl class="py function">
 <dt class="sig sig-object py" id="alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove_molecule">
-<span class="sig-prename descclassname"><span class="pre">alomancy.structure_generation.ezga.generate_structures.</span></span><span class="sig-name descname"><span class="pre">bounded_mutation_remove_molecule</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">molecule</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_atoms</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/structure_generation/ezga/generate_structures.html#bounded_mutation_remove_molecule"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove_molecule" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">alomancy.structure_generation.ezga.generate_structures.</span></span><span class="sig-name descname"><span class="pre">bounded_mutation_remove_molecule</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">molecule</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_atoms</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">constraints</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fragments</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/structure_generation/ezga/generate_structures.html#bounded_mutation_remove_molecule"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove_molecule" title="Link to this definition">¶</a></dt>
 <dd><p>Remove one whole <em>molecule</em> (formula or <code class="docutils literal notranslate"><span class="pre">smiles-...</span></code>, e.g.
 <code class="docutils literal notranslate"><span class="pre">&quot;smiles-O&quot;</span></code>): a connected fragment of exactly that molecule’s
-elements, picked with EZGA’s rng. None (EZGA’s no-op) when there is
-none, or when the result would have fewer than <em>min_atoms</em> atoms. Not
-in the defaults: list it in ezga_kwargs.mutation_funcs yourself.</p>
+elements, picked with EZGA’s rng. With <em>fragments</em>, any connected part
+of one too (the C6H5 or the Br of a bromobenzene whose C-Br bond broke
+on the surface; utils/adsorbates.py is_fragment). With <em>constraints</em>
+(EZGA predicates), only a fragment all of whose atoms pass them. None
+(EZGA’s no-op) when there is none, or when the result would have fewer
+than <em>min_atoms</em> atoms. Not in the defaults: list it in
+ezga_kwargs.mutation_funcs yourself.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>molecule</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
 <li><p><strong>min_atoms</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em> | </em><em>None</em>)</p></li>
+<li><p><strong>constraints</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><em>Callable</em></a><em>[</em><em>[</em><em>...</em><em>]</em><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>]</em><em>] </em><em>| </em><em>None</em>)</p></li>
+<li><p><strong>fragments</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><em>Callable</em></a>[[…], <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.structure_generation.ezga.generate_structures.mutation_add_adsorbate">
+<span class="sig-prename descclassname"><span class="pre">alomancy.structure_generation.ezga.generate_structures.</span></span><span class="sig-name descname"><span class="pre">mutation_add_adsorbate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">molecule</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">height</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">orientation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'random'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">collision_tolerance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.6</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_vacuum</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_tries</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">50</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_atoms</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">surface_elements</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_molecules</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/structure_generation/ezga/generate_structures.html#mutation_add_adsorbate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.structure_generation.ezga.generate_structures.mutation_add_adsorbate" title="Link to this definition">¶</a></dt>
+<dd><p>Put one <em>molecule</em> (formula or <code class="docutils literal notranslate"><span class="pre">smiles-...</span></code>; an element symbol
+adds a single adatom) on top of a slab:
+a random point of the surface plane, a random orientation (<code class="docutils literal notranslate"><span class="pre">&quot;flat&quot;</span></code>:
+the molecule’s plane parallel to the surface), every atom at least
+<em>height</em> Å above the slab atoms beneath it, none within
+<em>collision_tolerance</em> Å of another atom; the cell’s third vector is
+lengthened if less than <em>min_vacuum</em> Å of vacuum would be left
+(utils/adsorbates.py place_adsorbate). None (EZGA’s no-op) when no
+placement clears within <em>max_tries</em>, when the structure has no vacuum
+(a bulk cell), or past <em>max_atoms</em>. With <em>surface_elements</em> (e.g.
+<code class="docutils literal notranslate"><span class="pre">[&quot;Pd&quot;]</span></code>), molecules go in the first layer only: on the surface,
+the top full layer of those elements (utils/slab_layers.py), never
+on another molecule or adatom. With <em>max_molecules</em>, a no-op once the
+structure holds that many copies of the molecule, counted by
+composition (utils/adsorbates.py copies), so one that dissociated
+still counts: the molecule’s elements should be in nothing else.
+Seeded by EZGA’s rng. Not in the defaults: list it in
+extra_mutation_funcs.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>molecule</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>height</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>)</p></li>
+<li><p><strong>orientation</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+<li><p><strong>collision_tolerance</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>)</p></li>
+<li><p><strong>min_vacuum</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>)</p></li>
+<li><p><strong>max_tries</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>)</p></li>
+<li><p><strong>max_atoms</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em> | </em><em>None</em>)</p></li>
+<li><p><strong>surface_elements</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>] </em><em>| </em><em>None</em>)</p></li>
+<li><p><strong>max_molecules</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em> | </em><em>None</em>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -666,7 +726,8 @@ Geometry only, plus ezga_generation / ezga_operation /
 ezga_mutation_list (indices into mutation_funcs; mutation children
 only, a crossover child’s list is its parent’s) / ezga_seed_db_id (the
 global_db_id of the seed it descends from) / ezga_energy (the model’s
-energy, not a label).</p>
+energy, not a label). Each keeps its seed’s pbc and _CARRIED_SEED_KEYS
+(a slab’s domain and dipole correction).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>db_path</strong> (<a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>Path</em></a>)</p>
@@ -711,6 +772,26 @@ are taken while they fit, and only the oldest one needed is sampled
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a>[<a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>Path</em></a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.structure_generation.ezga.generate_structures.repeat_to_width">
+<span class="sig-prename descclassname"><span class="pre">alomancy.structure_generation.ezga.generate_structures.</span></span><span class="sig-name descname"><span class="pre">repeat_to_width</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">atoms</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_width</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/structure_generation/ezga/generate_structures.html#repeat_to_width"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.structure_generation.ezga.generate_structures.repeat_to_width" title="Link to this definition">¶</a></dt>
+<dd><p><em>atoms</em> repeated along each periodic cell vector until the cell is
+at least <em>min_width</em> Å wide across it (the distance between the two
+cell faces that vector crosses), so a molecule fits on a small slab.
+Info, pbc and constraints are kept.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>atoms</strong> (<em>Atoms</em>)</p></li>
+<li><p><strong>min_width</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><em>Atoms</em></p>
 </dd>
 </dl>
 </dd></dl>
@@ -948,11 +1029,13 @@ non-finite positions, so the driver can fall back to the original.</p>
 <li><a class="reference internal" href="#alomancy.structure_generation.ezga.generate_structures.bounded_mutation_add"><code class="docutils literal notranslate"><span class="pre">bounded_mutation_add()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove"><code class="docutils literal notranslate"><span class="pre">bounded_mutation_remove()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove_molecule"><code class="docutils literal notranslate"><span class="pre">bounded_mutation_remove_molecule()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.structure_generation.ezga.generate_structures.mutation_add_adsorbate"><code class="docutils literal notranslate"><span class="pre">mutation_add_adsorbate()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.structure_generation.ezga.generate_structures.validate_kwargs"><code class="docutils literal notranslate"><span class="pre">validate_kwargs()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.structure_generation.ezga.generate_structures.run_ezga"><code class="docutils literal notranslate"><span class="pre">run_ezga()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.structure_generation.ezga.generate_structures.read_offspring"><code class="docutils literal notranslate"><span class="pre">read_offspring()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.structure_generation.ezga.generate_structures.most_recent"><code class="docutils literal notranslate"><span class="pre">most_recent()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.structure_generation.ezga.generate_structures.output_paths"><code class="docutils literal notranslate"><span class="pre">output_paths()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.structure_generation.ezga.generate_structures.repeat_to_width"><code class="docutils literal notranslate"><span class="pre">repeat_to_width()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.structure_generation.ezga.generate_structures.generate"><code class="docutils literal notranslate"><span class="pre">generate()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.structure_generation.ezga.generate_structures.report_section"><code class="docutils literal notranslate"><span class="pre">report_section()</span></code></a></li>
 </ul>

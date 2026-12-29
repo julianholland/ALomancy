@@ -198,6 +198,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/first_run.html">Run your first active-learning loop</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/molecules_on_surfaces.html">Explore molecules on a metal surface with EZGA</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
 <ul>
@@ -213,6 +214,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../how-to/filter_training_data.html">Filter the training and test sets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/add_surfaces.html">Add surfaces to the training set</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
@@ -306,6 +308,10 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.high_accuracy_evaluation.level_of_theory</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">LevelOfTheory</span><span class="p">,</span>
     <span class="n">functional_rung</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.high_accuracy_evaluation.slab</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">needs_dipole_correction</span><span class="p">,</span>
+    <span class="n">slab_centre</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.high_accuracy_evaluation.spin</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">hund_moment</span><span class="p">,</span>
@@ -502,6 +508,28 @@
 
 
 
+<span class="c1"># INCAR keys the dipole correction of a slab sets (any spelling of them in</span>
+<span class="c1"># vasp_kwargs is replaced).</span>
+<span class="n">_DIPOLE_KEYS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"ldipol"</span><span class="p">,</span> <span class="s2">"idipol"</span><span class="p">,</span> <span class="s2">"dipol"</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="apply_dipole_correction">
+<a class="viewcode-back" href="../../../../reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.dft.run_vasp.apply_dipole_correction">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">apply_dipole_correction</span><span class="p">(</span><span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">vasp_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""For a slab flagged dipole_correction (high_accuracy_evaluation/slab.py),</span>
+<span class="sd">    in place, after padding: LDIPOL, IDIPOL = 3 (along the third cell</span>
+<span class="sd">    vector; 4 would correct all three, for molecules) and DIPOL at the</span>
+<span class="sd">    slab's centre."""</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">needs_dipole_correction</span><span class="p">(</span><span class="n">atoms</span><span class="p">):</span>
+        <span class="k">return</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">[</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">vasp_kwargs</span> <span class="k">if</span> <span class="n">k</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">_DIPOLE_KEYS</span><span class="p">]:</span>
+        <span class="k">del</span> <span class="n">vasp_kwargs</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+    <span class="n">vasp_kwargs</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+        <span class="p">{</span><span class="s2">"ldipol"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"idipol"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"dipol"</span><span class="p">:</span> <span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="n">slab_centre</span><span class="p">(</span><span class="n">atoms</span><span class="p">)]}</span>
+    <span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="create_vasp_calc_object">
 <a class="viewcode-back" href="../../../../reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.dft.run_vasp.create_vasp_calc_object">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">create_vasp_calc_object</span><span class="p">(</span>
@@ -533,6 +561,7 @@
         <span class="n">atoms</span><span class="p">,</span> <span class="n">vasp_kwargs</span><span class="p">,</span> <span class="n">resolve_spin_polarisation</span><span class="p">(</span><span class="n">high_accuracy_eval_job_dict</span><span class="p">)</span>
     <span class="p">)</span>
     <span class="n">apply_symmetry_breaking</span><span class="p">(</span><span class="n">atoms</span><span class="p">,</span> <span class="n">vasp_kwargs</span><span class="p">)</span>
+    <span class="n">apply_dipole_correction</span><span class="p">(</span><span class="n">atoms</span><span class="p">,</span> <span class="n">vasp_kwargs</span><span class="p">)</span>
 
     <span class="c1"># NCORE ~ sqrt(ranks_per_node) is a sensible default for band parallelism</span>
     <span class="n">ncore</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">hpc</span><span class="p">[</span><span class="s2">"node_info"</span><span class="p">][</span><span class="s2">"ranks_per_node"</span><span class="p">]</span> <span class="o">**</span> <span class="mf">0.5</span><span class="p">))</span>

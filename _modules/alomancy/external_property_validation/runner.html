@@ -198,6 +198,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../tutorials/first_run.html">Run your first active-learning loop</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../tutorials/molecules_on_surfaces.html">Explore molecules on a metal surface with EZGA</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
 <ul>
@@ -213,6 +214,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../how-to/filter_training_data.html">Filter the training and test sets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/add_surfaces.html">Add surfaces to the training set</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
@@ -446,6 +448,7 @@
         <span class="s2">"structures"</span><span class="p">:</span> <span class="p">{},</span>
     <span class="p">}</span>
     <span class="n">missing</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">references</span> <span class="o">=</span> <span class="n">_combined_references</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="n">by_name</span><span class="p">,</span> <span class="n">tests_by_structure</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">test_names</span> <span class="ow">in</span> <span class="n">tests_by_structure</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="n">atoms</span> <span class="o">=</span> <span class="n">by_name</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
         <span class="n">entry</span> <span class="o">=</span> <span class="p">{</span>
@@ -464,7 +467,9 @@
         <span class="k">for</span> <span class="n">variant</span> <span class="ow">in</span> <span class="n">variants</span><span class="p">:</span>
             <span class="n">entry</span><span class="p">[</span><span class="s2">"aggregate"</span><span class="p">][</span><span class="n">variant</span><span class="p">]</span> <span class="o">=</span> <span class="n">_aggregate</span><span class="p">(</span><span class="n">per_model</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">variant</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">test_name</span> <span class="ow">in</span> <span class="n">test_names</span><span class="p">:</span>
-            <span class="n">comparisons</span> <span class="o">=</span> <span class="n">_compare_test</span><span class="p">(</span><span class="n">atoms</span><span class="p">,</span> <span class="n">test_name</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">variants</span><span class="p">)</span>
+            <span class="n">comparisons</span> <span class="o">=</span> <span class="n">_compare_test</span><span class="p">(</span>
+                <span class="n">references</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="n">test_name</span><span class="p">],</span> <span class="n">test_name</span><span class="p">,</span> <span class="n">entry</span><span class="p">,</span> <span class="n">variants</span>
+            <span class="p">)</span>
             <span class="n">entry</span><span class="p">[</span><span class="s2">"comparison"</span><span class="p">][</span><span class="n">test_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">comparisons</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">comparisons</span><span class="p">:</span>
                 <span class="n">missing</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">test_name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
@@ -487,7 +492,12 @@
     <span class="n">table</span><span class="o">.</span><span class="n">write_csv</span><span class="p">(</span><span class="n">out_dir</span> <span class="o">/</span> <span class="n">COMPARISON_FILE</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">plots</span><span class="p">:</span>
         <span class="k">for</span> <span class="n">variant</span> <span class="ow">in</span> <span class="p">{</span><span class="n">_BEST</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_BEST</span><span class="si">}{</span><span class="n">D3_SUFFIX</span><span class="si">}</span><span class="s2">"</span><span class="p">}</span> <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="n">per_model</span><span class="p">):</span>
-            <span class="n">_plot</span><span class="p">(</span><span class="n">per_model</span><span class="p">[</span><span class="n">variant</span><span class="p">],</span> <span class="n">out_dir</span> <span class="o">/</span> <span class="s2">"plots"</span> <span class="o">/</span> <span class="n">variant</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"+"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">))</span>
+            <span class="n">_plot</span><span class="p">(</span>
+                <span class="n">per_model</span><span class="p">[</span><span class="n">variant</span><span class="p">],</span>
+                <span class="n">out_dir</span> <span class="o">/</span> <span class="s2">"plots"</span> <span class="o">/</span> <span class="n">variant</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"+"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">),</span>
+                <span class="n">references</span><span class="p">,</span>
+                <span class="n">with_dispersion</span><span class="o">=</span><span class="n">variant</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="n">D3_SUFFIX</span><span class="p">),</span>
+            <span class="p">)</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">plot_errors</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">out_dir</span> <span class="o">/</span> <span class="s2">"plots"</span> <span class="o">/</span> <span class="s2">"errors"</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
@@ -705,13 +715,103 @@
                 <span class="n">entry</span><span class="p">[</span><span class="s2">"tests"</span><span class="p">][</span><span class="n">test_name</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">)}</span>
             <span class="n">entry</span><span class="p">[</span><span class="s2">"seconds"</span><span class="p">][</span><span class="n">test_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">start</span>
         <span class="n">results</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">entry</span>
+    <span class="k">for</span> <span class="n">test_name</span> <span class="ow">in</span> <span class="p">{</span><span class="n">t</span> <span class="k">for</span> <span class="n">tests</span> <span class="ow">in</span> <span class="n">tests_by_structure</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tests</span><span class="p">}:</span>
+        <span class="n">_combine_model</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">test_name</span><span class="p">,</span> <span class="n">structures</span><span class="p">,</span> <span class="n">cfg</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">results</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_combine_model</span><span class="p">(</span>
+    <span class="n">results</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">],</span> <span class="n">test_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">structures</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Atoms</span><span class="p">],</span> <span class="n">cfg</span><span class="p">:</span> <span class="nb">dict</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Run the QoI's ``combine`` (results that need other structures'</span>
+<span class="sd">    results, e.g. surface_energy's elemental bulks) over one model's</span>
+<span class="sd">    successful *test_name* results, in place."""</span>
+    <span class="n">combine</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">resolve</span><span class="p">(</span><span class="s2">"external_property_qoi"</span><span class="p">,</span> <span class="n">test_name</span><span class="p">),</span> <span class="s2">"combine"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">combine</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="n">done</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">name</span><span class="p">:</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"tests"</span><span class="p">][</span><span class="n">test_name</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="k">if</span> <span class="s2">"error"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"tests"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">test_name</span><span class="p">,</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="kc">None</span><span class="p">})</span>
+    <span class="p">}</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">done</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">combined</span> <span class="o">=</span> <span class="n">combine</span><span class="p">(</span>
+            <span class="n">done</span><span class="p">,</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">_settings</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="n">structures</span><span class="p">[</span><span class="n">name</span><span class="p">],</span> <span class="n">test_name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">done</span><span class="p">}</span>
+        <span class="p">)</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+        <span class="n">_combine_failed</span><span class="p">(</span><span class="n">test_name</span><span class="p">,</span> <span class="n">exc</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">combined</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">results</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="s2">"tests"</span><span class="p">][</span><span class="n">test_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">result</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_combine_failed</span><span class="p">(</span><span class="n">test_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">exc</span><span class="p">:</span> <span class="ne">Exception</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+        <span class="s2">"external property validation: combining the </span><span class="si">%s</span><span class="s2"> results failed: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">test_name</span><span class="p">,</span>
+        <span class="n">exc</span><span class="p">,</span>
+        <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"external_property_validation_test_failed"</span><span class="p">,</span>
+            <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"test"</span><span class="p">:</span> <span class="n">test_name</span><span class="p">,</span> <span class="s2">"stage"</span><span class="p">:</span> <span class="s2">"combine"</span><span class="p">},</span>
+        <span class="p">},</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_combined_references</span><span class="p">(</span>
+    <span class="n">cfg</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">by_name</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Atoms</span><span class="p">],</span> <span class="n">tests_by_structure</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]]]:</span>
+<span class="w">    </span><span class="sd">"""{structure name: {test: reference records}}, the records of a QoI</span>
+<span class="sd">    with ``combine`` combined across the structures, per source and level of</span>
+<span class="sd">    theory (a binary's surface energies need the elemental bulks' records</span>
+<span class="sd">    of the same level)."""</span>
+    <span class="n">records</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">name</span><span class="p">:</span> <span class="p">{</span><span class="n">test</span><span class="p">:</span> <span class="n">reference_records</span><span class="p">(</span><span class="n">by_name</span><span class="p">[</span><span class="n">name</span><span class="p">],</span> <span class="n">test</span><span class="p">)</span> <span class="k">for</span> <span class="n">test</span> <span class="ow">in</span> <span class="n">tests</span><span class="p">}</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">tests</span> <span class="ow">in</span> <span class="n">tests_by_structure</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+    <span class="p">}</span>
+    <span class="k">for</span> <span class="n">test_name</span> <span class="ow">in</span> <span class="p">{</span><span class="n">t</span> <span class="k">for</span> <span class="n">tests</span> <span class="ow">in</span> <span class="n">tests_by_structure</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tests</span><span class="p">}:</span>
+        <span class="n">combine</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">resolve</span><span class="p">(</span><span class="s2">"external_property_qoi"</span><span class="p">,</span> <span class="n">test_name</span><span class="p">),</span> <span class="s2">"combine"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">combine</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">groups</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">tests</span> <span class="ow">in</span> <span class="n">records</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">record</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">tests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">test_name</span><span class="p">,</span> <span class="p">[])):</span>
+                <span class="n">group</span> <span class="o">=</span> <span class="p">(</span><span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">),</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"level_of_theory_id"</span><span class="p">))</span>
+                <span class="n">groups</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="p">{})[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">i</span>
+        <span class="k">for</span> <span class="n">members</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">combined</span> <span class="o">=</span> <span class="n">combine</span><span class="p">(</span>
+                    <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">records</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="n">test_name</span><span class="p">][</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">members</span><span class="o">.</span><span class="n">items</span><span class="p">()},</span>
+                    <span class="p">{</span>
+                        <span class="n">name</span><span class="p">:</span> <span class="n">_settings</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="n">by_name</span><span class="p">[</span><span class="n">name</span><span class="p">],</span> <span class="n">test_name</span><span class="p">)</span>
+                        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">members</span>
+                    <span class="p">},</span>
+                <span class="p">)</span>
+            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+                <span class="n">_combine_failed</span><span class="p">(</span><span class="n">test_name</span><span class="p">,</span> <span class="n">exc</span><span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">members</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">records</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="n">test_name</span><span class="p">][</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">combined</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">records</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_is_scalar</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""A finite float (ints are counts such as n_atoms, bools flags: neither</span>
 <span class="sd">    is aggregated)."""</span>
     <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">bool</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_flatten</span><span class="p">(</span><span class="n">result</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""*result* with each dict value's entries as ``key[sub]`` (the keys</span>
+<span class="sd">    references.compare gives them)."""</span>
+    <span class="n">flat</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="n">flat</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">[</span><span class="si">{</span><span class="n">sub</span><span class="si">}</span><span class="s2">]"</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">sub</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">value</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">flat</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+    <span class="k">return</span> <span class="n">flat</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_aggregate</span><span class="p">(</span><span class="n">per_model</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">variant</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
@@ -733,15 +833,17 @@
     <span class="k">for</span> <span class="n">test_name</span><span class="p">,</span> <span class="n">best_result</span> <span class="ow">in</span> <span class="n">best_entry</span><span class="p">[</span><span class="s2">"tests"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="k">if</span> <span class="s2">"error"</span> <span class="ow">in</span> <span class="n">best_result</span><span class="p">:</span>
             <span class="k">continue</span>
-        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">best_value</span> <span class="ow">in</span> <span class="n">best_result</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">best_value</span> <span class="ow">in</span> <span class="n">_flatten</span><span class="p">(</span><span class="n">best_result</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_scalar</span><span class="p">(</span><span class="n">best_value</span><span class="p">):</span>
                 <span class="k">continue</span>
-            <span class="n">values</span> <span class="o">=</span> <span class="p">[</span>
-                <span class="n">per_model</span><span class="p">[</span><span class="n">fit</span><span class="p">][</span><span class="n">name</span><span class="p">][</span><span class="s2">"tests"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">test_name</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+            <span class="n">found</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">_flatten</span><span class="p">(</span><span class="n">per_model</span><span class="p">[</span><span class="n">fit</span><span class="p">][</span><span class="n">name</span><span class="p">][</span><span class="s2">"tests"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">test_name</span><span class="p">,</span> <span class="p">{}))</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
                 <span class="k">for</span> <span class="n">fit</span> <span class="ow">in</span> <span class="n">fits</span>
                 <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">per_model</span><span class="p">[</span><span class="n">fit</span><span class="p">]</span>
             <span class="p">]</span>
-            <span class="n">values</span> <span class="o">=</span> <span class="p">[</span><span class="n">v</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">values</span> <span class="k">if</span> <span class="n">_is_scalar</span><span class="p">(</span><span class="n">v</span><span class="p">)]</span>
+            <span class="n">values</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">v</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">found</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span> <span class="ow">and</span> <span class="n">_is_scalar</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+            <span class="p">]</span>
             <span class="n">stats</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"best"</span><span class="p">:</span> <span class="n">best_value</span><span class="p">,</span> <span class="s2">"n"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)}</span>
             <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">:</span>
                 <span class="n">stats</span><span class="p">[</span><span class="s2">"mean"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">values</span><span class="p">))</span>
@@ -751,11 +853,10 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_compare_test</span><span class="p">(</span>
-    <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">test_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">variants</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+    <span class="n">records</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">],</span> <span class="n">test_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">entry</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">variants</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""The best model (each variant) against every comparable reference</span>
-<span class="sd">    record of *test_name*."""</span>
-    <span class="n">records</span> <span class="o">=</span> <span class="n">reference_records</span><span class="p">(</span><span class="n">atoms</span><span class="p">,</span> <span class="n">test_name</span><span class="p">)</span>
+<span class="sd">    record of *test_name* (*records*, combined where the QoI combines)."""</span>
     <span class="n">compared_keys</span> <span class="o">=</span> <span class="n">resolve</span><span class="p">(</span><span class="s2">"external_property_qoi"</span><span class="p">,</span> <span class="n">test_name</span><span class="p">)</span><span class="o">.</span><span class="n">compared_keys</span>
     <span class="n">comparisons</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">variant</span> <span class="ow">in</span> <span class="n">variants</span><span class="p">:</span>
@@ -776,14 +877,33 @@
     <span class="k">return</span> <span class="n">comparisons</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_plot</span><span class="p">(</span><span class="n">results</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Plots of one model's successful tests. A failing plot is logged."""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_plot</span><span class="p">(</span>
+    <span class="n">results</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+    <span class="n">out_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
+    <span class="n">references</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]]],</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">with_dispersion</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Plots of one model's successful tests; a QoI with</span>
+<span class="sd">    ``plot_with_references`` gets the comparable reference records too. A</span>
+<span class="sd">    failing plot is logged."""</span>
     <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="k">for</span> <span class="n">test_name</span><span class="p">,</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"tests"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="k">if</span> <span class="s2">"error"</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
                 <span class="k">continue</span>
             <span class="k">try</span><span class="p">:</span>
-                <span class="n">resolve</span><span class="p">(</span><span class="s2">"external_property_qoi"</span><span class="p">,</span> <span class="n">test_name</span><span class="p">)</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">)</span>
+                <span class="n">qoi</span> <span class="o">=</span> <span class="n">resolve</span><span class="p">(</span><span class="s2">"external_property_qoi"</span><span class="p">,</span> <span class="n">test_name</span><span class="p">)</span>
+                <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">qoi</span><span class="p">,</span> <span class="s2">"plot_with_references"</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+                    <span class="n">qoi</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
+                        <span class="n">result</span><span class="p">,</span>
+                        <span class="n">out_dir</span><span class="p">,</span>
+                        <span class="n">references</span><span class="o">=</span><span class="n">comparable_records</span><span class="p">(</span>
+                            <span class="n">references</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">test_name</span><span class="p">,</span> <span class="p">[]),</span>
+                            <span class="n">model_has_dispersion</span><span class="o">=</span><span class="n">with_dispersion</span><span class="p">,</span>
+                        <span class="p">),</span>
+                    <span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">qoi</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">)</span>
             <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
                 <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
                     <span class="s2">"external property validation: plot of </span><span class="si">%s</span><span class="s2"> on </span><span class="si">%s</span><span class="s2"> failed: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>

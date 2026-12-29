@@ -198,6 +198,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../tutorials/first_run.html">Run your first active-learning loop</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../tutorials/molecules_on_surfaces.html">Explore molecules on a metal surface with EZGA</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
 <ul>
@@ -213,6 +214,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../how-to/filter_training_data.html">Filter the training and test sets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/add_surfaces.html">Add surfaces to the training set</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
@@ -363,6 +365,10 @@
 
 
 
+<span class="c1"># Container metadata key of the structure's pbc (sage_lib doesn't keep it).</span>
+<span class="n">_PBC_KEY</span> <span class="o">=</span> <span class="s2">"_pbc"</span>
+
+
 <div class="viewcode-block" id="atoms_from_container">
 <a class="viewcode-back" href="../../../reference/api/database.html#alomancy.database.global_database.atoms_from_container">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">atoms_from_container</span><span class="p">(</span><span class="n">container</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">labels</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
@@ -374,15 +380,18 @@
 <span class="sd">    model), only the geometry is rebuilt: no REF_* keys, no calculator, no</span>
 <span class="sd">    metadata; the caller copies what it needs from container metadata."""</span>
     <span class="n">apm</span> <span class="o">=</span> <span class="n">container</span><span class="o">.</span><span class="n">AtomPositionManager</span>
+    <span class="n">meta</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">apm</span><span class="o">.</span><span class="n">metadata</span><span class="p">)</span>
+    <span class="c1"># Stored since pbc was kept; older entries fall back to sage_lib's</span>
+    <span class="c1"># guess from the cell.</span>
+    <span class="n">pbc</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">_PBC_KEY</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="n">atoms</span> <span class="o">=</span> <span class="n">Atoms</span><span class="p">(</span>
         <span class="n">symbols</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">apm</span><span class="o">.</span><span class="n">atomLabelsList</span><span class="p">),</span>
         <span class="n">positions</span><span class="o">=</span><span class="n">apm</span><span class="o">.</span><span class="n">atomPositions</span><span class="p">,</span>
         <span class="n">cell</span><span class="o">=</span><span class="n">apm</span><span class="o">.</span><span class="n">latticeVectors</span><span class="p">,</span>
-        <span class="n">pbc</span><span class="o">=</span><span class="p">[</span><span class="nb">bool</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">apm</span><span class="o">.</span><span class="n">pbc</span><span class="p">],</span>
+        <span class="n">pbc</span><span class="o">=</span><span class="p">[</span><span class="nb">bool</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">(</span><span class="n">pbc</span> <span class="k">if</span> <span class="n">pbc</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">apm</span><span class="o">.</span><span class="n">pbc</span><span class="p">)],</span>
     <span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">labels</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">atoms</span>
-    <span class="n">meta</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">apm</span><span class="o">.</span><span class="n">metadata</span><span class="p">)</span>
     <span class="n">stress</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"_REF_stresses"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="c1"># Cached descriptors (store_descriptors) are DB-internal: a 128-float</span>
     <span class="c1"># array in atoms.info would be written into every train xyz file.</span>
@@ -1675,6 +1684,9 @@
         <span class="n">stress</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"REF_stresses"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">stress</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">a</span><span class="o">.</span><span class="n">atoms</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"_REF_stresses"</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">stress</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+        <span class="c1"># sage_lib infers pbc from the cell (any cell: all True), which</span>
+        <span class="c1"># made molecules, clusters and slabs periodic on the way back.</span>
+        <span class="n">a</span><span class="o">.</span><span class="n">atoms</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="n">_PBC_KEY</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="nb">bool</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">atoms</span><span class="o">.</span><span class="n">pbc</span><span class="p">]</span>
 
         <span class="k">return</span> <span class="n">a</span>
 

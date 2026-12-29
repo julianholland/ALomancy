@@ -3,7 +3,7 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Install ALomancy" href="../how-to/install.html"><link rel="prev" title="Train a single bulk metal from a cold start" href="bulk_metal_cold_start.html">
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Explore molecules on a metal surface with EZGA" href="molecules_on_surfaces.html"><link rel="prev" title="Train a single bulk metal from a cold start" href="bulk_metal_cold_start.html">
         <link rel="prefetch" href="../_static/alomancy_logo.png" as="image">
 
     <!-- Generated with Sphinx 8.1.3 and Furo 2025.12.19 -->
@@ -199,6 +199,7 @@
 <li class="toctree-l1"><a class="reference internal" href="first_run.html">Run your first active-learning loop</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
 <li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Explore with EZGA and HiSE</a></li>
+<li class="toctree-l1"><a class="reference internal" href="molecules_on_surfaces.html">Explore molecules on a metal surface with EZGA</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
 <ul>
@@ -214,6 +215,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/filter_training_data.html">Filter the training and test sets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/add_surfaces.html">Add surfaces to the training set</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
@@ -382,7 +384,7 @@ ALomancy, locally and by <code class="docutils literal notranslate"><span class=
 <span class="w">  </span><span class="nt">hpc</span><span class="p">:</span><span class="w"> </span><span class="s">"my_gpu_hpc"</span><span class="w">                  </span><span class="c1"># EZGA relaxes with the model: use a GPU</span>
 <span class="w">  </span><span class="nt">structure_selection_kwargs</span><span class="p">:</span><span class="w">        </span><span class="c1"># which training structures may seed EZGA</span>
 <span class="w">    </span><span class="nt">selectable_configs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"init_MP"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"init_amorphous"</span><span class="p p-Indicator">]</span><span class="w">  </span><span class="c1"># (+ every earlier loop's picks)</span>
-<span class="w">  </span><span class="nt">ezga_kwargs</span><span class="p">:</span><span class="w">                       </span><span class="c1"># EZGA's own config, plus ALomancy's two keys</span>
+<span class="w">  </span><span class="nt">ezga_kwargs</span><span class="p">:</span><span class="w">                       </span><span class="c1"># EZGA's own config, plus ALomancy's keys</span>
 <span class="w">    </span><span class="nt">structure_selection_kwargs</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">num_of_seeds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8</span><span class="w">                </span><span class="c1"># diverse training structures to start from</span>
 <span class="w">    </span><span class="nt">hise</span><span class="p">:</span>
@@ -428,7 +430,10 @@ initialization could become seeds.</p>
 <p><code class="docutils literal notranslate"><span class="pre">ezga_kwargs.structure_selection_kwargs.num_of_seeds</span></code> (default 8) caps how many of
 them start the search. They are chosen for diversity with <code class="docutils literal notranslate"><span class="pre">general.seed</span></code>, so a
 restart picks the same ones. Set <code class="docutils literal notranslate"><span class="pre">enforce_chemical_diversity:</span> <span class="pre">true</span></code> to prefer
-distinct formulas.</p>
+distinct formulas. <code class="docutils literal notranslate"><span class="pre">min_cell_width</span></code> (Å, off by default) repeats each seed along its
+periodic cell vectors until it is at least that wide, so that molecules fit on a
+slab cut in its smallest cell (see
+<a class="reference internal" href="../how-to/add_surfaces.html#put-molecules-on-the-surfaces-with-ezga"><span class="std std-ref">Put molecules on the surfaces with EZGA</span></a>).</p>
 </section>
 <section id="configure-ezga-through-ezga-kwargs">
 <h2>Configure EZGA through <code class="docutils literal notranslate"><span class="pre">ezga_kwargs</span></code><a class="headerlink" href="#configure-ezga-through-ezga-kwargs" title="Link to this heading">¶</a></h2>
@@ -438,9 +443,10 @@ distinct formulas.</p>
 <code class="docutils literal notranslate"><span class="pre">evaluator</span></code>, <code class="docutils literal notranslate"><span class="pre">simulator</span></code>, <code class="docutils literal notranslate"><span class="pre">hise</span></code>, <code class="docutils literal notranslate"><span class="pre">convergence</span></code> and so on. EZGA checks the config
 when the workflow is built, so a typo or an unknown mutation fails at startup,
 not hours into the run.</p>
-<p>ALomancy adds two keys of its own, removed before EZGA sees the config:
-<code class="docutils literal notranslate"><span class="pre">structure_selection_kwargs</span></code> (see <a class="reference internal" href="#choose-the-seeds">Choose the seeds</a>) and
-<code class="docutils literal notranslate"><span class="pre">local</span></code>. <code class="docutils literal notranslate"><span class="pre">local:</span> <span class="pre">true</span></code> runs EZGA in the driver process instead of as a job, for
+<p>ALomancy adds keys of its own, removed before EZGA sees the config:
+<code class="docutils literal notranslate"><span class="pre">structure_selection_kwargs</span></code> (see <a class="reference internal" href="#choose-the-seeds">Choose the seeds</a>),
+<code class="docutils literal notranslate"><span class="pre">local</span></code>, and <code class="docutils literal notranslate"><span class="pre">atom_mutation_elements</span></code>, <code class="docutils literal notranslate"><span class="pre">atom_mutation_constraints</span></code> and
+<code class="docutils literal notranslate"><span class="pre">extra_mutation_funcs</span></code> (see <a class="reference internal" href="#set-the-mutations">Set the mutations</a>). <code class="docutils literal notranslate"><span class="pre">local:</span> <span class="pre">true</span></code> runs EZGA in the driver process instead of as a job, for
 tests and small runs.</p>
 <p>ALomancy sets these itself, and setting them raises an error:</p>
 <div class="table-wrapper colwidths-auto docutils container">
@@ -542,11 +548,28 @@ import path) and its arguments. ALomancy’s own factories, all in
 <code class="docutils literal notranslate"><span class="pre">alomancy.structure_generation.ezga.generate_structures</span></code>, are:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">bounded_mutation_add</span></code> (<code class="docutils literal notranslate"><span class="pre">species</span></code>, <code class="docutils literal notranslate"><span class="pre">max_atoms</span></code>, <code class="docutils literal notranslate"><span class="pre">bound</span></code>, <code class="docutils literal notranslate"><span class="pre">slab</span></code>,
-<code class="docutils literal notranslate"><span class="pre">collision_tolerance</span></code>)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">bounded_mutation_remove</span></code> (<code class="docutils literal notranslate"><span class="pre">species</span></code>, <code class="docutils literal notranslate"><span class="pre">min_atoms</span></code>)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">bounded_mutation_remove_molecule</span></code> (<code class="docutils literal notranslate"><span class="pre">molecule</span></code>, <code class="docutils literal notranslate"><span class="pre">min_atoms</span></code>): removes one whole
-molecule</p></li>
+<code class="docutils literal notranslate"><span class="pre">collision_tolerance</span></code>, <code class="docutils literal notranslate"><span class="pre">constraints</span></code>): adds atoms. With a molecule it rarely finds
+a place (methane on Pd(111) never did), so add molecules with
+<code class="docutils literal notranslate"><span class="pre">mutation_add_adsorbate</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">bounded_mutation_remove</span></code> (<code class="docutils literal notranslate"><span class="pre">species</span></code>, <code class="docutils literal notranslate"><span class="pre">min_atoms</span></code>, <code class="docutils literal notranslate"><span class="pre">constraints</span></code>)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">mutation_add_adsorbate</span></code> (<code class="docutils literal notranslate"><span class="pre">molecule</span></code>, <code class="docutils literal notranslate"><span class="pre">orientation</span></code>, <code class="docutils literal notranslate"><span class="pre">height</span></code>,
+<code class="docutils literal notranslate"><span class="pre">surface_elements</span></code>, <code class="docutils literal notranslate"><span class="pre">max_atoms</span></code>, <code class="docutils literal notranslate"><span class="pre">max_molecules</span></code>, <code class="docutils literal notranslate"><span class="pre">collision_tolerance</span></code>,
+<code class="docutils literal notranslate"><span class="pre">min_vacuum</span></code>, <code class="docutils literal notranslate"><span class="pre">max_tries</span></code>): puts one whole molecule, or with an element symbol one adatom, on
+top of a slab
+(see <a class="reference internal" href="molecules_on_surfaces.html"><span class="std std-doc">Explore molecules on a metal surface with EZGA</span></a>)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">bounded_mutation_remove_molecule</span></code> (<code class="docutils literal notranslate"><span class="pre">molecule</span></code>, <code class="docutils literal notranslate"><span class="pre">min_atoms</span></code>, <code class="docutils literal notranslate"><span class="pre">constraints</span></code>,
+<code class="docutils literal notranslate"><span class="pre">fragments</span></code>): removes one whole molecule, or with <code class="docutils literal notranslate"><span class="pre">fragments:</span> <span class="pre">true</span></code> a piece of a
+dissociated one</p></li>
 </ul>
+<p><code class="docutils literal notranslate"><span class="pre">constraints</span></code> is a list of EZGA constraints: an atom is a candidate for the
+mutation only if every one of them holds. EZGA’s own are in
+<code class="docutils literal notranslate"><span class="pre">ezga.variation.mutation</span></code> (<code class="docutils literal notranslate"><span class="pre">component_is_in_range</span></code>, <code class="docutils literal notranslate"><span class="pre">species_is</span></code>, …).
+<code class="docutils literal notranslate"><span class="pre">alomancy.structure_generation.ezga.constraints.slab_layers</span></code> selects the top,
+bottom, outer or central layers of a slab, unaffected by molecules on top (see
+<a class="reference internal" href="../how-to/add_surfaces.html#change-the-top-layer-of-the-slab-not-its-centre"><span class="std std-ref">Change the top layer of the slab, not its centre</span></a>).
+<code class="docutils literal notranslate"><span class="pre">atom_mutation_constraints</span></code> puts constraints on the default rattle, add, remove and
+swap mutations, and <code class="docutils literal notranslate"><span class="pre">simulator.calculator.constraints</span></code> freezes the atoms they select
+while the model relaxes.</p>
 <section id="no-molecules-the-automatic-mutations">
 <h3>No molecules: the automatic mutations<a class="headerlink" href="#no-molecules-the-automatic-mutations" title="Link to this heading">¶</a></h3>
 <p>Write nothing about mutations. For <code class="docutils literal notranslate"><span class="pre">general.elements:</span> <span class="pre">[&quot;Cu&quot;,</span> <span class="pre">&quot;O&quot;]</span></code> ALomancy makes:</p>
@@ -589,10 +612,9 @@ at startup: the default would add and remove H and C as single atoms.</p>
 <span class="w">    </span><span class="nt">local</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">    </span><span class="nt">atom_mutation_elements</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pd"</span><span class="p p-Indicator">]</span>
 <span class="w">    </span><span class="nt">extra_mutation_funcs</span><span class="p">:</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="s">"alomancy.structure_generation.ezga.generate_structures.bounded_mutation_add"</span>
-<span class="w">        </span><span class="nt">species</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"smiles-C"</span><span class="p p-Indicator">]</span><span class="w">      </span><span class="c1"># CH4</span>
-<span class="w">        </span><span class="nt">bound</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pd"</span><span class="p p-Indicator">]</span><span class="w">              </span><span class="c1"># placed next to Pd atoms</span>
-<span class="w">        </span><span class="nt">slab</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">                 </span><span class="c1"># on the surface side of a slab</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="s">"alomancy.structure_generation.ezga.generate_structures.mutation_add_adsorbate"</span>
+<span class="w">        </span><span class="nt">molecule</span><span class="p">:</span><span class="w"> </span><span class="s">"smiles-C"</span><span class="w">       </span><span class="c1"># CH4</span>
+<span class="w">        </span><span class="nt">surface_elements</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pd"</span><span class="p p-Indicator">]</span><span class="w">   </span><span class="c1"># on the Pd surface of a slab</span>
 <span class="w">        </span><span class="nt">max_atoms</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">60</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="s">"alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove_molecule"</span>
 <span class="w">        </span><span class="nt">molecule</span><span class="p">:</span><span class="w"> </span><span class="s">"smiles-C"</span>
@@ -617,7 +639,7 @@ including the rattle, strain and Pd mutations. It can’t be combined with
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="s">"ezga.variation.mutation.mutation_random_strain"</span><span class="p p-Indicator">,</span><span class="nt"> max_strain</span><span class="p">:</span><span class="w"> </span><span class="nv">0.02</span><span class="p p-Indicator">}</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="s">"alomancy.structure_generation.ezga.generate_structures.bounded_mutation_add"</span><span class="p p-Indicator">,</span><span class="nt"> species</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pd"</span><span class="p p-Indicator">],</span><span class="nt"> max_atoms</span><span class="p">:</span><span class="w"> </span><span class="nv">60</span><span class="p p-Indicator">}</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="s">"alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove"</span><span class="p p-Indicator">,</span><span class="nt"> species</span><span class="p">:</span><span class="w"> </span><span class="s">"Pd"</span><span class="p p-Indicator">,</span><span class="nt"> min_atoms</span><span class="p">:</span><span class="w"> </span><span class="nv">20</span><span class="p p-Indicator">}</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="s">"alomancy.structure_generation.ezga.generate_structures.bounded_mutation_add"</span><span class="p p-Indicator">,</span><span class="nt"> species</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"smiles-C"</span><span class="p p-Indicator">],</span><span class="nt"> bound</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pd"</span><span class="p p-Indicator">],</span><span class="nt"> slab</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> max_atoms</span><span class="p">:</span><span class="w"> </span><span class="nv">60</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="s">"alomancy.structure_generation.ezga.generate_structures.mutation_add_adsorbate"</span><span class="p p-Indicator">,</span><span class="nt"> molecule</span><span class="p">:</span><span class="w"> </span><span class="s">"smiles-C"</span><span class="p p-Indicator">,</span><span class="nt"> surface_elements</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pd"</span><span class="p p-Indicator">],</span><span class="nt"> max_atoms</span><span class="p">:</span><span class="w"> </span><span class="nv">60</span><span class="p p-Indicator">}</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="s">"alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove_molecule"</span><span class="p p-Indicator">,</span><span class="nt"> molecule</span><span class="p">:</span><span class="w"> </span><span class="s">"smiles-C"</span><span class="p p-Indicator">,</span><span class="nt"> min_atoms</span><span class="p">:</span><span class="w"> </span><span class="nv">20</span><span class="p p-Indicator">}</span>
 </pre></div>
 </div>
@@ -792,12 +814,12 @@ and nothing is cached. Restarting retries the search.</p>
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="../how-to/install.html">
+          <a class="next-page" href="molecules_on_surfaces.html">
               <div class="page-info">
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">Install ALomancy</div>
+                <div class="title">Explore molecules on a metal surface with EZGA</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>

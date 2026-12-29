@@ -199,6 +199,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/first_run.html">Run your first active-learning loop</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/molecules_on_surfaces.html">Explore molecules on a metal surface with EZGA</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
 <ul>
@@ -214,6 +215,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/filter_training_data.html">Filter the training and test sets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/add_surfaces.html">Add surfaces to the training set</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
@@ -320,6 +322,11 @@ flag, so you can turn it off without zeroing its count. <code class="docutils li
 <code class="docutils literal notranslate"><span class="pre">high_accuracy_evaluation</span></code> section (its evaluator and <code class="docutils literal notranslate"><span class="pre">hpc</span></code>), then split into train
 and test by <a class="reference internal" href="general.html#dataset-kwargs"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">general.dataset_kwargs</span></code></span></a>.</p></li>
 <li><p>On a restart, only the structures still missing from the database are made again.</p></li>
+<li><p>Initialization runs in stages. Copies built from another structure wait for that
+structure’s DFT result: stretch/compress and rattle copies of the target structures
+are made in a second stage, from their relaxed geometries. Stage 1 writes to
+<code class="docutils literal notranslate"><span class="pre">results/initialization/</span></code>, stage 2 to <code class="docutils literal notranslate"><span class="pre">results/initialization_stage_2/</span></code>. A
+restart resumes in the stage it stopped in.</p></li>
 <li><p>An empty <code class="docutils literal notranslate"><span class="pre">initialization:</span> <span class="pre">{}</span></code> runs every default. The two molecule blocks are off
 unless you turn them on and name their molecules.</p></li>
 </ul>
@@ -397,6 +404,19 @@ below.</p>
 <span class="w">    </span><span class="nt">structures</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">fcc</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">bcc</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">hcp</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">sc</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">diamond</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">a15</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">omega</span><span class="p p-Indicator">]</span>
 <span class="w">    </span><span class="nt">lattice_constants</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span><span class="w">              </span><span class="c1"># e.g. {Pt: {fcc: 3.97, hcp: {a: 2.80, c: 4.57}}}</span>
 <span class="w">    </span><span class="nt">volume_per_atom</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span><span class="w">                </span><span class="c1"># e.g. {Pt: 15.5} (Å^3/atom) for Pt's other structures</span>
+
+<span class="w">  </span><span class="nt">surface_kwargs</span><span class="p">:</span><span class="w">                      </span><span class="c1"># off by default</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">    </span><span class="nt">bulk_sources</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">materials_project</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">          </span><span class="c1"># needs mp_kwargs enabled</span>
+<span class="w">      </span><span class="nt">config_types</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span><span class="w">                 </span><span class="c1"># database structures to cut slabs from</span>
+<span class="w">    </span><span class="nt">formulas</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span><span class="w">                     </span><span class="c1"># e.g. ["Pd"]: only these bulks; null for all</span>
+<span class="w">    </span><span class="nt">max_miller_index</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">    </span><span class="nt">min_slab_thickness</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.0</span><span class="w">           </span><span class="c1"># Å, atom to atom</span>
+<span class="w">    </span><span class="nt">vacuum</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">15.0</span><span class="w">                       </span><span class="c1"># Å</span>
+<span class="w">    </span><span class="nt">freeze_centre</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">freeze_fraction</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.333</span><span class="w">             </span><span class="c1"># the central third of the slab</span>
+<span class="w">    </span><span class="nt">max_num_of_atoms</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">750</span><span class="w">              </span><span class="c1"># larger slabs are left out; null for no cap</span>
 </pre></div>
 </div>
 </section>
@@ -578,7 +598,9 @@ the <code class="docutils literal notranslate"><span class="pre">MP_API_KEY</spa
 </table>
 </div>
 <p>Materials Project structures include 1-atom primitive cells (elemental ground states
-such as fcc Pt).</p>
+such as fcc Pt). Their DFT relaxation also relaxes the cell, since the Materials
+Project lattice comes from a different level of theory. Each structure records its
+<code class="docutils literal notranslate"><span class="pre">mp_id</span></code> and <code class="docutils literal notranslate"><span class="pre">mp_energy_above_hull</span></code>.</p>
 </section>
 <section id="molecule-kwargs">
 <h2><code class="docutils literal notranslate"><span class="pre">molecule_kwargs</span></code><a class="headerlink" href="#molecule-kwargs" title="Link to this heading">¶</a></h2>
@@ -702,7 +724,10 @@ config types stretches, compresses and rattles the molecules too (bond-length sc
 <p>Isotropic strains of every target structure generated here: those whose <code class="docutils literal notranslate"><span class="pre">config_type</span></code>
 is in <code class="docutils literal notranslate"><span class="pre">general.dataset_kwargs.target_config_types</span></code>, such as <code class="docutils literal notranslate"><span class="pre">init_MP</span></code>,
 <code class="docutils literal notranslate"><span class="pre">init_amorphous</span></code> or <code class="docutils literal notranslate"><span class="pre">init_molecule</span></code>. They cover the equation of state around each
-one; on a molecule in vacuum they scale the bonds.</p>
+one; on a molecule in vacuum they scale the bonds. They are made in the second stage,
+from each target’s DFT-relaxed geometry. A target whose DFT failed gets none. The
+scaling of exactly 1 is skipped, since it would repeat the relaxed target, so an odd
+count makes one frame fewer (the default 5 makes 4).</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -714,7 +739,7 @@ one; on a molecule in vacuum they scale the bonds.</p>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">num_of_stretch_compress_per_target</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">5</span></code></p></td>
-<td><p>Evenly spaced scalings per target</p></td>
+<td><p>Evenly spaced scalings per target (a scaling of 1 is skipped)</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">max_lattice_deformation</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.2</span></code></p></td>
@@ -916,12 +941,90 @@ given a and c, and Ti’s other structures at a set volume per atom:</p>
 </div>
 </section>
 </section>
+<section id="surface-kwargs">
+<h2><code class="docutils literal notranslate"><span class="pre">surface_kwargs</span></code><a class="headerlink" href="#surface-kwargs" title="Link to this heading">¶</a></h2>
+<p>Slabs cut from the run’s DFT-relaxed bulk structures, with <code class="docutils literal notranslate"><span class="pre">config_type</span></code>
+<code class="docutils literal notranslate"><span class="pre">init_surface</span></code>. Off by default. They take three stages:</p>
+<ol class="arabic simple">
+<li><p>The bulk structures are relaxed, cell included.</p></li>
+<li><p>The slabs are cut from the relaxed bulks and relaxed with their centre frozen.</p></li>
+<li><p>If <code class="docutils literal notranslate"><span class="pre">init_surface</span></code> is in <code class="docutils literal notranslate"><span class="pre">general.dataset_kwargs.target_config_types</span></code>, the
+stretch/compress and rattle blocks make copies of the relaxed slabs.</p></li>
+</ol>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Key</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">enabled</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>Turn the block on</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">bulk_sources.materials_project</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>Cut from the Materials Project structures: for each element the one with the lowest DFT energy per atom, and every compound on the hull (energy above hull 0). Needs <code class="docutils literal notranslate"><span class="pre">mp_kwargs</span></code> enabled</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">bulk_sources.config_types</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">[]</span></code></p></td>
+<td><p>Also cut from every database structure of these <code class="docutils literal notranslate"><span class="pre">config_type</span></code>s (for example imported through <code class="docutils literal notranslate"><span class="pre">general.start_from</span></code>). A relaxed copy, <code class="docutils literal notranslate"><span class="pre">init_surface_bulk</span></code>, is made first</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">formulas</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">null</span></code></p></td>
+<td><p>Cut slabs only from the bulks with these formulas, for example <code class="docutils literal notranslate"><span class="pre">[&quot;Pd&quot;]</span></code> when <code class="docutils literal notranslate"><span class="pre">general.elements</span></code> also holds a molecule’s elements. Formulas compare reduced (<code class="docutils literal notranslate"><span class="pre">NaCl</span></code> and <code class="docutils literal notranslate"><span class="pre">Na4Cl4</span></code> are the same). <code class="docutils literal notranslate"><span class="pre">null</span></code> for every bulk</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">max_miller_index</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1</span></code></p></td>
+<td><p>Every symmetrically distinct Miller index up to this</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">min_slab_thickness</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">10.0</span></code></p></td>
+<td><p>Å between the lowest and highest atom</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">vacuum</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">15.0</span></code></p></td>
+<td><p>Å of vacuum above the slab</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">freeze_centre</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>Freeze the central atoms during the relaxation, so the slab’s middle stays bulk-like</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">freeze_fraction</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.333</span></code></p></td>
+<td><p>Share of the slab’s thickness that is frozen (at least one layer)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">max_num_of_atoms</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">750</span></code></p></td>
+<td><p>Slabs with more atoms are left out, with a warning naming each one. <code class="docutils literal notranslate"><span class="pre">null</span></code> for no cap. The evaluator’s own size limit still applies</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Every termination of each Miller index is made, in the smallest in-plane cell.
+Where possible both surfaces of a slab are the same, and both terminations of a
+polar surface are kept, for example Na- and Cl-terminated NaCl(111). Slabs are
+periodic in x and y only (<code class="docutils literal notranslate"><span class="pre">pbc</span></code> true, true, false), with the surface normal along z.
+The DFT input gets a dipole correction along z: VASP <code class="docutils literal notranslate"><span class="pre">LDIPOL</span></code>/<code class="docutils literal notranslate"><span class="pre">IDIPOL</span> <span class="pre">=</span> <span class="pre">3</span></code>,
+Quantum ESPRESSO <code class="docutils literal notranslate"><span class="pre">tefield</span></code> with <code class="docutils literal notranslate"><span class="pre">dipfield</span></code>, FHI-aims <code class="docutils literal notranslate"><span class="pre">use_dipole_correction</span></code>. VASP
+and FHI-aims pad the vacuum to 10 Å on each side, as for any non-periodic direction.
+Frozen atoms keep their full DFT forces in the training data; the freezing only
+applies during the relaxation.</p>
+<p>Each slab records <code class="docutils literal notranslate"><span class="pre">miller_index</span></code> (for example <code class="docutils literal notranslate"><span class="pre">&quot;1</span> <span class="pre">1</span> <span class="pre">1&quot;</span></code>), <code class="docutils literal notranslate"><span class="pre">termination</span></code> (its
+formula), <code class="docutils literal notranslate"><span class="pre">surface_area</span></code> (Å²), <code class="docutils literal notranslate"><span class="pre">stoichiometric</span></code> and <code class="docutils literal notranslate"><span class="pre">symmetric_slab</span></code>. Surfaces need
+an evaluator with periodic boundary conditions; with ORCA, enabling this block
+raises.</p>
+</section>
 <section id="amorphous-cluster-kwargs-and-molecule-cluster-kwargs">
 <h2><code class="docutils literal notranslate"><span class="pre">amorphous_cluster_kwargs</span></code> and <code class="docutils literal notranslate"><span class="pre">molecule_cluster_kwargs</span></code><a class="headerlink" href="#amorphous-cluster-kwargs-and-molecule-cluster-kwargs" title="Link to this heading">¶</a></h2>
 <p>Non-periodic counterparts of <code class="docutils literal notranslate"><span class="pre">amorphous_kwargs</span></code> and <code class="docutils literal notranslate"><span class="pre">molecules_in_box_kwargs</span></code>, for an
 evaluator without periodic boundary conditions (ORCA). With such an evaluator, the
 periodic blocks (<code class="docutils literal notranslate"><span class="pre">amorphous_kwargs</span></code>, <code class="docutils literal notranslate"><span class="pre">mp_kwargs</span></code>, <code class="docutils literal notranslate"><span class="pre">molecules_in_box_kwargs</span></code>) are off
-by default and these two are on:</p>
+by default and these two are on. With a periodic evaluator they are off by default
+and can be turned on too: the clusters then run in their vacuum box at the Gamma
+point, as isolated molecules do.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">amorphous_cluster_kwargs</span></code>: amorphous clusters, set with
 <code class="docutils literal notranslate"><span class="pre">num_of_amorphous_clusters</span></code>, <code class="docutils literal notranslate"><span class="pre">num_of_atoms_per_cluster</span></code> and <code class="docutils literal notranslate"><span class="pre">density_range</span></code>;</p></li>
@@ -1034,6 +1137,7 @@ would be empty.</p></li>
 <li><a class="reference internal" href="#example-ti-and-cu">Example: Ti and Cu</a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#surface-kwargs"><code class="docutils literal notranslate"><span class="pre">surface_kwargs</span></code></a></li>
 <li><a class="reference internal" href="#amorphous-cluster-kwargs-and-molecule-cluster-kwargs"><code class="docutils literal notranslate"><span class="pre">amorphous_cluster_kwargs</span></code> and <code class="docutils literal notranslate"><span class="pre">molecule_cluster_kwargs</span></code></a></li>
 <li><a class="reference internal" href="#target-structures-and-the-test-set">Target structures and the test set</a></li>
 </ul>

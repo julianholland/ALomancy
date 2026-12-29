@@ -199,6 +199,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/first_run.html">Run your first active-learning loop</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/molecules_on_surfaces.html">Explore molecules on a metal surface with EZGA</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
 <ul>
@@ -214,6 +215,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/filter_training_data.html">Filter the training and test sets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/add_surfaces.html">Add surfaces to the training set</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
@@ -610,10 +612,15 @@ all-digit value (or digits around one “e”) back as a number.</p>
 <dt class="sig sig-object py" id="alomancy.high_accuracy_evaluation.level_of_theory.stamp_level_of_theory">
 <span class="sig-prename descclassname"><span class="pre">alomancy.high_accuracy_evaluation.level_of_theory.</span></span><span class="sig-name descname"><span class="pre">stamp_level_of_theory</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">atoms_list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">level</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/high_accuracy_evaluation/level_of_theory.html#stamp_level_of_theory"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.high_accuracy_evaluation.level_of_theory.stamp_level_of_theory" title="Link to this definition">¶</a></dt>
 <dd><p>Write <em>level</em> into each structure’s info (LEVEL_OF_THEORY_KEY,
-LEVEL_OF_THEORY_ID_KEY); returns the same list. A symmetry-broken
-isolated atom (high_accuracy_evaluation/isolated_atom.py) records the
-smearing it ran with, when the evaluator smears at all; smearing is a
-precision field, so its id is the dataset’s.</p>
+LEVEL_OF_THEORY_ID_KEY); returns the same list. Two kinds of structure
+record a setting of their own, in precision fields, so their id is the
+dataset’s:</p>
+<ul class="simple">
+<li><p>a symmetry-broken isolated atom (high_accuracy_evaluation/isolated_atom.py)
+records the smearing it ran with, when the evaluator smears at all;</p></li>
+<li><p>a slab with a dipole correction (high_accuracy_evaluation/slab.py)
+records it in numerical_settings[“dipole_correction”].</p></li>
+</ul>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -810,6 +817,26 @@ occupations. Its own box is used as built (QE is always periodic).</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="alomancy.high_accuracy_evaluation.dft.run_qe.apply_dipole_correction">
+<span class="sig-prename descclassname"><span class="pre">alomancy.high_accuracy_evaluation.dft.run_qe.</span></span><span class="sig-name descname"><span class="pre">apply_dipole_correction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">atoms</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">input_data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/high_accuracy_evaluation/dft/run_qe.html#apply_dipole_correction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.high_accuracy_evaluation.dft.run_qe.apply_dipole_correction" title="Link to this definition">¶</a></dt>
+<dd><p>For a slab flagged dipole_correction (high_accuracy_evaluation/slab.py),
+in place: QE’s dipole correction along the third cell vector (tefield,
+dipfield, edir 3, no external field), its sawtooth drop in the middle
+of the vacuum (QE takes the cell as given: no padding).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>atoms</strong> (<em>Atoms</em>)</p></li>
+<li><p><strong>input_data</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="alomancy.high_accuracy_evaluation.dft.run_qe.create_qe_calc_object">
 <span class="sig-prename descclassname"><span class="pre">alomancy.high_accuracy_evaluation.dft.run_qe.</span></span><span class="sig-name descname"><span class="pre">create_qe_calc_object</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">atoms</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">high_accuracy_eval_job_dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">out_dir</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/high_accuracy_evaluation/dft/run_qe.html#create_qe_calc_object"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.high_accuracy_evaluation.dft.run_qe.create_qe_calc_object" title="Link to this definition">¶</a></dt>
 <dd><p>The k-grid comes from the structure’s own pbc at qe_kwargs.k_spacing
@@ -965,6 +992,26 @@ gets NUPDOWN, fixing its Hund’s-rule moment.</p>
 <li><p><strong>atoms</strong> (<em>Atoms</em>)</p></li>
 <li><p><strong>vasp_kwargs</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>)</p></li>
 <li><p><strong>mode</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.high_accuracy_evaluation.dft.run_vasp.apply_dipole_correction">
+<span class="sig-prename descclassname"><span class="pre">alomancy.high_accuracy_evaluation.dft.run_vasp.</span></span><span class="sig-name descname"><span class="pre">apply_dipole_correction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">atoms</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vasp_kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/high_accuracy_evaluation/dft/run_vasp.html#apply_dipole_correction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.high_accuracy_evaluation.dft.run_vasp.apply_dipole_correction" title="Link to this definition">¶</a></dt>
+<dd><p>For a slab flagged dipole_correction (high_accuracy_evaluation/slab.py),
+in place, after padding: LDIPOL, IDIPOL = 3 (along the third cell
+vector; 4 would correct all three, for molecules) and DIPOL at the
+slab’s centre.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>atoms</strong> (<em>Atoms</em>)</p></li>
+<li><p><strong>vasp_kwargs</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1174,6 +1221,25 @@ isolated atom gets fixed_spin_moment, its Hund’s-rule moment.</p>
 (high_accuracy_evaluation/isolated_atom.py), in place: Gaussian
 occupation smearing of SMEARING_EV, replacing the dataset’s. The free
 atom (prepare_structure) already runs without symmetry or a box.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>atoms</strong> (<em>Atoms</em>)</p></li>
+<li><p><strong>params</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="alomancy.high_accuracy_evaluation.dft.run_aims.apply_dipole_correction">
+<span class="sig-prename descclassname"><span class="pre">alomancy.high_accuracy_evaluation.dft.run_aims.</span></span><span class="sig-name descname"><span class="pre">apply_dipole_correction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">atoms</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/high_accuracy_evaluation/dft/run_aims.html#apply_dipole_correction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.high_accuracy_evaluation.dft.run_aims.apply_dipole_correction" title="Link to this definition">¶</a></dt>
+<dd><p>For a slab flagged dipole_correction (high_accuracy_evaluation/slab.py),
+in place: use_dipole_correction (FHI-aims corrects along z; the slab’s
+normal is along z and its vacuum padded by prepare_structure).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1626,6 +1692,7 @@ gradients.</p>
 <li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_qe.validate_kwargs"><code class="docutils literal notranslate"><span class="pre">validate_kwargs()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_qe.apply_spin_polarisation"><code class="docutils literal notranslate"><span class="pre">apply_spin_polarisation()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_qe.apply_symmetry_breaking"><code class="docutils literal notranslate"><span class="pre">apply_symmetry_breaking()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_qe.apply_dipole_correction"><code class="docutils literal notranslate"><span class="pre">apply_dipole_correction()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_qe.create_qe_calc_object"><code class="docutils literal notranslate"><span class="pre">create_qe_calc_object()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_qe.max_num_of_atoms"><code class="docutils literal notranslate"><span class="pre">max_num_of_atoms()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_qe.level_of_theory"><code class="docutils literal notranslate"><span class="pre">level_of_theory()</span></code></a></li>
@@ -1638,6 +1705,7 @@ gradients.</p>
 <li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_vasp.resolve_effective_kwargs"><code class="docutils literal notranslate"><span class="pre">resolve_effective_kwargs()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_vasp.validate_kwargs"><code class="docutils literal notranslate"><span class="pre">validate_kwargs()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_vasp.apply_spin_polarisation"><code class="docutils literal notranslate"><span class="pre">apply_spin_polarisation()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_vasp.apply_dipole_correction"><code class="docutils literal notranslate"><span class="pre">apply_dipole_correction()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_vasp.create_vasp_calc_object"><code class="docutils literal notranslate"><span class="pre">create_vasp_calc_object()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_vasp.max_num_of_atoms"><code class="docutils literal notranslate"><span class="pre">max_num_of_atoms()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_vasp.level_of_theory"><code class="docutils literal notranslate"><span class="pre">level_of_theory()</span></code></a></li>
@@ -1651,6 +1719,7 @@ gradients.</p>
 <li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_aims.get_aims_parameters"><code class="docutils literal notranslate"><span class="pre">get_aims_parameters()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_aims.apply_spin_polarisation"><code class="docutils literal notranslate"><span class="pre">apply_spin_polarisation()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_aims.apply_symmetry_breaking"><code class="docutils literal notranslate"><span class="pre">apply_symmetry_breaking()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_aims.apply_dipole_correction"><code class="docutils literal notranslate"><span class="pre">apply_dipole_correction()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_aims.prepare_structure"><code class="docutils literal notranslate"><span class="pre">prepare_structure()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_aims.create_aims_calc_object"><code class="docutils literal notranslate"><span class="pre">create_aims_calc_object()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.high_accuracy_evaluation.dft.run_aims.max_num_of_atoms"><code class="docutils literal notranslate"><span class="pre">max_num_of_atoms()</span></code></a></li>

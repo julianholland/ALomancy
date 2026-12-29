@@ -197,6 +197,7 @@
 <li class="toctree-l1"><a class="reference internal" href="tutorials/first_run.html">Run your first active-learning loop</a></li>
 <li class="toctree-l1"><a class="reference internal" href="tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
 <li class="toctree-l1"><a class="reference internal" href="tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tutorials/molecules_on_surfaces.html">Explore molecules on a metal surface with EZGA</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
 <ul>
@@ -212,6 +213,7 @@
 <li class="toctree-l1"><a class="reference internal" href="how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="how-to/filter_training_data.html">Filter the training and test sets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="how-to/add_surfaces.html">Add surfaces to the training set</a></li>
 <li class="toctree-l1"><a class="reference internal" href="how-to/read_model_predictions.html">Read model predictions from the database</a></li>
 <li class="toctree-l1"><a class="reference internal" href="how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
@@ -452,8 +454,6 @@
           <li><a href="reference/api/mlip.html#module-alomancy.mlip.base">module</a>
 </li>
         </ul></li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li>
     alomancy.mlip.evaluation
 
@@ -461,6 +461,8 @@
           <li><a href="reference/api/mlip.html#module-alomancy.mlip.evaluation">module</a>
 </li>
         </ul></li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li>
     alomancy.mlip.lammps_engine
 
@@ -582,6 +584,14 @@
         </ul></li>
         <li><a href="reference/api/mlip.html#alomancy.mlip.base.ALomancyTrainer">ALomancyTrainer (class in alomancy.mlip.base)</a>
 </li>
+        <li><a href="reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.dft.run_aims.apply_dipole_correction">apply_dipole_correction() (in module alomancy.high_accuracy_evaluation.dft.run_aims)</a>
+
+        <ul>
+          <li><a href="reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.dft.run_qe.apply_dipole_correction">(in module alomancy.high_accuracy_evaluation.dft.run_qe)</a>
+</li>
+          <li><a href="reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.dft.run_vasp.apply_dipole_correction">(in module alomancy.high_accuracy_evaluation.dft.run_vasp)</a>
+</li>
+        </ul></li>
         <li><a href="reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.dft.run_aims.apply_spin_polarisation">apply_spin_polarisation() (in module alomancy.high_accuracy_evaluation.dft.run_aims)</a>
 
         <ul>
@@ -652,6 +662,8 @@
   <h2>C</h2>
   <table style="width: 100%" class="indextable genindextable"><tr>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="reference/api/utils.html#alomancy.utils.dft_utils.ConstraintFreeCalculator.calculate">calculate() (alomancy.utils.dft_utils.ConstraintFreeCalculator method)</a>
+</li>
         <li><a href="reference/api/core.html#alomancy.core.active_learning_workflow.ActiveLearningWorkflow.calculator_spec">calculator_spec() (alomancy.core.active_learning_workflow.ActiveLearningWorkflow method)</a>
 </li>
         <li><a href="reference/api/mlip.html#alomancy.mlip.base.CalculatorSpec">CalculatorSpec (class in alomancy.mlip.base)</a>
@@ -711,6 +723,8 @@
         <li><a href="reference/glossary.html#term-config_type"><strong>config_type</strong></a>
 </li>
         <li><a href="reference/api/external_property_validation.html#alomancy.external_property_validation.config.config_types_with">config_types_with() (in module alomancy.external_property_validation.config)</a>
+</li>
+        <li><a href="reference/api/utils.html#alomancy.utils.dft_utils.ConstraintFreeCalculator">ConstraintFreeCalculator (class in alomancy.utils.dft_utils)</a>
 </li>
         <li><a href="reference/api/database.html#alomancy.database.global_database.GlobalDatabase.count_all_by_config_type_and_formula">count_all_by_config_type_and_formula() (alomancy.database.global_database.GlobalDatabase method)</a>
 </li>
@@ -948,6 +962,8 @@
     <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="reference/api/high_accuracy_evaluation.html#alomancy.high_accuracy_evaluation.level_of_theory.LevelOfTheory.identity_id">identity_id() (alomancy.high_accuracy_evaluation.level_of_theory.LevelOfTheory method)</a>
 </li>
+        <li><a href="reference/api/utils.html#alomancy.utils.dft_utils.ConstraintFreeCalculator.implemented_properties">implemented_properties (alomancy.utils.dft_utils.ConstraintFreeCalculator attribute)</a>
+</li>
         <li><a href="reference/api/database.html#alomancy.database.global_database.GlobalDatabase.import_from_database">import_from_database() (alomancy.database.global_database.GlobalDatabase method)</a>
 </li>
         <li><a href="reference/api/database.html#alomancy.database.global_database.GlobalDatabase.imported_sources">imported_sources (alomancy.database.global_database.GlobalDatabase property)</a>
@@ -964,10 +980,10 @@
           <li><a href="reference/api/mlip.html#alomancy.mlip.sevennet.trainer.SevenNetTrainer.INSTALL_EXTRA">(alomancy.mlip.sevennet.trainer.SevenNetTrainer attribute)</a>
 </li>
         </ul></li>
-        <li><a href="reference/api/configs.html#alomancy.configs.hpc_profiles.install_spec">install_spec() (in module alomancy.configs.hpc_profiles)</a>
-</li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="reference/api/configs.html#alomancy.configs.hpc_profiles.install_spec">install_spec() (in module alomancy.configs.hpc_profiles)</a>
+</li>
         <li><a href="reference/api/mlip.html#alomancy.mlip.base.installed_trainers">installed_trainers() (in module alomancy.mlip.base)</a>
 </li>
         <li><a href="reference/api/utils.html#alomancy.utils.clean_structures.is_blown_up">is_blown_up() (in module alomancy.utils.clean_structures)</a>
@@ -1201,6 +1217,8 @@
 </li>
         <li><a href="reference/api/external_property_validation.html#alomancy.external_property_validation.references.MP_FETCHERS">MP_FETCHERS (in module alomancy.external_property_validation.references)</a>
 </li>
+        <li><a href="reference/api/structure_generation.html#alomancy.structure_generation.ezga.generate_structures.mutation_add_adsorbate">mutation_add_adsorbate() (in module alomancy.structure_generation.ezga.generate_structures)</a>
+</li>
     </ul></td>
   </tr></table>
 </section>
@@ -1373,6 +1391,8 @@
 </li>
         <li><a href="reference/api/mlip.html#alomancy.mlip.torchsim_engine.relax">relax() (in module alomancy.mlip.torchsim_engine)</a>
 </li>
+        <li><a href="reference/api/utils.html#alomancy.utils.dft_utils.RELAX_CELL_KEY">RELAX_CELL_KEY (in module alomancy.utils.dft_utils)</a>
+</li>
         <li><a href="reference/api/structure_generation.html#alomancy.structure_generation.mlip_relax.relax_with_model">relax_with_model() (in module alomancy.structure_generation.mlip_relax)</a>
 </li>
         <li><a href="reference/api/remote_submission.html#alomancy.remote_submission.executor.relogin">relogin() (in module alomancy.remote_submission.executor)</a>
@@ -1382,6 +1402,8 @@
         <li><a href="reference/api/configs.html#alomancy.configs.remote_info.RemoteInfo">RemoteInfo (class in alomancy.configs.remote_info)</a>
 </li>
         <li><a href="reference/api/remote_submission.html#alomancy.remote_submission.executor.RemoteJobExecutor">RemoteJobExecutor (class in alomancy.remote_submission.executor)</a>
+</li>
+        <li><a href="reference/api/structure_generation.html#alomancy.structure_generation.ezga.generate_structures.repeat_to_width">repeat_to_width() (in module alomancy.structure_generation.ezga.generate_structures)</a>
 </li>
         <li><a href="reference/api/mlip.html#alomancy.mlip.base.ALomancyTrainer.report_section">report_section() (alomancy.mlip.base.ALomancyTrainer method)</a>
 
@@ -1403,6 +1425,8 @@
           <li><a href="reference/api/structure_generation.html#alomancy.structure_generation.md.md_wfl.report_section">(in module alomancy.structure_generation.md.md_wfl)</a>
 </li>
         </ul></li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="reference/api/core.html#alomancy.core.active_learning_workflow.ActiveLearningWorkflow.report_sections">report_sections() (alomancy.core.active_learning_workflow.ActiveLearningWorkflow method)</a>
 
         <ul>
@@ -1411,8 +1435,6 @@
           <li><a href="reference/api/core.html#alomancy.core.novelty_selection_workflow.NoveltySelectionWorkflow.report_sections">(alomancy.core.novelty_selection_workflow.NoveltySelectionWorkflow method)</a>
 </li>
         </ul></li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="reference/api/mlip.html#alomancy.mlip.base.ALomancyTrainer.REQUIRES">REQUIRES (alomancy.mlip.base.ALomancyTrainer attribute)</a>
 
         <ul>

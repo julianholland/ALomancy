@@ -198,6 +198,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/first_run.html">Run your first active-learning loop</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/molecules_on_surfaces.html">Explore molecules on a metal surface with EZGA</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
 <ul>
@@ -213,6 +214,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../how-to/filter_training_data.html">Filter the training and test sets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/add_surfaces.html">Add surfaces to the training set</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
@@ -323,6 +325,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">ase</span><span class="w"> </span><span class="kn">import</span> <span class="n">Atoms</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ase.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">write</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.high_accuracy_evaluation.slab</span><span class="w"> </span><span class="kn">import</span> <span class="n">DIPOLE_CORRECTION_KEY</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.mlip.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">CalculatorSpec</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.clean_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">drop_unwritable_info</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.file_saving_and_parsing</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_xyz</span>
@@ -345,10 +348,23 @@
     <span class="s2">"structure_selection_kwargs"</span><span class="p">,</span>
     <span class="s2">"local"</span><span class="p">,</span>
     <span class="s2">"atom_mutation_elements"</span><span class="p">,</span>
+    <span class="s2">"atom_mutation_constraints"</span><span class="p">,</span>
     <span class="s2">"extra_mutation_funcs"</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="n">_MUTATION_DEFAULT_KEYS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"atom_mutation_elements"</span><span class="p">,</span> <span class="s2">"extra_mutation_funcs"</span><span class="p">)</span>
-<span class="n">_SELECTION_KEYS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"num_of_seeds"</span><span class="p">,</span> <span class="s2">"enforce_chemical_diversity"</span><span class="p">}</span>
+<span class="n">_MUTATION_DEFAULT_KEYS</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">"atom_mutation_elements"</span><span class="p">,</span>
+    <span class="s2">"atom_mutation_constraints"</span><span class="p">,</span>
+    <span class="s2">"extra_mutation_funcs"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">_SELECTION_KEYS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"num_of_seeds"</span><span class="p">,</span> <span class="s2">"enforce_chemical_diversity"</span><span class="p">,</span> <span class="s2">"min_cell_width"</span><span class="p">}</span>
+
+<span class="c1"># A seed's pbc, as a string in its info ("TTF"): sage_lib infers pbc from</span>
+<span class="c1"># the cell (all True), so it is carried through EZGA's database this way</span>
+<span class="c1"># and given back to the offspring (read_offspring).</span>
+<span class="n">_SEED_PBC_KEY</span> <span class="o">=</span> <span class="s2">"ezga_seed_pbc"</span>
+<span class="c1"># Seed info an offspring keeps: what a slab seed says about the structure</span>
+<span class="c1"># (dataset curation's domain, the DFT dipole correction).</span>
+<span class="n">_CARRIED_SEED_KEYS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"domain"</span><span class="p">,</span> <span class="n">DIPOLE_CORRECTION_KEY</span><span class="p">)</span>
 
 <span class="c1"># EZGA settings ALomancy sets itself; a user value raises.</span>
 <span class="n">_OWNED_KEYS</span> <span class="o">=</span> <span class="p">{</span>
@@ -390,6 +406,7 @@
     <span class="s2">"structure_selection_kwargs"</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">"num_of_seeds"</span><span class="p">:</span> <span class="n">_DEFAULT_NUM_OF_SEEDS</span><span class="p">,</span>
         <span class="s2">"enforce_chemical_diversity"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="s2">"min_cell_width"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">},</span>
     <span class="s2">"local"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
     <span class="s2">"population"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"filter_duplicates"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"collision_factor"</span><span class="p">:</span> <span class="mf">0.6</span><span class="p">},</span>
@@ -411,6 +428,8 @@
 
 <span class="c1"># Keys of mutation/feature factories that name chemical species.</span>
 <span class="n">_SPECIES_KEYS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"surface_elements"</span><span class="p">,</span>
+    <span class="s2">"elements"</span><span class="p">,</span>
     <span class="s2">"species"</span><span class="p">,</span>
     <span class="s2">"species_add"</span><span class="p">,</span>
     <span class="s2">"species_remove"</span><span class="p">,</span>
@@ -501,26 +520,62 @@
     <span class="n">bound</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">collision_tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.0</span><span class="p">,</span>
     <span class="n">slab</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">constraints</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""EZGA's add mutation, never growing a structure past *max_atoms*."""</span>
+<span class="w">    </span><span class="sd">"""EZGA's add mutation, never growing a structure past *max_atoms*.</span>
+<span class="sd">    *constraints* (EZGA predicates, e.g. constraints.slab_layers) limit</span>
+<span class="sd">    the *bound* atoms the new atom is placed next to.</span>
+<span class="sd">    An add that placed nothing is None (EZGA's no-op): sage_lib's placement</span>
+<span class="sd">    reports success and returns the structure unchanged when no site</span>
+<span class="sd">    clears its collision check, which for molecules on a slab is most</span>
+<span class="sd">    tries (methane never; use mutation_add_adsorbate for molecules)."""</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">ezga.variation.mutation</span><span class="w"> </span><span class="kn">import</span> <span class="n">mutation_add</span>
 
-    <span class="n">mutation</span> <span class="o">=</span> <span class="n">mutation_add</span><span class="p">(</span>
-        <span class="n">species</span><span class="o">=</span><span class="n">species</span><span class="p">,</span> <span class="n">bound</span><span class="o">=</span><span class="n">bound</span><span class="p">,</span> <span class="n">collision_tolerance</span><span class="o">=</span><span class="n">collision_tolerance</span><span class="p">,</span> <span class="n">slab</span><span class="o">=</span><span class="n">slab</span>
+    <span class="n">bounded</span> <span class="o">=</span> <span class="n">_bounded</span><span class="p">(</span>
+        <span class="n">mutation_add</span><span class="p">(</span>
+            <span class="n">species</span><span class="o">=</span><span class="n">species</span><span class="p">,</span>
+            <span class="n">bound</span><span class="o">=</span><span class="n">bound</span><span class="p">,</span>
+            <span class="n">collision_tolerance</span><span class="o">=</span><span class="n">collision_tolerance</span><span class="p">,</span>
+            <span class="n">slab</span><span class="o">=</span><span class="n">slab</span><span class="p">,</span>
+            <span class="n">constraints</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">constraints</span> <span class="ow">or</span> <span class="p">[]),</span>
+        <span class="p">),</span>
+        <span class="kc">None</span><span class="p">,</span>
+        <span class="n">max_atoms</span><span class="p">,</span>
     <span class="p">)</span>
-    <span class="k">return</span> <span class="n">_bounded</span><span class="p">(</span><span class="n">mutation</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">max_atoms</span><span class="p">)</span></div>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">apply</span><span class="p">(</span><span class="n">structure</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">rng</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">Generator</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">bounded</span><span class="p">(</span><span class="n">structure</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="n">rng</span><span class="p">)</span>
+        <span class="n">candidate</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)</span> <span class="k">else</span> <span class="n">result</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="n">candidate</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="ow">or</span> <span class="n">candidate</span><span class="o">.</span><span class="n">AtomPositionManager</span><span class="o">.</span><span class="n">atomCount</span>
+            <span class="o">&lt;=</span> <span class="n">structure</span><span class="o">.</span><span class="n">AtomPositionManager</span><span class="o">.</span><span class="n">atomCount</span>
+        <span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="n">result</span>
+
+    <span class="k">return</span> <span class="n">apply</span></div>
 
 
 
 <div class="viewcode-block" id="bounded_mutation_remove">
 <a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">bounded_mutation_remove</span><span class="p">(</span>
-    <span class="n">species</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">min_atoms</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">species</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">min_atoms</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">constraints</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""EZGA's remove mutation, never shrinking a structure below *min_atoms*."""</span>
+<span class="w">    </span><span class="sd">"""EZGA's remove mutation, never shrinking a structure below</span>
+<span class="sd">    *min_atoms*. Only atoms for which every one of *constraints* holds</span>
+<span class="sd">    (EZGA predicates, e.g. constraints.slab_layers for the top layer of a</span>
+<span class="sd">    slab) may be removed."""</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">ezga.variation.mutation</span><span class="w"> </span><span class="kn">import</span> <span class="n">mutation_remove</span>
 
-    <span class="k">return</span> <span class="n">_bounded</span><span class="p">(</span><span class="n">mutation_remove</span><span class="p">(</span><span class="n">species</span><span class="o">=</span><span class="n">species</span><span class="p">),</span> <span class="n">min_atoms</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span></div>
+    <span class="k">return</span> <span class="n">_bounded</span><span class="p">(</span>
+        <span class="n">mutation_remove</span><span class="p">(</span><span class="n">species</span><span class="o">=</span><span class="n">species</span><span class="p">,</span> <span class="n">constraints</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">constraints</span> <span class="ow">or</span> <span class="p">[])),</span>
+        <span class="n">min_atoms</span><span class="p">,</span>
+        <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span></div>
 
 
 
@@ -529,14 +584,22 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">bounded_mutation_remove_molecule</span><span class="p">(</span>
     <span class="n">molecule</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
     <span class="n">min_atoms</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">constraints</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">fragments</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Remove one whole *molecule* (formula or ``smiles-...``, e.g.</span>
 <span class="sd">    ``"smiles-O"``): a connected fragment of exactly that molecule's</span>
-<span class="sd">    elements, picked with EZGA's rng. None (EZGA's no-op) when there is</span>
-<span class="sd">    none, or when the result would have fewer than *min_atoms* atoms. Not</span>
-<span class="sd">    in the defaults: list it in ezga_kwargs.mutation_funcs yourself."""</span>
+<span class="sd">    elements, picked with EZGA's rng. With *fragments*, any connected part</span>
+<span class="sd">    of one too (the C6H5 or the Br of a bromobenzene whose C-Br bond broke</span>
+<span class="sd">    on the surface; utils/adsorbates.py is_fragment). With *constraints*</span>
+<span class="sd">    (EZGA predicates), only a fragment all of whose atoms pass them. None</span>
+<span class="sd">    (EZGA's no-op) when there is none, or when the result would have fewer</span>
+<span class="sd">    than *min_atoms* atoms. Not in the defaults: list it in</span>
+<span class="sd">    ezga_kwargs.mutation_funcs yourself."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">ezga.variation.mutation</span><span class="w"> </span><span class="kn">import</span> <span class="n">validate</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">ezga.variation.mutation_adsorbates</span><span class="w"> </span><span class="kn">import</span> <span class="n">identify_adsorbates</span>
 
+    <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.adsorbates</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_fragment</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.molecules</span><span class="w"> </span><span class="kn">import</span> <span class="n">molecule_symbols</span>
 
     <span class="n">target</span> <span class="o">=</span> <span class="n">molecule_symbols</span><span class="p">(</span><span class="n">molecule</span><span class="p">)</span>
@@ -549,7 +612,13 @@
         <span class="n">found</span> <span class="o">=</span> <span class="p">[</span>
             <span class="n">fragment</span>
             <span class="k">for</span> <span class="n">fragment</span> <span class="ow">in</span> <span class="n">identify_adsorbates</span><span class="p">(</span><span class="n">structure</span><span class="p">,</span> <span class="p">[</span><span class="n">in_molecule</span><span class="p">])</span>
-            <span class="k">if</span> <span class="n">Counter</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">label</span><span class="p">)</span> <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">fragment</span><span class="o">.</span><span class="n">labels</span><span class="p">)</span> <span class="o">==</span> <span class="n">target</span>
+            <span class="k">if</span> <span class="n">is_fragment</span><span class="p">(</span>
+                <span class="n">Counter</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">label</span><span class="p">)</span> <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">fragment</span><span class="o">.</span><span class="n">labels</span><span class="p">),</span> <span class="n">target</span><span class="p">,</span> <span class="n">fragments</span>
+            <span class="p">)</span>
+            <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span>
+                <span class="n">validate</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">),</span> <span class="n">structure</span><span class="p">,</span> <span class="nb">list</span><span class="p">(</span><span class="n">constraints</span> <span class="ow">or</span> <span class="p">[]))</span>
+                <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">fragment</span><span class="o">.</span><span class="n">indices</span>
+            <span class="p">)</span>
         <span class="p">]</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">found</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
@@ -561,17 +630,130 @@
 
 
 
+<div class="viewcode-block" id="mutation_add_adsorbate">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.ezga.generate_structures.mutation_add_adsorbate">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">mutation_add_adsorbate</span><span class="p">(</span>
+    <span class="n">molecule</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">height</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.0</span><span class="p">,</span>
+    <span class="n">orientation</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"random"</span><span class="p">,</span>
+    <span class="n">collision_tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.6</span><span class="p">,</span>
+    <span class="n">min_vacuum</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">10.0</span><span class="p">,</span>
+    <span class="n">max_tries</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">50</span><span class="p">,</span>
+    <span class="n">max_atoms</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">surface_elements</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">max_molecules</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Put one *molecule* (formula or ``smiles-...``; an element symbol</span>
+<span class="sd">    adds a single adatom) on top of a slab:</span>
+<span class="sd">    a random point of the surface plane, a random orientation (``"flat"``:</span>
+<span class="sd">    the molecule's plane parallel to the surface), every atom at least</span>
+<span class="sd">    *height* Å above the slab atoms beneath it, none within</span>
+<span class="sd">    *collision_tolerance* Å of another atom; the cell's third vector is</span>
+<span class="sd">    lengthened if less than *min_vacuum* Å of vacuum would be left</span>
+<span class="sd">    (utils/adsorbates.py place_adsorbate). None (EZGA's no-op) when no</span>
+<span class="sd">    placement clears within *max_tries*, when the structure has no vacuum</span>
+<span class="sd">    (a bulk cell), or past *max_atoms*. With *surface_elements* (e.g.</span>
+<span class="sd">    ``["Pd"]``), molecules go in the first layer only: on the surface,</span>
+<span class="sd">    the top full layer of those elements (utils/slab_layers.py), never</span>
+<span class="sd">    on another molecule or adatom. With *max_molecules*, a no-op once the</span>
+<span class="sd">    structure holds that many copies of the molecule, counted by</span>
+<span class="sd">    composition (utils/adsorbates.py copies), so one that dissociated</span>
+<span class="sd">    still counts: the molecule's elements should be in nothing else.</span>
+<span class="sd">    Seeded by EZGA's rng. Not in the defaults: list it in</span>
+<span class="sd">    extra_mutation_funcs."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">ase.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">chemical_symbols</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.adsorbates</span><span class="w"> </span><span class="kn">import</span> <span class="n">ORIENTATIONS</span><span class="p">,</span> <span class="n">copies</span><span class="p">,</span> <span class="n">place_adsorbate</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.molecules</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_molecule</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.slab_layers</span><span class="w"> </span><span class="kn">import</span> <span class="n">surface_height</span>
+
+    <span class="k">if</span> <span class="n">orientation</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ORIENTATIONS</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"mutation_add_adsorbate: orientation must be one of "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">ORIENTATIONS</span><span class="p">)</span><span class="si">}</span><span class="s2">, got </span><span class="si">{</span><span class="n">orientation</span><span class="si">!r}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="n">template</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">Atoms</span><span class="p">(</span><span class="n">molecule</span><span class="p">,</span> <span class="n">positions</span><span class="o">=</span><span class="p">[[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]])</span>
+        <span class="k">if</span> <span class="n">molecule</span> <span class="ow">in</span> <span class="n">chemical_symbols</span>
+        <span class="k">else</span> <span class="n">build_molecule</span><span class="p">(</span><span class="n">molecule</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">composition</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">template</span><span class="o">.</span><span class="n">get_chemical_symbols</span><span class="p">())</span>
+    <span class="k">if</span> <span class="n">max_molecules</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">_positive_int</span><span class="p">(</span><span class="n">max_molecules</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"mutation_add_adsorbate: max_molecules must be a positive integer, "</span>
+                <span class="sa">f</span><span class="s2">"got </span><span class="si">{</span><span class="n">max_molecules</span><span class="si">!r}</span><span class="s2">."</span>
+            <span class="p">)</span>
+        <span class="n">shared</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">composition</span><span class="p">)</span> <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="n">surface_elements</span> <span class="ow">or</span> <span class="p">[]))</span>
+        <span class="k">if</span> <span class="n">molecule</span> <span class="ow">in</span> <span class="n">chemical_symbols</span> <span class="ow">or</span> <span class="n">shared</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"mutation_add_adsorbate: max_molecules counts </span><span class="si">{</span><span class="n">molecule</span><span class="si">!r}</span><span class="s2"> by its "</span>
+                <span class="sa">f</span><span class="s2">"elements, which the surface has too (</span><span class="si">{</span><span class="n">shared</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="p">[</span><span class="n">molecule</span><span class="p">]</span><span class="si">}</span><span class="s2">); "</span>
+                <span class="s2">"bound the size with max_atoms instead."</span>
+            <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">mutation</span><span class="p">(</span><span class="n">structure</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">rng</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">Generator</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+        <span class="n">rng</span> <span class="o">=</span> <span class="n">rng</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">()</span>
+        <span class="n">apm</span> <span class="o">=</span> <span class="n">structure</span><span class="o">.</span><span class="n">AtomPositionManager</span>
+        <span class="n">n</span> <span class="o">=</span> <span class="n">apm</span><span class="o">.</span><span class="n">atomCount</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="n">max_molecules</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="n">copies</span><span class="p">(</span><span class="n">apm</span><span class="o">.</span><span class="n">atomLabelsList</span><span class="p">,</span> <span class="n">composition</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">max_molecules</span>
+        <span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">geometry</span> <span class="o">=</span> <span class="n">Atoms</span><span class="p">(</span>
+            <span class="n">symbols</span><span class="o">=</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">label</span><span class="p">)</span> <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">apm</span><span class="o">.</span><span class="n">atomLabelsList</span><span class="p">],</span>
+            <span class="n">positions</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">apm</span><span class="o">.</span><span class="n">atomPositions</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+            <span class="n">cell</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">apm</span><span class="o">.</span><span class="n">latticeVectors</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span>
+            <span class="n">pbc</span><span class="o">=</span><span class="p">[</span><span class="kc">True</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">],</span>
+        <span class="p">)</span>
+        <span class="n">surface_top</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">surface_elements</span><span class="p">:</span>
+            <span class="n">surface_top</span> <span class="o">=</span> <span class="n">surface_height</span><span class="p">(</span>
+                <span class="n">geometry</span><span class="o">.</span><span class="n">get_chemical_symbols</span><span class="p">(),</span>
+                <span class="n">geometry</span><span class="o">.</span><span class="n">positions</span><span class="p">,</span>
+                <span class="n">geometry</span><span class="o">.</span><span class="n">cell</span><span class="o">.</span><span class="n">array</span><span class="p">,</span>
+                <span class="n">surface_elements</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">surface_top</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">placed</span> <span class="o">=</span> <span class="n">place_adsorbate</span><span class="p">(</span>
+            <span class="n">geometry</span><span class="p">,</span>
+            <span class="n">template</span><span class="p">,</span>
+            <span class="n">rng</span><span class="p">,</span>
+            <span class="n">height</span><span class="o">=</span><span class="n">height</span><span class="p">,</span>
+            <span class="n">orientation</span><span class="o">=</span><span class="n">orientation</span><span class="p">,</span>
+            <span class="n">collision_tolerance</span><span class="o">=</span><span class="n">collision_tolerance</span><span class="p">,</span>
+            <span class="n">min_vacuum</span><span class="o">=</span><span class="n">min_vacuum</span><span class="p">,</span>
+            <span class="n">max_tries</span><span class="o">=</span><span class="n">max_tries</span><span class="p">,</span>
+            <span class="n">surface_top</span><span class="o">=</span><span class="n">surface_top</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">placed</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">child</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">structure</span><span class="p">)</span>
+        <span class="n">child_apm</span> <span class="o">=</span> <span class="n">child</span><span class="o">.</span><span class="n">AtomPositionManager</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">placed</span><span class="o">.</span><span class="n">cell</span><span class="o">.</span><span class="n">array</span><span class="p">,</span> <span class="n">geometry</span><span class="o">.</span><span class="n">cell</span><span class="o">.</span><span class="n">array</span><span class="p">):</span>
+            <span class="n">child_apm</span><span class="o">.</span><span class="n">set_latticeVectors</span><span class="p">(</span><span class="n">placed</span><span class="o">.</span><span class="n">cell</span><span class="o">.</span><span class="n">array</span><span class="p">,</span> <span class="n">edit_positions</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="n">child_apm</span><span class="o">.</span><span class="n">add_atom</span><span class="p">(</span><span class="n">placed</span><span class="o">.</span><span class="n">get_chemical_symbols</span><span class="p">()[</span><span class="n">n</span><span class="p">:],</span> <span class="n">placed</span><span class="o">.</span><span class="n">positions</span><span class="p">[</span><span class="n">n</span><span class="p">:])</span>
+        <span class="k">return</span> <span class="n">child</span>
+
+    <span class="k">return</span> <span class="n">_bounded</span><span class="p">(</span><span class="n">mutation</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">max_atoms</span><span class="p">)</span></div>
+
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_default_kwargs</span><span class="p">(</span>
     <span class="n">elements</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
     <span class="n">atom_number_range</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
     <span class="n">atom_mutation_elements</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">atom_mutation_constraints</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""The defaults: rattle, strain and the composition feature over all of</span>
 <span class="sd">    general.elements; a bounded add and remove per element of</span>
 <span class="sd">    *atom_mutation_elements* (default general.elements) and a swap per</span>
 <span class="sd">    ordered pair of them, with the limits from the seed filter's</span>
 <span class="sd">    atom_number_range (unbounded when it isn't set, or with HiSE: _resolve</span>
-<span class="sd">    passes None)."""</span>
+<span class="sd">    passes None). *atom_mutation_constraints* (EZGA constraint entries)</span>
+<span class="sd">    go on the rattle, adds, removes and swaps."""</span>
     <span class="n">atom_elements</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span>
         <span class="n">elements</span> <span class="k">if</span> <span class="n">atom_mutation_elements</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">atom_mutation_elements</span>
     <span class="p">)</span>
@@ -603,6 +785,10 @@
         <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"ezga.variation.mutation.mutation_swap"</span><span class="p">,</span> <span class="s2">"ID1"</span><span class="p">:</span> <span class="n">a</span><span class="p">,</span> <span class="s2">"ID2"</span><span class="p">:</span> <span class="n">b</span><span class="p">}</span>
         <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">itertools</span><span class="o">.</span><span class="n">permutations</span><span class="p">(</span><span class="n">atom_elements</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
     <span class="p">]</span>
+    <span class="k">if</span> <span class="n">atom_mutation_constraints</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">mutations</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"ezga.variation.mutation.mutation_random_strain"</span><span class="p">:</span>
+                <span class="n">entry</span><span class="p">[</span><span class="s2">"constraints"</span><span class="p">]</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">atom_mutation_constraints</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">{</span>
         <span class="o">**</span><span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">_EZGA_KWARGS_DEFAULTS</span><span class="p">),</span>
         <span class="s2">"mutation_funcs"</span><span class="p">:</span> <span class="n">mutations</span><span class="p">,</span>
@@ -752,6 +938,24 @@
     <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">atom_elements</span><span class="p">),</span> <span class="n">extras</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_atom_mutation_constraints</span><span class="p">(</span><span class="n">user</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""ezga_kwargs.atom_mutation_constraints: a list of EZGA constraint</span>
+<span class="sd">    entries (``{type: ..., **arguments}``) for the default rattle, adds,</span>
+<span class="sd">    removes and swaps (empty when unset)."""</span>
+    <span class="n">constraints</span> <span class="o">=</span> <span class="n">user</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"atom_mutation_constraints"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span>
+        <span class="nb">isinstance</span><span class="p">(</span><span class="n">constraints</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span>
+        <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"type"</span> <span class="ow">in</span> <span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">constraints</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"structure_generation.ezga_kwargs.atom_mutation_constraints must be a "</span>
+            <span class="s2">"list of EZGA constraint entries, e.g. [{type: alomancy.structure_"</span>
+            <span class="s2">"generation.ezga.constraints.slab_layers, region: centre, elements: "</span>
+            <span class="sa">f</span><span class="s2">"[Pd], invert: true</span><span class="se">}}</span><span class="s2">], got </span><span class="si">{</span><span class="n">constraints</span><span class="si">!r}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">constraints</span><span class="p">)</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_positive_int</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
     <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">and</span> <span class="n">value</span> <span class="o">&gt;</span> <span class="mi">0</span>
 
@@ -823,7 +1027,12 @@
     <span class="p">)</span>
     <span class="n">atom_elements</span><span class="p">,</span> <span class="n">extras</span> <span class="o">=</span> <span class="n">_mutation_defaults</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">elements</span><span class="p">)</span>
     <span class="n">resolved</span> <span class="o">=</span> <span class="n">_merge</span><span class="p">(</span>
-        <span class="n">_default_kwargs</span><span class="p">(</span><span class="n">elements</span><span class="p">,</span> <span class="n">atom_number_range</span><span class="p">,</span> <span class="n">atom_elements</span><span class="p">),</span>
+        <span class="n">_default_kwargs</span><span class="p">(</span>
+            <span class="n">elements</span><span class="p">,</span>
+            <span class="n">atom_number_range</span><span class="p">,</span>
+            <span class="n">atom_elements</span><span class="p">,</span>
+            <span class="n">_atom_mutation_constraints</span><span class="p">(</span><span class="n">user</span><span class="p">),</span>
+        <span class="p">),</span>
         <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">user</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_MUTATION_DEFAULT_KEYS</span><span class="p">},</span>
     <span class="p">)</span>
     <span class="c1"># Expanded here, so resolving the result again (it has mutation_funcs</span>
@@ -903,6 +1112,21 @@
     <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">ezga_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"simulator"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"calculator"</span><span class="p">,</span> <span class="p">{}))</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_built_settings</span><span class="p">(</span><span class="n">settings</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""ase_calculator settings with nested ``{type: ...}`` entries built,</span>
+<span class="sd">    as EZGA's loader builds them elsewhere in its config: ALomancy makes</span>
+<span class="sd">    the calculator itself, so e.g. ``constraints: [{type:</span>
+<span class="sd">    alomancy.structure_generation.ezga.constraints.slab_layers, region:</span>
+<span class="sd">    centre}]`` (freeze the slab's middle) would otherwise reach</span>
+<span class="sd">    ase_calculator as plain dicts."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">ezga.io.config_loader</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>  <span class="c1"># type: ignore[import-untyped]</span>
+        <span class="n">_materialize_factories</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="n">built</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">_materialize_factories</span><span class="p">(</span><span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">settings</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">built</span>
+
+
 <div class="viewcode-block" id="validate_kwargs">
 <a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.ezga.generate_structures.validate_kwargs">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">validate_kwargs</span><span class="p">(</span><span class="n">sg_config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">elements</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -956,6 +1180,15 @@
             <span class="s2">"structure_generation.ezga_kwargs.structure_selection_kwargs."</span>
             <span class="sa">f</span><span class="s2">"num_of_seeds must be a positive integer, got </span><span class="si">{</span><span class="n">selection</span><span class="p">[</span><span class="s1">'num_of_seeds'</span><span class="p">]</span><span class="si">!r}</span><span class="s2">."</span>
         <span class="p">)</span>
+    <span class="n">width</span> <span class="o">=</span> <span class="n">selection</span><span class="p">[</span><span class="s2">"min_cell_width"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">width</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span>
+        <span class="nb">isinstance</span><span class="p">(</span><span class="n">width</span><span class="p">,</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">width</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">and</span> <span class="n">width</span> <span class="o">&gt;</span> <span class="mi">0</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"structure_generation.ezga_kwargs.structure_selection_kwargs."</span>
+            <span class="s2">"min_cell_width must be a positive number (Å) or null, got "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">width</span><span class="si">!r}</span><span class="s2">."</span>
+        <span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">resolved</span><span class="p">[</span><span class="s2">"local"</span><span class="p">],</span> <span class="nb">bool</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
             <span class="s2">"structure_generation.ezga_kwargs.local must be true or false, "</span>
@@ -975,6 +1208,13 @@
                 <span class="sa">f</span><span class="s2">"structure_generation.ezga_kwargs.</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">: unknown "</span>
                 <span class="sa">f</span><span class="s2">"ase_calculator settings </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">unknown</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span>
             <span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">_built_settings</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"structure_generation.ezga_kwargs.</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">: a setting could not "</span>
+                <span class="sa">f</span><span class="s2">"be built (</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">)."</span>
+            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
 
     <span class="c1"># Only the last HiSE stage's database is read, so its settings count.</span>
     <span class="n">generations</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">_last_stage_value</span><span class="p">(</span>
@@ -1054,12 +1294,18 @@
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"EZGA requires at least one seed structure."</span><span class="p">)</span>
     <span class="n">out</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">output_dir</span><span class="p">)</span>
     <span class="n">out</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="n">write</span><span class="p">(</span><span class="n">out</span> <span class="o">/</span> <span class="n">_INITIAL_POPULATION_FILENAME</span><span class="p">,</span> <span class="n">seeds</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"extxyz"</span><span class="p">)</span>
+    <span class="n">write</span><span class="p">(</span>
+        <span class="n">out</span> <span class="o">/</span> <span class="n">_INITIAL_POPULATION_FILENAME</span><span class="p">,</span>
+        <span class="p">[</span><span class="n">_ezga_seed</span><span class="p">(</span><span class="n">atoms</span><span class="p">)</span> <span class="k">for</span> <span class="n">atoms</span> <span class="ow">in</span> <span class="n">seeds</span><span class="p">],</span>
+        <span class="nb">format</span><span class="o">=</span><span class="s2">"extxyz"</span><span class="p">,</span>
+    <span class="p">)</span>
     <span class="n">model</span> <span class="o">=</span> <span class="n">calculator_spec</span><span class="o">.</span><span class="n">build</span><span class="p">()</span>
     <span class="n">config</span> <span class="o">=</span> <span class="n">_ezga_config</span><span class="p">(</span>
         <span class="n">ezga_kwargs</span><span class="p">,</span>
         <span class="n">output_dir</span><span class="o">=</span><span class="n">out</span><span class="p">,</span>
-        <span class="n">make_calculator</span><span class="o">=</span><span class="k">lambda</span> <span class="n">settings</span><span class="p">:</span> <span class="n">ase_calculator</span><span class="p">(</span><span class="n">calculator</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="o">**</span><span class="n">settings</span><span class="p">),</span>
+        <span class="n">make_calculator</span><span class="o">=</span><span class="k">lambda</span> <span class="n">settings</span><span class="p">:</span> <span class="n">ase_calculator</span><span class="p">(</span>
+            <span class="n">calculator</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="o">**</span><span class="n">_built_settings</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span>
+        <span class="p">),</span>
         <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="k">if</span> <span class="s2">"hise"</span> <span class="ow">in</span> <span class="n">config</span><span class="p">:</span>
@@ -1075,6 +1321,16 @@
     <span class="n">_finalize_databases</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">db</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_ezga_seed</span><span class="p">(</span><span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A seed as EZGA's reader takes it: no constraints (sage_lib's xyz</span>
+<span class="sd">    reader skips a frame with ASE's move_mask column, so a frozen slab</span>
+<span class="sd">    would leave EZGA without a population), and its pbc in info."""</span>
+    <span class="n">seed</span><span class="p">:</span> <span class="n">Atoms</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">seed</span><span class="o">.</span><span class="n">set_constraint</span><span class="p">()</span>
+    <span class="n">seed</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="n">_SEED_PBC_KEY</span><span class="p">]</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">"T"</span> <span class="k">if</span> <span class="n">p</span> <span class="k">else</span> <span class="s2">"F"</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">seed</span><span class="o">.</span><span class="n">pbc</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">seed</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_finalize_databases</span><span class="p">(</span><span class="n">out</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -1101,7 +1357,8 @@
 <span class="sd">    ezga_mutation_list (indices into mutation_funcs; mutation children</span>
 <span class="sd">    only, a crossover child's list is its parent's) / ezga_seed_db_id (the</span>
 <span class="sd">    global_db_id of the seed it descends from) / ezga_energy (the model's</span>
-<span class="sd">    energy, not a label)."""</span>
+<span class="sd">    energy, not a label). Each keeps its seed's pbc and _CARRIED_SEED_KEYS</span>
+<span class="sd">    (a slab's domain and dipole correction)."""</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.database.global_database</span><span class="w"> </span><span class="kn">import</span> <span class="n">atoms_from_container</span><span class="p">,</span> <span class="n">read_storage</span>
 
     <span class="n">generated</span> <span class="o">=</span> <span class="p">[]</span>
@@ -1120,6 +1377,12 @@
         <span class="k">if</span> <span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"run_uid"</span><span class="p">)</span> <span class="o">!=</span> <span class="n">latest</span><span class="p">:</span>
             <span class="k">continue</span>
         <span class="n">atoms</span> <span class="o">=</span> <span class="n">atoms_from_container</span><span class="p">(</span><span class="n">container</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="n">pbc</span> <span class="o">=</span> <span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">_SEED_PBC_KEY</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">pbc</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">pbc</span><span class="p">)</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
+            <span class="n">atoms</span><span class="o">.</span><span class="n">pbc</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span> <span class="o">==</span> <span class="s2">"T"</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">pbc</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_CARRIED_SEED_KEYS</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">metadata</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
         <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"ezga_generation"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"generation"</span><span class="p">])</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"operation"</span><span class="p">),</span> <span class="nb">str</span><span class="p">):</span>
             <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"ezga_operation"</span><span class="p">]</span> <span class="o">=</span> <span class="n">metadata</span><span class="p">[</span><span class="s2">"operation"</span><span class="p">]</span>
@@ -1189,11 +1452,36 @@
     <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">read_xyz</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
 
 
+<div class="viewcode-block" id="repeat_to_width">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.ezga.generate_structures.repeat_to_width">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">repeat_to_width</span><span class="p">(</span><span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">min_width</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""*atoms* repeated along each periodic cell vector until the cell is</span>
+<span class="sd">    at least *min_width* Å wide across it (the distance between the two</span>
+<span class="sd">    cell faces that vector crosses), so a molecule fits on a small slab.</span>
+<span class="sd">    Info, pbc and constraints are kept."""</span>
+    <span class="n">cell</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">cell</span><span class="o">.</span><span class="n">array</span>
+    <span class="n">volume</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">det</span><span class="p">(</span><span class="n">cell</span><span class="p">)))</span>
+    <span class="n">reps</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">axis</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">atoms</span><span class="o">.</span><span class="n">pbc</span><span class="p">[</span><span class="n">axis</span><span class="p">]</span> <span class="ow">or</span> <span class="n">volume</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">reps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="n">others</span> <span class="o">=</span> <span class="p">[</span><span class="n">cell</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span> <span class="k">if</span> <span class="n">i</span> <span class="o">!=</span> <span class="n">axis</span><span class="p">]</span>
+        <span class="n">width</span> <span class="o">=</span> <span class="n">volume</span> <span class="o">/</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">cross</span><span class="p">(</span><span class="o">*</span><span class="n">others</span><span class="p">)))</span>
+        <span class="n">reps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">min_width</span> <span class="o">/</span> <span class="n">width</span> <span class="o">-</span> <span class="mf">1e-9</span><span class="p">)))</span>
+    <span class="k">if</span> <span class="n">reps</span> <span class="o">==</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="n">atoms</span>
+    <span class="n">repeated</span><span class="p">:</span> <span class="n">Atoms</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">reps</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">repeated</span></div>
+
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_seeds</span><span class="p">(</span>
     <span class="n">seed_atoms</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span> <span class="n">selection</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">base_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""At most num_of_seeds diverse seeds from the eligible structures,</span>
-<span class="sd">    saved so a restart searches from the same ones."""</span>
+<span class="sd">    repeated to min_cell_width if set, and saved so a restart searches</span>
+<span class="sd">    from the same ones."""</span>
     <span class="n">path</span> <span class="o">=</span> <span class="n">_sg_dir</span><span class="p">(</span><span class="n">base_name</span><span class="p">)</span> <span class="o">/</span> <span class="n">_SEEDS_FILENAME</span>
     <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
         <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">read_xyz</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
@@ -1210,6 +1498,8 @@
         <span class="n">enforce_chemical_diversity</span><span class="o">=</span><span class="n">selection</span><span class="p">[</span><span class="s2">"enforce_chemical_diversity"</span><span class="p">],</span>
         <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="k">if</span> <span class="n">selection</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"min_cell_width"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">seeds</span> <span class="o">=</span> <span class="p">[</span><span class="n">repeat_to_width</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">selection</span><span class="p">[</span><span class="s2">"min_cell_width"</span><span class="p">])</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">seeds</span><span class="p">]</span>
     <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">write</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">seeds</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"extxyz"</span><span class="p">)</span>
     <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">seeds</span><span class="p">)</span>

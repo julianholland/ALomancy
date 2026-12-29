@@ -199,6 +199,7 @@
 <li class="toctree-l1"><a class="reference internal" href="tutorials/first_run.html">Run your first active-learning loop</a></li>
 <li class="toctree-l1"><a class="reference internal" href="tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
 <li class="toctree-l1"><a class="reference internal" href="tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tutorials/molecules_on_surfaces.html">Explore molecules on a metal surface with EZGA</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
 <ul>
@@ -214,6 +215,7 @@
 <li class="toctree-l1"><a class="reference internal" href="how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="how-to/filter_training_data.html">Filter the training and test sets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="how-to/add_surfaces.html">Add surfaces to the training set</a></li>
 <li class="toctree-l1"><a class="reference internal" href="how-to/read_model_predictions.html">Read model predictions from the database</a></li>
 <li class="toctree-l1"><a class="reference internal" href="how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
@@ -384,6 +386,18 @@ does with it.</p>
 <li class="toctree-l2"><a class="reference internal" href="tutorials/explore_with_ezga.html#fix-common-errors-at-startup">Fix common errors at startup</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="tutorials/molecules_on_surfaces.html">Explore molecules on a metal surface with EZGA</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="tutorials/molecules_on_surfaces.html#how-the-run-fits-together">How the run fits together</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tutorials/molecules_on_surfaces.html#what-the-run-builds">What the run builds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tutorials/molecules_on_surfaces.html#before-you-start">Before you start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tutorials/molecules_on_surfaces.html#build-the-initial-training-set">Build the initial training set</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tutorials/molecules_on_surfaces.html#choose-the-seeds">Choose the seeds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tutorials/molecules_on_surfaces.html#decide-which-atoms-each-mutation-may-touch">Decide which atoms each mutation may touch</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tutorials/molecules_on_surfaces.html#know-what-the-constraints-don-t-cover">Know what the constraints don’t cover</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tutorials/molecules_on_surfaces.html#label-the-candidates-and-run">Label the candidates and run</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tutorials/molecules_on_surfaces.html#next-steps">Next steps</a></li>
+</ul>
+</li>
 </ul>
 </div>
 </section>
@@ -470,6 +484,7 @@ does with it.</p>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="how-to/filter_training_data.html">Filter the training and test sets</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="how-to/filter_training_data.html#set-the-filters">Set the filters</a></li>
+<li class="toctree-l2"><a class="reference internal" href="how-to/filter_training_data.html#leave-a-whole-dataset-out">Leave a whole dataset out</a></li>
 <li class="toctree-l2"><a class="reference internal" href="how-to/filter_training_data.html#check-what-was-excluded">Check what was excluded</a></li>
 <li class="toctree-l2"><a class="reference internal" href="how-to/filter_training_data.html#related-settings">Related settings</a></li>
 </ul>
@@ -480,6 +495,19 @@ does with it.</p>
 <li class="toctree-l2"><a class="reference internal" href="how-to/validate_external_properties.html#find-the-output">Find the output</a></li>
 <li class="toctree-l2"><a class="reference internal" href="how-to/validate_external_properties.html#when-the-validation-runs">When the validation runs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="how-to/validate_external_properties.html#read-the-plots">Read the plots</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="how-to/add_surfaces.html">Add surfaces to the training set</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="how-to/add_surfaces.html#turn-on-surfaces">Turn on surfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="how-to/add_surfaces.html#cut-slabs-from-your-own-bulk-structures">Cut slabs from your own bulk structures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="how-to/add_surfaces.html#make-slabs-test-targets">Make slabs test targets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="how-to/add_surfaces.html#control-the-number-of-slabs">Control the number of slabs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="how-to/add_surfaces.html#read-the-dft-surface-energies">Read the DFT surface energies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="how-to/add_surfaces.html#validate-the-model-on-surface-energies">Validate the model on surface energies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="how-to/add_surfaces.html#cut-slabs-from-some-of-the-bulks-only">Cut slabs from some of the bulks only</a></li>
+<li class="toctree-l2"><a class="reference internal" href="how-to/add_surfaces.html#put-molecules-on-the-surfaces-with-ezga">Put molecules on the surfaces with EZGA</a></li>
+<li class="toctree-l2"><a class="reference internal" href="how-to/add_surfaces.html#change-the-top-layer-of-the-slab-not-its-centre">Change the top layer of the slab, not its centre</a></li>
+<li class="toctree-l2"><a class="reference internal" href="how-to/add_surfaces.html#check-the-dipole-correction-on-your-cluster">Check the dipole correction on your cluster</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="how-to/read_model_predictions.html">Read model predictions from the database</a><ul>

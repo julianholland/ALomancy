@@ -199,6 +199,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/first_run.html">Run your first active-learning loop</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/molecules_on_surfaces.html">Explore molecules on a metal surface with EZGA</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
 <ul>
@@ -214,6 +215,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/filter_training_data.html">Filter the training and test sets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/add_surfaces.html">Add surfaces to the training set</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
@@ -714,6 +716,82 @@ Keep ASE’s energy convention; store free_energy separately when available.</p>
 </dl>
 </dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="alomancy.utils.dft_utils.RELAX_CELL_KEY">
+<span class="sig-prename descclassname"><span class="pre">alomancy.utils.dft_utils.</span></span><span class="sig-name descname"><span class="pre">RELAX_CELL_KEY</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'relax_cell'</span></em><a class="headerlink" href="#alomancy.utils.dft_utils.RELAX_CELL_KEY" title="Link to this definition">¶</a></dt>
+<dd><p>The <code class="docutils literal notranslate"><span class="pre">atoms.info</span></code> flag that makes a geometry optimisation relax the cell
+as well as the positions (set by initialisation on bulk structures, e.g.
+init_MP).</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="alomancy.utils.dft_utils.ConstraintFreeCalculator">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">alomancy.utils.dft_utils.</span></span><span class="sig-name descname"><span class="pre">ConstraintFreeCalculator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">calc</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/utils/dft_utils.html#ConstraintFreeCalculator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.utils.dft_utils.ConstraintFreeCalculator" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Calculator</span></code></p>
+<p>Runs <em>calc</em> on a constraint-free copy of the atoms it is given.</p>
+<p>ASE’s optimisers apply the structure’s constraints (e.g. a slab’s frozen
+centre, FixAtoms) themselves. A code that read them from its input would
+act on them too: QE writes them as if_pos and reports zero force on the
+fixed atoms, which would then be stored as their labels. So no code sees
+a constraint, and every code returns the full forces. <code class="docutils literal notranslate"><span class="pre">results</span></code> and
+<code class="docutils literal notranslate"><span class="pre">converged</span></code> are the wrapped calculator’s.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>calc</strong> (<em>Calculator</em>)</p>
+</dd>
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="alomancy.utils.dft_utils.ConstraintFreeCalculator.implemented_properties">
+<span class="sig-name descname"><span class="pre">implemented_properties</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">['energy',</span> <span class="pre">'free_energy',</span> <span class="pre">'forces',</span> <span class="pre">'stress']</span></em><a class="headerlink" href="#alomancy.utils.dft_utils.ConstraintFreeCalculator.implemented_properties" title="Link to this definition">¶</a></dt>
+<dd><p>Properties calculator can handle (energy, forces, …)</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="alomancy.utils.dft_utils.ConstraintFreeCalculator.calculate">
+<span class="sig-name descname"><span class="pre">calculate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">atoms</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">properties</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">('energy',)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">system_changes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">['positions',</span> <span class="pre">'numbers',</span> <span class="pre">'cell',</span> <span class="pre">'pbc',</span> <span class="pre">'initial_charges',</span> <span class="pre">'initial_magmoms']</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/alomancy/utils/dft_utils.html#ConstraintFreeCalculator.calculate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#alomancy.utils.dft_utils.ConstraintFreeCalculator.calculate" title="Link to this definition">¶</a></dt>
+<dd><p>Do the calculation.</p>
+<dl class="simple">
+<dt>properties: list of str</dt><dd><p>List of what needs to be calculated.  Can be any combination
+of ‘energy’, ‘forces’, ‘stress’, ‘dipole’, ‘charges’, ‘magmom’
+and ‘magmoms’.</p>
+</dd>
+<dt>system_changes: list of str</dt><dd><p>List of what has changed since last calculation.  Can be
+any combination of these six: ‘positions’, ‘numbers’, ‘cell’,
+‘pbc’, ‘initial_charges’ and ‘initial_magmoms’.</p>
+</dd>
+</dl>
+<p>Subclasses need to implement this, but can ignore properties
+and system_changes if they want.  Calculated properties should
+be inserted into results dictionary like shown in this dummy
+example:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="bp">self</span><span class="o">.</span><span class="n">results</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'energy'</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span>
+                <span class="s1">'forces'</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">atoms</span><span class="p">),</span> <span class="mi">3</span><span class="p">)),</span>
+                <span class="s1">'stress'</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">6</span><span class="p">),</span>
+                <span class="s1">'dipole'</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span>
+                <span class="s1">'charges'</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">atoms</span><span class="p">)),</span>
+                <span class="s1">'magmom'</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span>
+                <span class="s1">'magmoms'</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">atoms</span><span class="p">))}</span>
+</pre></div>
+</div>
+<p>The subclass implementation should first call this
+implementation to set the atoms attribute and create any missing
+directories.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>atoms</strong> (<em>Atoms</em><em> | </em><em>None</em>)</p></li>
+<li><p><strong>properties</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>)</p></li>
+<li><p><strong>system_changes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
 </section>
 <section id="module-alomancy.utils.training_schedule">
 <span id="alomancy-utils-training-schedule"></span><h2><code class="docutils literal notranslate"><span class="pre">alomancy.utils.training_schedule</span></code><a class="headerlink" href="#module-alomancy.utils.training_schedule" title="Link to this heading">¶</a></h2>
@@ -1034,6 +1112,12 @@ Next to the log file, events.jsonl collects warnings and coded events
 <li><a class="reference internal" href="#alomancy.utils.dft_utils.resolve_parallel_resources"><code class="docutils literal notranslate"><span class="pre">resolve_parallel_resources()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.utils.dft_utils.pad_non_periodic_axes"><code class="docutils literal notranslate"><span class="pre">pad_non_periodic_axes()</span></code></a></li>
 <li><a class="reference internal" href="#alomancy.utils.dft_utils.refresh_dft_labels"><code class="docutils literal notranslate"><span class="pre">refresh_dft_labels()</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.utils.dft_utils.RELAX_CELL_KEY"><code class="docutils literal notranslate"><span class="pre">RELAX_CELL_KEY</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.utils.dft_utils.ConstraintFreeCalculator"><code class="docutils literal notranslate"><span class="pre">ConstraintFreeCalculator</span></code></a><ul>
+<li><a class="reference internal" href="#alomancy.utils.dft_utils.ConstraintFreeCalculator.implemented_properties"><code class="docutils literal notranslate"><span class="pre">ConstraintFreeCalculator.implemented_properties</span></code></a></li>
+<li><a class="reference internal" href="#alomancy.utils.dft_utils.ConstraintFreeCalculator.calculate"><code class="docutils literal notranslate"><span class="pre">ConstraintFreeCalculator.calculate()</span></code></a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li><a class="reference internal" href="#module-alomancy.utils.training_schedule"><code class="docutils literal notranslate"><span class="pre">alomancy.utils.training_schedule</span></code></a><ul>

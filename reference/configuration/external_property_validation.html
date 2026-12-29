@@ -199,6 +199,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/first_run.html">Run your first active-learning loop</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/molecules_on_surfaces.html">Explore molecules on a metal surface with EZGA</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
 <ul>
@@ -214,6 +215,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/filter_training_data.html">Filter the training and test sets</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/add_surfaces.html">Add surfaces to the training set</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
@@ -445,11 +447,65 @@ reported as <code class="docutils literal notranslate"><span class="pre">best+D3
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 <td><p>Relax the atoms at each strain (no effect on one-atom cells)</p></td>
 </tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">surface_energy</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">max_miller_index</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1</span></code></p></td>
+<td><p>Every symmetrically distinct Miller index up to this</p></td>
+</tr>
+<tr class="row-odd"><td><p></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">min_slab_thickness</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">10.0</span></code></p></td>
+<td><p>Å between the lowest and highest atom</p></td>
+</tr>
+<tr class="row-even"><td><p></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">vacuum</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">15.0</span></code></p></td>
+<td><p>Å of vacuum above the slab</p></td>
+</tr>
+<tr class="row-odd"><td><p></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">freeze_centre</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>Freeze the slab’s central atoms while it relaxes</p></td>
+</tr>
+<tr class="row-even"><td><p></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">freeze_fraction</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.333</span></code></p></td>
+<td><p>Share of the thickness that is frozen</p></td>
+</tr>
+<tr class="row-odd"><td><p></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">max_num_of_atoms</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">750</span></code></p></td>
+<td><p>Leave out larger slabs; <code class="docutils literal notranslate"><span class="pre">null</span></code> for no cap</p></td>
+</tr>
+<tr class="row-even"><td><p></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">chemical_potential</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.5</span></code></p></td>
+<td><p>Where in a binary compound’s chemical potential range surface energies are compared: <code class="docutils literal notranslate"><span class="pre">0</span></code> poor and <code class="docutils literal notranslate"><span class="pre">1</span></code> rich in the alphabetically last element</p></td>
+</tr>
 </tbody>
 </table>
 </div>
 <p>The EOS gives V0, B0 and B’. Elastic constants give the full C, the Voigt/Reuss/Hill
 bulk and shear moduli, Young’s modulus, Poisson’s ratio and the eigenvalues of C.</p>
+<p><code class="docutils literal notranslate"><span class="pre">surface_energy</span></code> cuts the same slabs as
+<a class="reference internal" href="initialization.html#surface-kwargs"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">surface_kwargs</span></code></span></a> (the slab settings have the same
+defaults) from the model-relaxed bulk and relaxes them with the model, cell fixed. It
+gives the surface energy of every termination, the lowest per Miller index, and the
+Wulff shape built from those: the share of its area each Miller index takes and the
+number of facet families on it. The report shows the model’s Wulff shape next to each
+reference’s, with every facet labelled with its Miller index.</p>
+<ul class="simple">
+<li><p>For an element, the bulk energy per atom sets the chemical potential.</p></li>
+<li><p>A stoichiometric slab of a compound uses the bulk energy per formula unit.</p></li>
+<li><p>A non-stoichiometric slab of a binary compound, such as Na-terminated NaCl(111),
+depends on the chemical potential. Its surface energy is reported as a line over the
+whole range, from poor to rich in one element, and compared at <code class="docutils literal notranslate"><span class="pre">chemical_potential</span></code>.
+The range comes from the elemental bulks, so list them for <code class="docutils literal notranslate"><span class="pre">surface_energy</span></code> too: for
+Materials Project data, <code class="docutils literal notranslate"><span class="pre">init_MP:</span> <span class="pre">[surface_energy]</span></code> covers the compounds and the
+elements. Without both elements, only the stoichiometric slabs get a surface energy
+(warning <code class="docutils literal notranslate"><span class="pre">surface_energy_no_elemental_reference</span></code>).</p></li>
+<li><p>For compounds of three or more elements, only stoichiometric slabs are computed.</p></li>
+</ul>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">¶</a></h2>
@@ -475,6 +531,12 @@ reused, together with the structure itself. With five or more, no new DFT is run
 otherwise they are fitted together with the new frames. The default ±20% stretch
 puts few points inside the range; <code class="docutils literal notranslate"><span class="pre">max_lattice_deformation:</span> <span class="pre">0.03</span></code> with five or
 more points per target does.</p></li>
+<li><p>For <code class="docutils literal notranslate"><span class="pre">surface_energy</span></code>, the reference relaxes the bulk (cell too) and the slabs.
+Slabs that <a class="reference internal" href="initialization.html#surface-kwargs"><span class="std std-ref">surface initialisation</span></a> already
+labelled for the same bulk are reused, and so is the bulk itself when its DFT
+relaxation included the cell (<code class="docutils literal notranslate"><span class="pre">init_MP</span></code> structures since staged initialisation).
+With the same slab settings, no new DFT is run. The structure should be the
+DFT-relaxed bulk, since the slabs are cut from it.</p></li>
 </ul>
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">user</span></code>: any <code class="docutils literal notranslate"><span class="pre">qoi_&lt;property&gt;</span></code> key on an imported structure, such as
