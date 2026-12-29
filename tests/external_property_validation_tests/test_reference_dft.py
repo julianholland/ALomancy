@@ -227,7 +227,7 @@ def test_enough_stretch_frames_in_range_need_no_dft():
         _cfg(**_EOS_ONLY),
         seed=_SEED,
         level_id=_LEVEL.identity_id(),
-        candidates=candidates,
+        candidates={"eos": candidates},
     )
     assert request.frames == []
     assert len(request.existing) == 5
@@ -261,7 +261,7 @@ def test_too_few_stretch_frames_join_the_offset_grid():
         _cfg(**_EOS_ONLY),
         seed=_SEED,
         level_id=_LEVEL.identity_id(),
-        candidates={1: _scaled(parent, [0.95, 1.05])},
+        candidates={"eos": {1: _scaled(parent, [0.95, 1.05])}},
     )
     assert len(request.existing) == 3
     assert len(request.frames) == 10
@@ -279,7 +279,7 @@ def test_a_parent_from_another_level_of_theory_is_not_reused():
         _cfg(**_EOS_ONLY),
         seed=_SEED,
         level_id=_LEVEL.identity_id(),
-        candidates={1: _scaled(parent, [0.95, 1.05])},
+        candidates={"eos": {1: _scaled(parent, [0.95, 1.05])}},
     )
     assert len(request.existing) == 2
     assert "REF_energy" in parent.info  # the stored structure is untouched
@@ -296,7 +296,7 @@ def test_new_stretch_data_makes_a_new_request():
         cfg,
         seed=_SEED,
         level_id=level_id,
-        candidates={1: _scaled(parent, [0.95])},
+        candidates={"eos": {1: _scaled(parent, [0.95])}},
     )
     assert before.request_id != after.request_id
     # stored under the old id: with the new frame it is computed again
@@ -312,7 +312,7 @@ def test_new_stretch_data_makes_a_new_request():
         cfg,
         seed=_SEED,
         level_id=level_id,
-        candidates={1: _scaled(parent, [0.95])},
+        candidates={"eos": {1: _scaled(parent, [0.95])}},
     )
 
 
@@ -324,7 +324,54 @@ def test_elastic_constants_reuse_nothing():
         _cfg(recalculate=("elastic_constants",)),
         seed=_SEED,
         level_id=_LEVEL.identity_id(),
-        candidates={1: _scaled(parent, [0.95, 0.97, 1.03, 1.05])},
+        candidates={"eos": {1: _scaled(parent, [0.95, 0.97, 1.03, 1.05])}},
     )
     assert request.existing == []
     assert request.frames
+
+
+def _surface_cfg():
+    return resolve_external_property_validation_config(
+        {
+            "enabled": True,
+            "config_types": {"init_crystal": [{"surface_energy": _RECALC}]},
+        }
+    )
+
+
+@pytest.mark.unit
+def test_surface_initialisation_slabs_make_a_surface_reference_without_dft():
+    """A cell-relaxed parent whose init_surface slabs are all labelled:
+    the request has no frames and its fit uses them."""
+    from alomancy.initialize.surfaces import build_slabs
+
+    parent = _labelled_parent()
+    parent.info["relax_cell"] = True
+    kwargs = _surface_cfg()["config_types"]["init_crystal"]["surface_energy"]
+    slabs = _dft(build_slabs(parent, kwargs))
+    (request,) = rd.pending_requests(
+        [parent],
+        _surface_cfg(),
+        seed=_SEED,
+        level_id=_LEVEL.identity_id(),
+        candidates={"surface_energy": {1: slabs}},
+    )
+    assert request.frames == []
+    assert len(request.existing) == len(slabs) + 1
+    (records,) = rd.fit_requests([request], []).values()
+    record = records["surface_energy"]
+    assert record["source"] == "dft"
+    assert len(record["surface_energy_J_m2"]) == 3
+    assert record["n_frames"] == 0
+
+    # Without the slabs, they are labelled (the relaxed parent is reused);
+    # without relax_cell on the parent, the bulk is relaxed too.
+    (request,) = rd.pending_requests(
+        [parent], _surface_cfg(), seed=_SEED, level_id=_LEVEL.identity_id()
+    )
+    assert len(request.frames) == len(slabs)
+    parent.info.pop("relax_cell")
+    (request,) = rd.pending_requests(
+        [parent], _surface_cfg(), seed=_SEED, level_id=_LEVEL.identity_id()
+    )
+    assert len(request.frames) == len(slabs) + 1

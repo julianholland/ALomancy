@@ -2,6 +2,8 @@ import itertools
 import logging
 import os
 
+from alomancy.utils.dft_utils import RELAX_CELL_KEY
+
 logger = logging.getLogger(__name__)
 
 
@@ -32,8 +34,8 @@ def retrieve_mp_material_docs(
         )
 
         with MPRester(mp_api_key) as mpr:
-            # Restrict to the fields docs_to_atoms actually reads (structure)
-            # plus material_id. Requesting all_fields (the client default)
+            # Restrict to the fields docs_to_atoms actually reads (structure,
+            # energy_above_hull) plus material_id. Requesting all_fields (the client default)
             # pulls in the full SummaryDoc, including sub-models like
             # bandstructure whose schema the live MP API and the installed
             # mp_api client version can drift out of sync on — a missing
@@ -47,7 +49,7 @@ def retrieve_mp_material_docs(
                 # primitive cell (fcc Pt, mp-126), which a lower bound of 2
                 # silently excluded.
                 num_sites=(1, max_num_atoms),
-                fields=["material_id", "structure"],
+                fields=["material_id", "structure", "energy_above_hull"],
             )
             docs_list.extend(docs)
 
@@ -56,7 +58,9 @@ def retrieve_mp_material_docs(
 
 def docs_to_atoms(docs: list) -> list:
     """One Atoms per MP summary doc, with ``info["mp_id"]`` (the material
-    id: external property validation fetches MP references by it)."""
+    id: external property validation fetches MP references by it) and
+    ``info["mp_energy_above_hull"]`` (eV/atom; surface initialisation picks
+    its bulk structures by it)."""
     from pymatgen.io.ase import AseAtomsAdaptor
 
     toatoms = AseAtomsAdaptor()
@@ -64,6 +68,9 @@ def docs_to_atoms(docs: list) -> list:
     for doc in docs:
         atoms = toatoms.get_atoms(doc.structure, msonable=False)
         atoms.info["mp_id"] = str(doc.material_id)
+        e_hull = getattr(doc, "energy_above_hull", None)
+        if e_hull is not None:
+            atoms.info["mp_energy_above_hull"] = float(e_hull)
         atoms_list.append(atoms)
 
     return atoms_list
@@ -80,6 +87,8 @@ def atoms_list_from_mp(
     for atoms in atoms_list:
         atoms.info["config_type"] = "init_MP"
         atoms.info["needs_relaxation"] = relax_structures
+        # The cell relaxes too: MP's PBE lattice is not this run's.
+        atoms.info[RELAX_CELL_KEY] = relax_structures
 
     return atoms_list
 

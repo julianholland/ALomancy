@@ -232,6 +232,8 @@ register(
     "default",
     "alomancy.initialize.initialiser_interface",
     compute_needs="compute_needs",
+    last_stage="last_stage",
+    projected_test_counts="projected_test_counts",
     generate="generate",
     output_paths="output_paths",
     read_existing_result="read_existing_result",
@@ -266,15 +268,25 @@ register(
 # Quantities of interest of the external property validation
 # (general.external_property_validation.test): one module each, see
 # external_property_validation/qoi/__init__.py for the entry points.
-# Optional: existing_points + min_reference_points, a QoI that can reuse
-# labelled frames already in the database (the EOS: stretch/compress).
+# Optional: existing_points (+ min_reference_points or remaining_frames), a
+# QoI that can reuse labelled frames already in the database (the EOS:
+# stretch/compress; surface_energy: init_surface slabs); combine, results
+# that need other structures' results (surface_energy: elemental bulks);
+# plot_with_references and report_plots.
 _QOI_OPTIONAL = {
     "eos": {
         "existing_points": "existing_points",
         "min_reference_points": "MIN_REFERENCE_POINTS",
     },
+    "surface_energy": {
+        "existing_points": "existing_points",
+        "remaining_frames": "remaining_frames",
+        "combine": "combine",
+        "plot_with_references": "PLOT_WITH_REFERENCES",
+        "report_plots": "REPORT_PLOTS",
+    },
 }
-for _qoi in ("eos", "elastic_constants"):
+for _qoi in ("eos", "elastic_constants", "surface_energy"):
     register(
         "external_property_qoi",
         _qoi,

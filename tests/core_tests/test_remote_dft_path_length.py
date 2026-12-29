@@ -21,12 +21,14 @@ def expyre_systems(monkeypatch):
     return systems
 
 
-def _workflow(jobs_dict, num_of_al_loops=5, per_loop=50):
+def _workflow(jobs_dict, num_of_al_loops=5, per_loop=50, targets=()):
     return SimpleNamespace(
         start_loop=0,
         num_of_al_loops=num_of_al_loops,
         num_of_structures_per_loop=per_loop,
         jobs_dict=jobs_dict,
+        dataset_kwargs={"target_config_types": list(targets)},
+        evaluator_supports_periodic=True,
     )
 
 
@@ -61,6 +63,28 @@ def test_shortened_rundir_passes(expyre_systems):
         rundir_extra="Simulations_alomancy_test_5",
     )
     _validate(_workflow({"initialization": {}}), _hae())
+
+
+@pytest.mark.unit
+def test_projection_uses_the_last_initialisation_stage(expyre_systems):
+    """Stretch/compress copies of init_MP run in initialization_stage_2,
+    the longest base_name of a run with no AL loops."""
+    from alomancy.remote_submission.submitters import (
+        projected_remote_output_dir,
+    )
+
+    tail = (
+        "results/initialization_stage_2/high_accuracy_evaluation/batch_9/ase_output_999"
+    )
+    rundir_len = VASP_LIMIT - len(projected_remote_output_dir("", "go_vasp_999", tail))
+    staged = _workflow({"initialization": {}}, num_of_al_loops=0, targets=["init_MP"])
+    expyre_systems["raven_cpu"] = _rundir_system(rundir_len)
+    _validate(staged, _hae())
+    expyre_systems["raven_cpu"] = _rundir_system(rundir_len + 1)
+    with pytest.raises(ValueError, match="longest possible path"):
+        _validate(staged, _hae())
+    # Without a stretched or rattled target there is no second stage.
+    _validate(_workflow({"initialization": {}}, num_of_al_loops=0), _hae())
 
 
 @pytest.mark.unit

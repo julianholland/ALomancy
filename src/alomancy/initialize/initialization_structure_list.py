@@ -7,9 +7,6 @@ from typing import TYPE_CHECKING
 from ase import Atoms
 from ase.io import write
 
-from alomancy.high_accuracy_evaluation.high_accuracy_calc_interface import (
-    dft_input_digest,
-)
 from alomancy.initialize.amorphize import (
     create_amorphous_atoms_list,
     create_amorphous_cluster_atoms_list,
@@ -22,13 +19,11 @@ from alomancy.initialize.molecules import (
     molecule_counts,
 )
 from alomancy.initialize.mp_interface import atoms_list_from_mp
-from alomancy.initialize.rattle import create_rattle_atoms_list
 from alomancy.initialize.singles_dimers_trimers import (
     create_dimer_atoms_list,
     create_single_atoms_list,
     create_trimer_atoms_list,
 )
-from alomancy.initialize.stretch_and_compress import create_stretch_compress_atoms_list
 from alomancy.utils.molecules import build_molecule
 
 if TYPE_CHECKING:
@@ -196,18 +191,12 @@ def create_initialization_atoms_list(
     num_of_dimers_per_combo: int = 10,
     num_of_trimers_per_combo: int = 5,
     num_of_amorphous_structures: int = 100,
-    num_of_stretch_compress_per_target: int = 5,
     density_range: list[float] | None = None,
-    max_lattice_deformation: float = 0.2,
     max_num_of_atoms: int = 20,
     num_of_atoms_per_amorphous: int = 20,
     composition_list: list[list[str]] | None = None,
     seed: int = 803,
     mp_max_energy_above_hull: float = 0.1,
-    target_config_types: list[str] | None = None,
-    num_of_rattled_per_target: int = 0,
-    rattle_standard_deviation: float | None = None,
-    rattle_seed: int = 803,
     dimer_distance_range: list[float] | None = None,
     trimer_distance_range: list[float] | None = None,
     crystal_targets: dict[str, list[str]] | None = None,
@@ -256,9 +245,6 @@ def create_initialization_atoms_list(
         Number of trimer structures to generate per element combination.
     num_of_amorphous_structures
         Total number of amorphous structures to generate.
-    num_of_stretch_compress_per_target
-        Number of stretched/compressed variants per target structure (see
-        target_config_types).
     max_num_of_atoms
         Maximum atom count for structures fetched from the Materials Project
         (passed to `atoms_list_from_mp` as `max_num_atoms`). Independent of
@@ -270,27 +256,8 @@ def create_initialization_atoms_list(
         Target atom count per generated amorphous cell (passed to
         `create_amorphous_atoms_list` as `atom_number`). Independent of
         max_num_of_atoms — does not affect the MP fetch cap.
-    target_config_types
-        config_type values (e.g. "init_MP", "init_amorphous") identifying
-        which of this call's freshly-generated structures count as "target"
-        structures -- every one of them (not just Materials Project ones)
-        is fed through both stretch/compress and rattle. Structures already
-        resident in the DB from an earlier run are not re-derived from here
-        (matches this function's existing restart behavior: only the
-        subset generated in this call is ever subject to these two
-        transforms).
-    num_of_rattled_per_target
-        Number of independently-rattled copies per target structure.
-    rattle_standard_deviation
-        Standard deviation (Angstrom) for ase.Atoms.rattle, applied to each
-        target structure. Only read when num_of_rattled_per_target > 0.
-        None: 3% of each structure's nearest-neighbour distance. A 1-atom
-        cell is rattled as a 2x2x2 supercell (initialize/rattle.py).
     seed
         general.seed: seeds the amorphous cells and the molecule boxes.
-    rattle_seed
-        Base seed for rattle (copy i of a given target uses rattle_seed +
-        i); generate() passes general.seed here too.
     isolated_atoms_override
         If provided, only generate isolated atoms for these elements.
     dimer_override
@@ -525,10 +492,9 @@ def create_initialization_atoms_list(
             "Created %d clusters of molecules.", len(molecule_cluster_atoms_list)
         )
 
-    # --- Assemble the base pool -----------------------------------------
-    # Built before stretch/compress and rattle below, since both draw from
-    # whichever of these freshly-generated structures count as "target"
-    # structures (target_config_types), not just Materials Project ones.
+    # --- Assemble -------------------------------------------------------
+    # Stretch/compress and rattle are built in a later stage, from these
+    # structures' DFT results (initialize/stages.py).
     base_atoms_list: list[Atoms] = []
     if single_atoms:
         base_atoms_list.extend(single_atoms_list)
@@ -558,49 +524,7 @@ def create_initialization_atoms_list(
         logger.info("Created %d crystal structures.", len(crystal_atoms_list))
     base_atoms_list.extend(crystal_atoms_list)
 
-    # --- Stretch/compress + rattle on target structures -----------------
-    target_config_type_set = set(target_config_types or [])
-    target_atoms_list = [
-        a
-        for a in base_atoms_list
-        if a.info.get("config_type") in target_config_type_set
-    ]
-
-    stretch_compress_atoms_list: list[Atoms] = []
-    rattle_atoms_list: list[Atoms] = []
-    for target in target_atoms_list:
-        stretched = create_stretch_compress_atoms_list(
-            atoms=target,
-            max_lattice_deformation=max_lattice_deformation,
-            num_structures=num_of_stretch_compress_per_target,
-        )
-        # Link to the target (whose DFT result carries the same
-        # dft_input_digest): external_property_validation reuses the
-        # labelled frames in its EOS references (existing_data.py).
-        parent_digest = dft_input_digest(target)
-        for frame in stretched:
-            frame.info["parent_dft_input_digest"] = parent_digest
-        stretch_compress_atoms_list.extend(stretched)
-        rattle_atoms_list.extend(
-            create_rattle_atoms_list(
-                atoms=target,
-                rattle_standard_deviation=rattle_standard_deviation,
-                num_structures=num_of_rattled_per_target,
-                seed=rattle_seed,
-            )
-        )
-    logger.info(
-        "Created %d stretch/compress and %d rattle structures from %d target "
-        "structures.",
-        len(stretch_compress_atoms_list),
-        len(rattle_atoms_list),
-        len(target_atoms_list),
-    )
-
-    # --- Assemble --------------------------------------------------------
-    total_atoms_list = list(base_atoms_list)
-    total_atoms_list.extend(stretch_compress_atoms_list)
-    total_atoms_list.extend(rattle_atoms_list)
+    total_atoms_list = base_atoms_list
 
     logger.info(
         "Created %d total structures for initialization.", len(total_atoms_list)

@@ -39,6 +39,7 @@ def structure_domain(atoms: Atoms) -> str:
     if ct in {
         "init_MP",
         "init_crystal",
+        "init_surface_bulk",
         "bulk_rattle",
         "init_stretch_compress",
         "init_rattle",
@@ -46,7 +47,7 @@ def structure_domain(atoms: Atoms) -> str:
         return "bulk"
     if len(atoms) == 1:
         return "isolated_atom"
-    if ct.startswith("surface"):
+    if ct.startswith("surface") or ct == "init_surface":
         return "surface"
     if ct == "init_amorphous":
         return "amorphous"

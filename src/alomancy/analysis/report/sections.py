@@ -419,6 +419,20 @@ def novelty_section(stats: dict) -> Section | None:
 _MAX_VALIDATION_ROWS = 30
 
 
+def _qoi_report_plots(best_dir: Path) -> list[Path]:
+    """The best model's QoI plots that a QoI asks the report to show
+    (its optional ``report_plots`` glob patterns, e.g. the Wulff shapes)."""
+    from alomancy.registry import registered, resolve
+
+    plots: list[Path] = []
+    for qoi in sorted(registered("external_property_qoi")):
+        for pattern in getattr(
+            resolve("external_property_qoi", qoi), "report_plots", ()
+        ):
+            plots += sorted(best_dir.glob(pattern))
+    return plots
+
+
 def external_property_validation_section(
     loop: int, *, running: list[int], plots_dir: Path | None
 ) -> Section:
@@ -482,9 +496,13 @@ def external_property_validation_section(
                 f"| ... {table.height - _MAX_VALIDATION_ROWS} more in the CSV | | | | | | |"
             )
     if plots_dir is not None:
-        sources = sorted(
-            Path("results", "current_plots", name).glob("qoi_error_vs_loop_*.png")
-        ) + sorted((out_dir / "plots" / "errors").glob("*.png"))
+        sources = (
+            sorted(
+                Path("results", "current_plots", name).glob("qoi_error_vs_loop_*.png")
+            )
+            + sorted((out_dir / "plots" / "errors").glob("*.png"))
+            + _qoi_report_plots(out_dir / "plots" / "best")
+        )
         plots_dir.mkdir(parents=True, exist_ok=True)
         for source in sources:
             # The report links plots/<file name>: prefixed, so they never

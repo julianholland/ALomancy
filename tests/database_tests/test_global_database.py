@@ -1664,3 +1664,26 @@ def test_dft_results_with_a_stored_digest_are_not_added_again(tmp_path):
     plain = make_atoms(["Pt", "Pt"], config_type="init_dimer", ref_energy=-1.0)
     assert db.add_structures([plain, plain.copy()]) == 2
     assert db.size == 6
+
+
+@pytest.mark.unit
+def test_pbc_survives_storage(tmp_path):
+    """sage_lib guesses pbc from the cell (any cell: all True), so a
+    molecule in its vacuum box and a slab came back fully periodic."""
+    cases = {
+        "init_molecule": [False, False, False],
+        "init_surface": [True, True, False],
+        "init_MP": [True, True, True],
+    }
+    structures = []
+    for i, (config_type, pbc) in enumerate(cases.items()):
+        atoms = Atoms("Pt2", positions=[[0, 0, 0], [0, 0, 2.4]], cell=[10] * 3, pbc=pbc)
+        atoms.info.update(
+            config_type=config_type, REF_energy=-1.0, dft_input_digest=f"d{i}"
+        )
+        atoms.arrays["REF_forces"] = np.zeros((2, 3))
+        structures.append(atoms)
+    GlobalDatabase(str(tmp_path / "db")).add_structures(structures)
+    stored = GlobalDatabase(str(tmp_path / "db")).get_all_as_atoms()
+    assert {a.info["config_type"]: a.pbc.tolist() for a in stored} == cases
+    assert all("_pbc" not in a.info for a in stored)

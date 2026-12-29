@@ -139,6 +139,7 @@ filters take the same keys:
 | `max_force` | `100.0` eV/Å | off |
 | `formation_energy_per_atom` | `null` (off) | off |
 | `exempt_config_types` | `[]` (plus `init_crystal`, always) | `[]` |
+| `exclude_config_types` | `[]` | `[]` |
 
 The whole `test_filter` is off by default. A task-oriented walkthrough is in
 [Filter the training and test sets](../../how-to/filter_training_data.md).
@@ -165,6 +166,13 @@ and removing an exemption filters them again in the next loop.
 
 `init_crystal` (the competing crystal phases, far above the ground state by design) is
 always exempt from the train filter, added to your list rather than replaced by it.
+
+### `exclude_config_types`
+
+The config types the filter always drops, whatever their forces and energies, for
+example a dataset you want out of training for now (reason `excluded_config_type`).
+They stay in the database, and removing them from the list brings them back in the
+next loop. A config type can't be both exempt and excluded.
 
 ### What happens to excluded structures
 

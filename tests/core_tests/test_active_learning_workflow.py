@@ -1523,6 +1523,7 @@ class TestInitializeTrainingSet:
         wf = _make_workflow(tmp_path, workflow_jobs_dict, shared_db)
 
         fake_initialiser = MagicMock()
+        fake_initialiser.last_stage.return_value = 1
         fake_initialiser.compute_needs.return_value = {
             "isolated_atoms": ["H"],
             "dimer_override": {},
@@ -1626,6 +1627,7 @@ def test_selection_reuses_the_curation_tolerance(
 
 def _no_needs_initialiser() -> MagicMock:
     initialiser = MagicMock()
+    initialiser.last_stage.return_value = 1
     initialiser.compute_needs.return_value = {
         "isolated_atoms": [],
         "dimer_override": {},
@@ -2205,11 +2207,13 @@ class TestQualityFilterAndForceCeilingConfig:
             "max_force": 100.0,
             "formation_energy_per_atom": None,
             "exempt_config_types": [],
+            "exclude_config_types": [],
         }
         assert wf.test_filter == {
             "max_force": None,
             "formation_energy_per_atom": [None, 1.0],
             "exempt_config_types": [],
+            "exclude_config_types": [],
         }
         assert not any("unrecognised" in r.getMessage() for r in records)
 

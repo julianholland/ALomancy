@@ -18,6 +18,11 @@ stretched/compressed and rattled copies of the target structures.
   `high_accuracy_evaluation` section (its evaluator and `hpc`), then split into train
   and test by [`general.dataset_kwargs`](general.md#dataset_kwargs).
 - On a restart, only the structures still missing from the database are made again.
+- Initialization runs in stages. Copies built from another structure wait for that
+  structure's DFT result: stretch/compress and rattle copies of the target structures
+  are made in a second stage, from their relaxed geometries. Stage 1 writes to
+  `results/initialization/`, stage 2 to `results/initialization_stage_2/`. A
+  restart resumes in the stage it stopped in.
 - An empty `initialization: {}` runs every default. The two molecule blocks are off
   unless you turn them on and name their molecules.
 
@@ -97,6 +102,19 @@ initialization:
     structures: [fcc, bcc, hcp, sc, diamond, a15, omega]
     lattice_constants: {}              # e.g. {Pt: {fcc: 3.97, hcp: {a: 2.80, c: 4.57}}}
     volume_per_atom: {}                # e.g. {Pt: 15.5} (Å^3/atom) for Pt's other structures
+
+  surface_kwargs:                      # off by default
+    enabled: false
+    bulk_sources:
+      materials_project: true          # needs mp_kwargs enabled
+      config_types: []                 # database structures to cut slabs from
+    formulas: null                     # e.g. ["Pd"]: only these bulks; null for all
+    max_miller_index: 1
+    min_slab_thickness: 10.0           # Å, atom to atom
+    vacuum: 15.0                       # Å
+    freeze_centre: true
+    freeze_fraction: 0.333             # the central third of the slab
+    max_num_of_atoms: 750              # larger slabs are left out; null for no cap
 ```
 
 ## `max_time` and `hpc`
@@ -202,7 +220,9 @@ the `MP_API_KEY` environment variable to be set.
 | `mp_max_energy_above_hull` | `0.1` | eV/atom; `0` keeps only stable phases |
 
 Materials Project structures include 1-atom primitive cells (elemental ground states
-such as fcc Pt).
+such as fcc Pt). Their DFT relaxation also relaxes the cell, since the Materials
+Project lattice comes from a different level of theory. Each structure records its
+`mp_id` and `mp_energy_above_hull`.
 
 ## `molecule_kwargs`
 
@@ -290,11 +310,14 @@ initialization:
 Isotropic strains of every target structure generated here: those whose `config_type`
 is in `general.dataset_kwargs.target_config_types`, such as `init_MP`,
 `init_amorphous` or `init_molecule`. They cover the equation of state around each
-one; on a molecule in vacuum they scale the bonds.
+one; on a molecule in vacuum they scale the bonds. They are made in the second stage,
+from each target's DFT-relaxed geometry. A target whose DFT failed gets none. The
+scaling of exactly 1 is skipped, since it would repeat the relaxed target, so an odd
+count makes one frame fewer (the default 5 makes 4).
 
 | Key | Default | Meaning |
 |---|---|---|
-| `num_of_stretch_compress_per_target` | `5` | Evenly spaced scalings per target |
+| `num_of_stretch_compress_per_target` | `5` | Evenly spaced scalings per target (a scaling of 1 is skipped) |
 | `max_lattice_deformation` | `0.2` | ±20 % on the lattice vectors |
 
 ## `rattle_target_structures`
@@ -418,12 +441,52 @@ initialization:
       Ti: 17.4
 ```
 
+## `surface_kwargs`
+
+Slabs cut from the run's DFT-relaxed bulk structures, with `config_type`
+`init_surface`. Off by default. They take three stages:
+
+1. The bulk structures are relaxed, cell included.
+2. The slabs are cut from the relaxed bulks and relaxed with their centre frozen.
+3. If `init_surface` is in `general.dataset_kwargs.target_config_types`, the
+   stretch/compress and rattle blocks make copies of the relaxed slabs.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | `false` | Turn the block on |
+| `bulk_sources.materials_project` | `true` | Cut from the Materials Project structures: for each element the one with the lowest DFT energy per atom, and every compound on the hull (energy above hull 0). Needs `mp_kwargs` enabled |
+| `bulk_sources.config_types` | `[]` | Also cut from every database structure of these `config_type`s (for example imported through `general.start_from`). A relaxed copy, `init_surface_bulk`, is made first |
+| `formulas` | `null` | Cut slabs only from the bulks with these formulas, for example `["Pd"]` when `general.elements` also holds a molecule's elements. Formulas compare reduced (`NaCl` and `Na4Cl4` are the same). `null` for every bulk |
+| `max_miller_index` | `1` | Every symmetrically distinct Miller index up to this |
+| `min_slab_thickness` | `10.0` | Å between the lowest and highest atom |
+| `vacuum` | `15.0` | Å of vacuum above the slab |
+| `freeze_centre` | `true` | Freeze the central atoms during the relaxation, so the slab's middle stays bulk-like |
+| `freeze_fraction` | `0.333` | Share of the slab's thickness that is frozen (at least one layer) |
+| `max_num_of_atoms` | `750` | Slabs with more atoms are left out, with a warning naming each one. `null` for no cap. The evaluator's own size limit still applies |
+
+Every termination of each Miller index is made, in the smallest in-plane cell.
+Where possible both surfaces of a slab are the same, and both terminations of a
+polar surface are kept, for example Na- and Cl-terminated NaCl(111). Slabs are
+periodic in x and y only (`pbc` true, true, false), with the surface normal along z.
+The DFT input gets a dipole correction along z: VASP `LDIPOL`/`IDIPOL = 3`,
+Quantum ESPRESSO `tefield` with `dipfield`, FHI-aims `use_dipole_correction`. VASP
+and FHI-aims pad the vacuum to 10 Å on each side, as for any non-periodic direction.
+Frozen atoms keep their full DFT forces in the training data; the freezing only
+applies during the relaxation.
+
+Each slab records `miller_index` (for example `"1 1 1"`), `termination` (its
+formula), `surface_area` (Å²), `stoichiometric` and `symmetric_slab`. Surfaces need
+an evaluator with periodic boundary conditions; with ORCA, enabling this block
+raises.
+
 ## `amorphous_cluster_kwargs` and `molecule_cluster_kwargs`
 
 Non-periodic counterparts of `amorphous_kwargs` and `molecules_in_box_kwargs`, for an
 evaluator without periodic boundary conditions (ORCA). With such an evaluator, the
 periodic blocks (`amorphous_kwargs`, `mp_kwargs`, `molecules_in_box_kwargs`) are off
-by default and these two are on:
+by default and these two are on. With a periodic evaluator they are off by default
+and can be turned on too: the clusters then run in their vacuum box at the Gamma
+point, as isolated molecules do.
 
 - `amorphous_cluster_kwargs`: amorphous clusters, set with
   `num_of_amorphous_clusters`, `num_of_atoms_per_cluster` and `density_range`;

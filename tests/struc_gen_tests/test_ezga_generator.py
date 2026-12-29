@@ -4,6 +4,7 @@ back from its database."""
 
 from pathlib import Path
 
+import numpy as np
 import pytest
 from ase import Atoms
 from ase.build import bulk
@@ -286,3 +287,176 @@ def test_a_hise_search_is_read_from_the_last_stage_only(
     assert len(read_storage(last)) > len(last_stage) + len(_cu_seeds(2)) - 1
     assert all(not any(k.startswith("REF_") for k in a.info) for a in candidates)
     assert first_stage
+
+
+@pytest.mark.integration
+@pytest.mark.slow
+def test_molecules_are_added_to_a_slab_seed_that_keeps_its_surface_settings(
+    tmp_path, monkeypatch, emt_spec
+):
+    """A frozen 1x1 Pd(111) slab from the surface initialisation, widened to
+    fit a molecule, explored by adding and removing benzene (EMT: Pd, C,
+    H): every candidate is the slab plus whole benzenes, keeps the slab's
+    pbc, domain and dipole correction, and the seed's frozen atoms didn't
+    stop EZGA reading it."""
+    from collections import Counter
+
+    from alomancy.initialize.surfaces import SURFACE_KWARGS_DEFAULTS, build_slabs
+
+    monkeypatch.chdir(tmp_path)
+    pd = bulk("Pd", "fcc", a=3.94)
+    pd.info["dft_input_digest"] = "pd"
+    [slab] = [
+        s
+        for s in build_slabs(pd, {**SURFACE_KWARGS_DEFAULTS, "enabled": True})
+        if s.info["miller_index"] == "1 1 1"
+    ]
+    assert slab.constraints
+    module = "alomancy.structure_generation.ezga.generate_structures."
+    benzene = "smiles-c1ccccc1"
+    elements = ["Pd", "C", "H"]
+    sg = {
+        "generator": "ezga",
+        "num_of_structures_to_generate": 4,
+        "ezga_kwargs": {
+            "max_generations": 3,
+            "multiobjective": {"size": 4},
+            "local": True,
+            "structure_selection_kwargs": {"min_cell_width": 9.0},
+            "simulator": {"calculator": {"steps_max": 3}},
+            "atom_mutation_elements": [],
+            "extra_mutation_funcs": [
+                {"type": module + "mutation_add_adsorbate", "molecule": benzene},
+                {
+                    "type": module + "bounded_mutation_remove_molecule",
+                    "molecule": benzene,
+                },
+            ],
+        },
+    }
+    validate_kwargs(sg, elements=elements, seed=803)
+
+    candidates = generate(
+        [slab],
+        emt_spec,
+        sg,
+        base_name="al_loop_0",
+        name="structure_generation",
+        hpc={},
+        max_time="1h",
+        elements=elements,
+        seed=803,
+    )
+
+    [seed] = read(_SG_DIR / "ezga_seeds.xyz", ":")
+    assert len(seed) == 16 * len(slab)  # 4x4: 9.5 Å across
+    assert candidates
+    for atoms in candidates:
+        counts = Counter(atoms.get_chemical_symbols())
+        assert counts["Pd"] == len(seed)
+        assert counts["C"] == counts["H"] and counts["C"] % 6 == 0
+        assert list(atoms.pbc) == [True, True, False]
+        assert atoms.info["domain"] == "surface"
+        assert atoms.info["dipole_correction"] is True
+    offspring = ezga.read_offspring(_SG_DIR / "ezga" / "db")
+    assert any("C" in a.get_chemical_symbols() for a in offspring)
+
+
+@pytest.mark.integration
+@pytest.mark.slow
+def test_only_the_surface_layer_of_a_slab_changes(tmp_path, monkeypatch, emt_spec):
+    """Pd adatoms added and top-layer Pd removed, benzene added and
+    removed; the default rattle kept off the slab's centre and the model
+    relaxation freezing it: every candidate keeps the seed's central
+    layers, unmoved wherever the cell wasn't strained."""
+    from collections import Counter
+
+    from ase.geometry import get_distances
+
+    from alomancy.initialize.surfaces import SURFACE_KWARGS_DEFAULTS, build_slabs
+    from alomancy.utils.slab_layers import layer_mask
+
+    monkeypatch.chdir(tmp_path)
+    pd = bulk("Pd", "fcc", a=3.94)
+    pd.info["dft_input_digest"] = "pd"
+    [slab] = [
+        s
+        for s in build_slabs(pd, {**SURFACE_KWARGS_DEFAULTS, "enabled": True})
+        if s.info["miller_index"] == "1 1 1"
+    ]
+    module = "alomancy.structure_generation.ezga.generate_structures."
+    layers = "alomancy.structure_generation.ezga.constraints.slab_layers"
+    centre = {"type": layers, "region": "centre", "elements": ["Pd"]}
+    benzene = "smiles-c1ccccc1"
+    elements = ["Pd", "C", "H"]
+    sg = {
+        "generator": "ezga",
+        "num_of_structures_to_generate": 12,
+        "ezga_kwargs": {
+            "max_generations": 4,
+            "multiobjective": {"size": 6},
+            "local": True,
+            "structure_selection_kwargs": {"min_cell_width": 9.0},
+            "simulator": {"calculator": {"steps_max": 3, "constraints": [centre]}},
+            "atom_mutation_elements": [],
+            "atom_mutation_constraints": [{**centre, "invert": True}],
+            "extra_mutation_funcs": [
+                {"type": module + "mutation_add_adsorbate", "molecule": benzene},
+                {
+                    "type": module + "bounded_mutation_remove_molecule",
+                    "molecule": benzene,
+                },
+                {
+                    "type": module + "mutation_add_adsorbate",
+                    "molecule": "Pd",
+                    "surface_elements": ["Pd"],
+                },
+                {
+                    "type": module + "bounded_mutation_remove",
+                    "species": "Pd",
+                    "constraints": [
+                        {"type": layers, "region": "top", "elements": ["Pd"]}
+                    ],
+                },
+            ],
+        },
+    }
+    validate_kwargs(sg, elements=elements, seed=1)
+
+    candidates = generate(
+        [slab],
+        emt_spec,
+        sg,
+        base_name="al_loop_0",
+        name="structure_generation",
+        hpc={},
+        max_time="1h",
+        elements=elements,
+        seed=1,
+    )
+
+    def central(atoms):
+        mask = layer_mask(
+            atoms.get_chemical_symbols(),
+            atoms.positions,
+            atoms.cell.array,
+            region="centre",
+            elements=["Pd"],
+        )
+        return atoms.positions[mask]
+
+    [seed] = read(_SG_DIR / "ezga_seeds.xyz", ":")
+    seed_centre = central(seed)
+    pd_counts = set()
+    unstrained = 0
+    for atoms in candidates:
+        assert len(central(atoms)) == len(seed_centre)
+        pd_counts.add(Counter(atoms.get_chemical_symbols())["Pd"])
+        if np.allclose(atoms.cell, seed.cell):
+            unstrained += 1
+            _, d = get_distances(
+                central(atoms), seed_centre, cell=atoms.cell, pbc=[True, True, False]
+            )
+            assert d.min(axis=1).max() < 1e-6
+    assert unstrained
+    assert pd_counts - {len(seed)}  # an adatom or a vacancy somewhere

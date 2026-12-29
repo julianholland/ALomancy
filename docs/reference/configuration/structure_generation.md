@@ -46,7 +46,10 @@ training structure.
 
 How many seeds are drawn from this pool is set by the generator:
 [`md_kwargs.structure_selection_kwargs`](#md-starting-structures) for MD, and
-`ezga_kwargs.structure_selection_kwargs.num_of_seeds` for EZGA.
+`ezga_kwargs.structure_selection_kwargs.num_of_seeds` for EZGA, where
+`ezga_kwargs.structure_selection_kwargs.min_cell_width` (Å, default `null`) also
+repeats each seed until it is at least that wide across each periodic cell vector
+([Put molecules on the surfaces with EZGA](../../how-to/add_surfaces.md#put-molecules-on-the-surfaces-with-ezga)).
 
 ## `md_kwargs`
 

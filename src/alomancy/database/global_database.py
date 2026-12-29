@@ -67,6 +67,10 @@ def is_in_training_set(metadata: dict) -> bool:
     )
 
 
+# Container metadata key of the structure's pbc (sage_lib doesn't keep it).
+_PBC_KEY = "_pbc"
+
+
 def atoms_from_container(container: Any, *, labels: bool = True) -> Atoms:
     """Reconstruct an ASE Atoms object from a sage_lib SingleRun container.
 
@@ -76,15 +80,18 @@ def atoms_from_container(container: Any, *, labels: bool = True) -> Atoms:
     model), only the geometry is rebuilt: no REF_* keys, no calculator, no
     metadata; the caller copies what it needs from container metadata."""
     apm = container.AtomPositionManager
+    meta = dict(apm.metadata)
+    # Stored since pbc was kept; older entries fall back to sage_lib's
+    # guess from the cell.
+    pbc = meta.pop(_PBC_KEY, None)
     atoms = Atoms(
         symbols=list(apm.atomLabelsList),
         positions=apm.atomPositions,
         cell=apm.latticeVectors,
-        pbc=[bool(p) for p in apm.pbc],
+        pbc=[bool(p) for p in (pbc if pbc is not None else apm.pbc)],
     )
     if not labels:
         return atoms
-    meta = dict(apm.metadata)
     stress = meta.pop("_REF_stresses", None)
     # Cached descriptors (store_descriptors) are DB-internal: a 128-float
     # array in atoms.info would be written into every train xyz file.
@@ -1278,6 +1285,9 @@ class GlobalDatabase:
         stress = atoms.info.get("REF_stresses")
         if stress is not None:
             a.atoms.metadata["_REF_stresses"] = np.asarray(stress).tolist()
+        # sage_lib infers pbc from the cell (any cell: all True), which
+        # made molecules, clusters and slabs periodic on the way back.
+        a.atoms.metadata[_PBC_KEY] = [bool(p) for p in atoms.pbc]
 
         return a
 

@@ -7,7 +7,9 @@ it is never deleted (the DB is a full DFT archive) but is left out of
 ``get_train_atoms()``/``get_test_atoms()`` and therefore out of the xyz
 files, training and test metrics. Flags are rewritten on every pass, so
 loosening or switching off a filter brings excluded structures back.
-``exempt_config_types`` lists config_types the whole filter skips.
+``exempt_config_types`` lists config_types the whole filter skips;
+``exclude_config_types`` lists config_types it always drops (reason
+``excluded_config_type``), e.g. a dataset taken out of training for now.
 """
 
 import logging
@@ -19,7 +21,12 @@ import numpy as np
 logger = logging.getLogger(__name__)
 
 FILTER_KEYS = frozenset(
-    {"max_force", "formation_energy_per_atom", "exempt_config_types"}
+    {
+        "max_force",
+        "formation_energy_per_atom",
+        "exempt_config_types",
+        "exclude_config_types",
+    }
 )
 
 # train keeps the protection the old general.high_force_threshold gave by
@@ -34,11 +41,13 @@ TRAIN_FILTER_DEFAULTS: dict[str, Any] = {
     "max_force": 100.0,
     "formation_energy_per_atom": None,
     "exempt_config_types": [],
+    "exclude_config_types": [],
 }
 TEST_FILTER_DEFAULTS: dict[str, Any] = {
     "max_force": None,
     "formation_energy_per_atom": None,
     "exempt_config_types": [],
+    "exclude_config_types": [],
 }
 
 
@@ -68,13 +77,22 @@ def validate_split_filter(cfg: Any, name: str) -> None:
             f"general.{name}.max_force must be a positive number (eV/Angstrom) "
             f"or null, got {max_force!r}."
         )
-    exempt = cfg.get("exempt_config_types")
-    if exempt is not None and not (
-        isinstance(exempt, list) and all(isinstance(t, str) and t for t in exempt)
-    ):
+    for key in ("exempt_config_types", "exclude_config_types"):
+        types = cfg.get(key)
+        if types is not None and not (
+            isinstance(types, list) and all(isinstance(t, str) and t for t in types)
+        ):
+            raise ValueError(
+                f"general.{name}.{key} must be a list of config_type names or "
+                f"null, got {types!r}."
+            )
+    both = set(cfg.get("exempt_config_types") or []) & set(
+        cfg.get("exclude_config_types") or []
+    )
+    if both:
         raise ValueError(
-            f"general.{name}.exempt_config_types must be a list of config_type "
-            f"names or null, got {exempt!r}."
+            f"general.{name}: config_type(s) {sorted(both)} are in both "
+            "exempt_config_types and exclude_config_types."
         )
     window = cfg.get("formation_energy_per_atom")
     if window is None:
@@ -143,6 +161,8 @@ def apply_split_filter(db: Any, split: str, cfg: dict | None) -> dict[str, int]:
       energy-filtered (one warning per call).
     - ``exempt_config_types``: structures of these config_types pass the
       whole filter (their formation energy is still recorded).
+    - ``exclude_config_types``: structures of these config_types always
+      fail (reason ``excluded_config_type``), whatever their labels.
 
     Every container of *split* has its flags rewritten, so a disabled
     filter (all criteria null) clears earlier flags. Returns excluded
@@ -152,6 +172,7 @@ def apply_split_filter(db: Any, split: str, cfg: dict | None) -> dict[str, int]:
     max_force = cfg.get("max_force")
     window = cfg.get("formation_energy_per_atom")
     exempt = set(cfg.get("exempt_config_types") or [])
+    exclude = set(cfg.get("exclude_config_types") or [])
     if split == "train":
         # Always kept in training, added to (never replaced by) the user's
         # list: deliberately far-from-ground-state data.
@@ -176,6 +197,8 @@ def apply_split_filter(db: Any, split: str, cfg: dict | None) -> dict[str, int]:
         meta: dict[str, Any] = {}
         is_exempt = apm.metadata.get("config_type") in exempt
         n_exempt += is_exempt
+        if apm.metadata.get("config_type") in exclude:
+            reasons.append("excluded_config_type")
         if max_force is not None and not is_exempt:
             reason = _force_reason(apm.forces, max_force)
             if reason:
@@ -217,7 +240,7 @@ def apply_split_filter(db: Any, split: str, cfg: dict | None) -> dict[str, int]:
     n_excluded = sum(1 for u in updates.values() if u["is_quality_filtered"])
     logger.info(
         "%s filter: %d/%d structure(s) excluded %s (max_force=%s, "
-        "formation_energy_per_atom=%s, exempt=%d).",
+        "formation_energy_per_atom=%s, exempt=%d, excluded types=%s).",
         split,
         n_excluded,
         len(updates),
@@ -225,6 +248,7 @@ def apply_split_filter(db: Any, split: str, cfg: dict | None) -> dict[str, int]:
         max_force,
         window,
         n_exempt,
+        sorted(exclude),
         extra={
             "event": "quality_filtered",
             "data": {

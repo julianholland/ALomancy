@@ -291,6 +291,30 @@ def test_exemption_applies_to_its_own_filter_only(db):
 
 
 @pytest.mark.unit
+def test_excluded_config_type_dropped_whatever_its_labels(db):
+    """Clean labels, but its config_type is excluded: dropped from this split
+    only, and back once the exclusion is removed."""
+    for split in ("train", "test"):
+        db.add_structures(
+            [_s2(1.0, config_type="CNa_dataset"), _s2(1.0, x=2.5)],
+            split=split,
+            skip_duplicates=False,
+        )
+    cfg = resolve_split_filter({"exclude_config_types": ["CNa_dataset"]}, "train")
+
+    counts = apply_split_filter(db, "train", cfg)
+
+    train_types = {a.info["config_type"] for a in db.get_train_atoms()}
+    assert "CNa_dataset" not in train_types
+    assert "high_sd" in train_types
+    assert counts["excluded_config_type"] == 1
+    assert "CNa_dataset" in {a.info["config_type"] for a in db.get_test_atoms()}
+
+    apply_split_filter(db, "train", resolve_split_filter(None, "train"))
+    assert "CNa_dataset" in {a.info["config_type"] for a in db.get_train_atoms()}
+
+
+@pytest.mark.unit
 def test_legacy_is_high_force_flag_ignored(db):
     legacy = _s2(1.0)
     legacy.info["is_high_force"] = True
@@ -319,6 +343,11 @@ def test_legacy_is_high_force_flag_ignored(db):
         ({"exempt_config_types": "init_dimer"}, "list of config_type names"),
         ({"exempt_config_types": [1]}, "list of config_type names"),
         ({"exempt_config_types": [""]}, "list of config_type names"),
+        ({"exclude_config_types": "CNa_dataset"}, "list of config_type names"),
+        (
+            {"exempt_config_types": ["a"], "exclude_config_types": ["a"]},
+            "in both exempt_config_types and exclude_config_types",
+        ),
     ],
 )
 def test_validate_rejects_bad_config(cfg, match):
@@ -337,6 +366,7 @@ def test_validate_rejects_bad_config(cfg, match):
         {"max_force": None, "formation_energy_per_atom": [-2.0, 2.0]},
         {"exempt_config_types": ["init_dimer", "init_trimer"]},
         {"exempt_config_types": None},
+        {"exclude_config_types": ["CNa_dataset"]},
     ],
 )
 def test_validate_accepts_good_config(cfg):

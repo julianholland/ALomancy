@@ -182,8 +182,6 @@ Goal: a cleaner plugin architecture, and checks that catch problems before a rel
 
 ### P2
 
-- **Surface construction.** Different terminations, target symmetry vs preserved
-  stoichiometry, cuts.
 - **Initialization structures from any OPTIMADE database, with Materials Project moved
   onto OPTIMADE.** Fetch structures from any OPTIMADE provider, including MP, under a new
   `initialization.optimade_kwargs` block, which replaces `mp_kwargs`. (Added 2026-12-16.)

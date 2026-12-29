@@ -1,0 +1,1230 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html">
+        <link rel="prefetch" href="../../../../_static/alomancy_logo.png" as="image">
+
+    <!-- Generated with Sphinx 9.0.4 and Furo 2025.12.19 -->
+        <title>alomancy.structure_generation.md.md_wfl - ALomancy 1.5.0.post13</title>
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../../../index.html"><div class="brand">ALomancy 1.5.0.post13</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../../../../_static/alomancy_logo.png" alt="Logo"/>
+  </div>
+  
+  
+</a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/first_run.html">Run your first active-learning loop</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/install.html">Install ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/set_up_an_hpc.html">Set up an HPC system</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/swap_modules.html">Swap any stage of the workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/start_from_existing_data.html">Start a run from existing data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/monitor_and_stop_a_run.html">Monitor and stop a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/fix_common_errors.html">Fix common start-up errors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/label_with_vasp.html">Label structures with VASP</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/label_with_fhi_aims.html">Label structures with FHI-aims</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/label_with_orca.html">Label structures with ORCA</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/filter_training_data.html">Filter the training and test sets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/write_a_workflow.html">Write a workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/add_an_mlip_trainer.html">Add an MLIP trainer</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../../reference/configuration/index.html">Configuration reference</a><input aria-label="Toggle navigation of Configuration reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/general.html">General settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/initialization.html">Initialization settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/training.html">Training settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/structure_generation.html">Structure generation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/high_accuracy_evaluation.html">High-accuracy evaluation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/external_property_validation.html">External property validation settings</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/cli.html">Command-line reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/modules.html">Modules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/reports.html">Loop reports</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/glossary.html">Glossary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/deprecations.html">Deprecations and planned breaking changes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/changelog.html">Changelog</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../../reference/api/index.html">API reference</a><input aria-label="Toggle navigation of API reference" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/core.html">Core workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/mlip.html">MLIP trainers and engines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/structure_generation.html">Structure generation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/high_accuracy_evaluation.html">High-accuracy evaluation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/database.html">Database</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/configs.html">Configuration loading</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/remote_submission.html">Remote submission</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/external_property_validation.html">External property validation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/utils.html">Utilities</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../explanation/how_alomancy_works.html">How ALomancy works</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../explanation/train_test_split.html">Starting data and the train/test split</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Contributing</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../contributing/index.html">Contribute to ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../contributing/writing_docs.html">Write documentation</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for alomancy.structure_generation.md.md_wfl</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase</span><span class="w"> </span><span class="kn">import</span> <span class="n">Atoms</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">read</span><span class="p">,</span> <span class="n">write</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.md.langevin</span><span class="w"> </span><span class="kn">import</span> <span class="n">Langevin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.md.langevinbaoab</span><span class="w"> </span><span class="kn">import</span> <span class="n">LangevinBAOAB</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.units</span><span class="w"> </span><span class="kn">import</span> <span class="n">GPa</span><span class="p">,</span> <span class="n">fs</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.configs.remote_info</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_remote_info</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.mlip.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">CalculatorSpec</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.remote_submission.executor</span><span class="w"> </span><span class="kn">import</span> <span class="n">submit_n</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.clean_structures</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">filter_structures_by_min_bond_distance</span><span class="p">,</span>
+    <span class="n">resolve_ratio</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.dataset_curation</span><span class="w"> </span><span class="kn">import</span> <span class="n">geometry_digest</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.seed_selection</span><span class="w"> </span><span class="kn">import</span> <span class="n">mark_structures_for_dft</span><span class="p">,</span> <span class="n">select_diverse_seeds</span>
+
+<span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+
+<span class="n">_DEFAULT_NUM_OF_MD_STARTS</span> <span class="o">=</span> <span class="mi">10</span>
+
+<span class="c1"># Every run records its starting structure before any MD step, so a run</span>
+<span class="c1"># with fewer frames than this completed no MD step at all.</span>
+<span class="n">_MIN_FRAMES</span> <span class="o">=</span> <span class="mi">2</span>
+<span class="c1"># The chosen MD seeds (plus any replacements, tagged info["replaces"]) for</span>
+<span class="c1"># a loop, so restarts resume the same runs.</span>
+<span class="n">_SEEDS_FILENAME</span> <span class="o">=</span> <span class="s2">"md_seeds.xyz"</span>
+<span class="c1"># A run's frames stop being candidates once its volume per atom passes this</span>
+<span class="c1"># multiple of its seed's: under NPT, a model whose stress can't hold the</span>
+<span class="c1"># cell together lets it grow without bound, and DFT can't run such cells.</span>
+<span class="n">_DEFAULT_MAX_VOLUME_RATIO</span> <span class="o">=</span> <span class="mf">3.0</span>
+
+<span class="c1"># ALomancy's own defaults for the modular structure_generator entry point</span>
+<span class="c1"># (generate(), below) -- deliberately different from run_md's own built-in</span>
+<span class="c1"># defaults (steps=100), which are far too short for real production MD.</span>
+<span class="c1"># Mirrors md_kwargs' actual runtime shape (including the two nested keys</span>
+<span class="c1"># generate() pops out before spreading the rest onto run_md's own kwargs)</span>
+<span class="c1"># so it can also be used, as-is, to display the fully-resolved effective</span>
+<span class="c1"># config (see active_learning_workflow.py's display_workflow_summary).</span>
+<span class="n">_MD_KWARGS_DEFAULTS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"steps"</span><span class="p">:</span> <span class="mi">20000</span><span class="p">,</span>
+    <span class="s2">"temperature"</span><span class="p">:</span> <span class="mi">300</span><span class="p">,</span>
+    <span class="s2">"timestep_fs"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">,</span>
+    <span class="s2">"traj_interval"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="s2">"max_volume_ratio"</span><span class="p">:</span> <span class="n">_DEFAULT_MAX_VOLUME_RATIO</span><span class="p">,</span>
+    <span class="s2">"structure_selection_kwargs"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"num_of_md_starts"</span><span class="p">:</span> <span class="n">_DEFAULT_NUM_OF_MD_STARTS</span><span class="p">,</span>
+        <span class="s2">"enforce_chemical_diversity"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="s2">"seed"</span><span class="p">:</span> <span class="mi">803</span><span class="p">,</span>
+    <span class="p">},</span>
+<span class="p">}</span>
+
+
+<div class="viewcode-block" id="md_snapshot_interval">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.md.md_wfl.md_snapshot_interval">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">md_snapshot_interval</span><span class="p">(</span>
+    <span class="n">structure_generation_job_dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">total_md_runs</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">steps</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">ensemble</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">traj_interval</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">snapshot_oversample</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">equilibration_steps</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">equilibration_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check run_md's settings (shared with the torch-sim engine,</span>
+<span class="sd">    torchsim_md.run_md_batched) and return the snapshot interval:</span>
+<span class="sd">    snapshot_oversample x num_of_structures_to_generate snapshots in total,</span>
+<span class="sd">    across all runs; generate() picks the candidates from them."""</span>
+    <span class="k">if</span> <span class="n">ensemble</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"nvt"</span><span class="p">,</span> <span class="s2">"npt"</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown ensemble </span><span class="si">{</span><span class="n">ensemble</span><span class="si">!r}</span><span class="s2">; must be 'nvt' or 'npt'."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">traj_interval</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span>
+        <span class="nb">isinstance</span><span class="p">(</span><span class="n">traj_interval</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span>
+        <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">traj_interval</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span>
+        <span class="ow">or</span> <span class="n">traj_interval</span> <span class="o">&lt;=</span> <span class="mi">0</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"md_kwargs.traj_interval must be a positive integer or null, got "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">traj_interval</span><span class="si">!r}</span><span class="s2">."</span>
+        <span class="p">)</span>
+
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="nb">isinstance</span><span class="p">(</span><span class="n">snapshot_oversample</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span>
+        <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">snapshot_oversample</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span>
+        <span class="ow">or</span> <span class="n">snapshot_oversample</span> <span class="o">&lt;</span> <span class="mi">1</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"md_kwargs.snapshot_oversample must be a positive integer, got "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">snapshot_oversample</span><span class="si">!r}</span><span class="s2">."</span>
+        <span class="p">)</span>
+
+    <span class="n">num_of_structures_to_generate</span> <span class="o">=</span> <span class="n">structure_generation_job_dict</span><span class="p">[</span>
+        <span class="s2">"num_of_structures_to_generate"</span>
+    <span class="p">]</span>
+    <span class="k">if</span> <span class="n">num_of_structures_to_generate</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"structure_generation.num_of_structures_to_generate must be greater "</span>
+            <span class="sa">f</span><span class="s2">"than 0, got </span><span class="si">{</span><span class="n">num_of_structures_to_generate</span><span class="si">!r}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="c1"># Otherwise the snapshot interval below is 0 (ZeroDivisionError).</span>
+    <span class="k">if</span> <span class="n">steps</span> <span class="o">*</span> <span class="n">total_md_runs</span> <span class="o">&lt;</span> <span class="n">num_of_structures_to_generate</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"md_kwargs.steps (</span><span class="si">{</span><span class="n">steps</span><span class="si">}</span><span class="s2">) x </span><span class="si">{</span><span class="n">total_md_runs</span><span class="si">}</span><span class="s2"> MD run(s) is fewer "</span>
+            <span class="s2">"than structure_generation.num_of_structures_to_generate "</span>
+            <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">num_of_structures_to_generate</span><span class="si">}</span><span class="s2">): each candidate is one MD step "</span>
+            <span class="s2">"at least."</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">equilibration_steps</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"equilibration_steps must be non-negative."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">equilibration_temperature</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"equilibration_temperature must be positive."</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">max</span><span class="p">(</span>
+        <span class="mi">1</span><span class="p">,</span>
+        <span class="n">steps</span> <span class="o">*</span> <span class="n">total_md_runs</span> <span class="o">//</span> <span class="p">(</span><span class="n">num_of_structures_to_generate</span> <span class="o">*</span> <span class="n">snapshot_oversample</span><span class="p">),</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="run_md">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.md.md_wfl.run_md">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">run_md</span><span class="p">(</span>
+    <span class="n">structure_generation_job_dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+    <span class="n">initial_structure</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
+    <span class="n">total_md_runs</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">out_dir</span><span class="p">,</span>
+    <span class="n">calculator</span><span class="p">,</span>
+    <span class="n">steps</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span>
+    <span class="n">timestep_fs</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">,</span>
+    <span class="n">friction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.002</span><span class="p">,</span>
+    <span class="n">ensemble</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"nvt"</span><span class="p">,</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+    <span class="n">equilibration_steps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+    <span class="n">equilibration_temperature</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">300.0</span><span class="p">,</span>
+    <span class="n">traj_interval</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">snapshot_oversample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    ensemble : {"nvt", "npt"}</span>
+<span class="sd">        "nvt" runs fixed-cell Langevin dynamics. "npt" runs LangevinBAOAB</span>
+<span class="sd">        with a barostat targeting `pressure` (GPa); the cell is free to</span>
+<span class="sd">        fluctuate in shape and volume.</span>
+<span class="sd">    pressure : float</span>
+<span class="sd">        Target external pressure in GPa, only used when ensemble="npt".</span>
+<span class="sd">        ASE's externalstress is the negative of pressure (positive pressure</span>
+<span class="sd">        compresses), so it is derived here as -pressure * ase.units.GPa.</span>
+<span class="sd">    equilibration_steps : int</span>
+<span class="sd">        Number of initial fixed-cell NVT Langevin steps that are not written to</span>
+<span class="sd">        the production trajectory. Zero disables equilibration.</span>
+<span class="sd">    equilibration_temperature : float</span>
+<span class="sd">        Temperature in K used during the initial NVT equilibration.</span>
+<span class="sd">    calculator :</span>
+<span class="sd">        The ASE calculator that drives the dynamics: the trained model's own</span>
+<span class="sd">        calculator, built on the remote node by ``_run_md_with_spec`` from a</span>
+<span class="sd">        ``CalculatorSpec``.</span>
+<span class="sd">    snapshot_oversample : int</span>
+<span class="sd">        Snapshots are recorded this many times more often than the</span>
+<span class="sd">        candidates finally needed (default 10). Every snapshot stays in</span>
+<span class="sd">        ``out_dir/&lt;name&gt;.xyz`` (with ``info["md_frame"]``, the MD step) as</span>
+<span class="sd">        a viewable trajectory; ``generate`` then keeps the physical ones</span>
+<span class="sd">        and picks frames spread out over each run. A run that goes</span>
+<span class="sd">        unstable early still yields several usable frames this way.</span>
+<span class="sd">    traj_interval : int, optional</span>
+<span class="sd">        When set, every ``traj_interval``-th production MD step is appended</span>
+<span class="sd">        to ``out_dir/md_trajectory.xyz`` (extxyz), a full-resolution record</span>
+<span class="sd">        alongside the subsampled candidate snapshots. ``None`` (default)</span>
+<span class="sd">        writes no trajectory file. Equilibration steps are never written.</span>
+<span class="sd">    """</span>
+    <span class="n">snapshot_interval</span> <span class="o">=</span> <span class="n">md_snapshot_interval</span><span class="p">(</span>
+        <span class="n">structure_generation_job_dict</span><span class="p">,</span>
+        <span class="n">total_md_runs</span><span class="o">=</span><span class="n">total_md_runs</span><span class="p">,</span>
+        <span class="n">steps</span><span class="o">=</span><span class="n">steps</span><span class="p">,</span>
+        <span class="n">ensemble</span><span class="o">=</span><span class="n">ensemble</span><span class="p">,</span>
+        <span class="n">traj_interval</span><span class="o">=</span><span class="n">traj_interval</span><span class="p">,</span>
+        <span class="n">snapshot_oversample</span><span class="o">=</span><span class="n">snapshot_oversample</span><span class="p">,</span>
+        <span class="n">equilibration_steps</span><span class="o">=</span><span class="n">equilibration_steps</span><span class="p">,</span>
+        <span class="n">equilibration_temperature</span><span class="o">=</span><span class="n">equilibration_temperature</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span><span class="p">)</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="n">atom_traj_list</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="n">md_structure</span> <span class="o">=</span> <span class="n">initial_structure</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">md_structure</span><span class="o">.</span><span class="n">calc</span> <span class="o">=</span> <span class="n">calculator</span>
+
+    <span class="c1"># md_seed is set by select_diverse_seeds when a structure is reused</span>
+    <span class="c1"># across more than one concurrent job (not enough selectable structures</span>
+    <span class="c1"># to give every job a unique starting point). Seeding Langevin's rng</span>
+    <span class="c1"># per-job makes duplicate starting structures diverge into different</span>
+    <span class="c1"># trajectories instead of running identical MD; without it, falls back</span>
+    <span class="c1"># to ASE's own default (numpy's global RNG).</span>
+    <span class="n">md_seed</span> <span class="o">=</span> <span class="n">md_structure</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"md_seed"</span><span class="p">)</span>
+    <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">md_seed</span><span class="p">)</span> <span class="k">if</span> <span class="n">md_seed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+
+    <span class="n">logfile</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span>
+        <span class="n">Path</span><span class="p">(</span>
+            <span class="n">out_dir</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">structure_generation_job_dict</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">md_structure</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s1">'job_id'</span><span class="p">]</span><span class="si">}</span><span class="s2">.log"</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">equilibration_steps</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+            <span class="s2">"Equilibrating MD run </span><span class="si">%s</span><span class="s2"> for </span><span class="si">%d</span><span class="s2"> NVT steps at </span><span class="si">%g</span><span class="s2"> K."</span><span class="p">,</span>
+            <span class="n">structure_generation_job_dict</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span>
+            <span class="n">equilibration_steps</span><span class="p">,</span>
+            <span class="n">equilibration_temperature</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">equilibration</span> <span class="o">=</span> <span class="n">Langevin</span><span class="p">(</span>
+            <span class="n">atoms</span><span class="o">=</span><span class="n">md_structure</span><span class="p">,</span>
+            <span class="n">timestep</span><span class="o">=</span><span class="n">timestep_fs</span> <span class="o">*</span> <span class="n">fs</span><span class="p">,</span>
+            <span class="n">temperature_K</span><span class="o">=</span><span class="n">equilibration_temperature</span><span class="p">,</span>
+            <span class="n">friction</span><span class="o">=</span><span class="n">friction</span><span class="p">,</span>
+            <span class="n">rng</span><span class="o">=</span><span class="n">rng</span><span class="p">,</span>
+            <span class="n">logfile</span><span class="o">=</span><span class="n">logfile</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">equilibration</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">steps</span><span class="o">=</span><span class="n">equilibration_steps</span><span class="p">)</span>
+
+    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+        <span class="s2">"MD run </span><span class="si">%s</span><span class="s2">: ensemble=</span><span class="si">%s%s</span><span class="s2">."</span><span class="p">,</span>
+        <span class="n">structure_generation_job_dict</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span>
+        <span class="n">ensemble</span><span class="o">.</span><span class="n">upper</span><span class="p">(),</span>
+        <span class="sa">f</span><span class="s2">", target pressure=</span><span class="si">{</span><span class="n">pressure</span><span class="si">}</span><span class="s2"> GPa"</span> <span class="k">if</span> <span class="n">ensemble</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"npt"</span> <span class="k">else</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="n">dyn</span><span class="p">:</span> <span class="n">Langevin</span> <span class="o">|</span> <span class="n">LangevinBAOAB</span>
+    <span class="k">if</span> <span class="n">ensemble</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"nvt"</span><span class="p">:</span>
+        <span class="n">dyn</span> <span class="o">=</span> <span class="n">Langevin</span><span class="p">(</span>
+            <span class="n">atoms</span><span class="o">=</span><span class="n">md_structure</span><span class="p">,</span>
+            <span class="n">timestep</span><span class="o">=</span><span class="n">timestep_fs</span> <span class="o">*</span> <span class="n">fs</span><span class="p">,</span>
+            <span class="n">temperature_K</span><span class="o">=</span><span class="n">temperature</span><span class="p">,</span>
+            <span class="n">friction</span><span class="o">=</span><span class="n">friction</span><span class="p">,</span>
+            <span class="n">rng</span><span class="o">=</span><span class="n">rng</span><span class="p">,</span>
+            <span class="n">logfile</span><span class="o">=</span><span class="n">logfile</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>  <span class="c1"># "npt", validated above</span>
+        <span class="n">dyn</span> <span class="o">=</span> <span class="n">LangevinBAOAB</span><span class="p">(</span>
+            <span class="n">atoms</span><span class="o">=</span><span class="n">md_structure</span><span class="p">,</span>
+            <span class="n">timestep</span><span class="o">=</span><span class="n">timestep_fs</span> <span class="o">*</span> <span class="n">fs</span><span class="p">,</span>
+            <span class="n">temperature_K</span><span class="o">=</span><span class="n">temperature</span><span class="p">,</span>
+            <span class="c1"># externalstress is the negative of pressure (see ASE docstring);</span>
+            <span class="c1"># must not be None, or LangevinBAOAB never activates the</span>
+            <span class="c1"># barostat and silently runs fixed-cell dynamics instead of NPT.</span>
+            <span class="n">externalstress</span><span class="o">=-</span><span class="n">pressure</span> <span class="o">*</span> <span class="n">GPa</span><span class="p">,</span>
+            <span class="n">hydrostatic</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="n">rng</span><span class="o">=</span><span class="n">rng</span><span class="p">,</span>
+            <span class="n">logfile</span><span class="o">=</span><span class="n">logfile</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">traj_interval</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">traj_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span><span class="p">,</span> <span class="s2">"md_trajectory.xyz"</span><span class="p">)</span>
+        <span class="n">last_written</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"step"</span><span class="p">:</span> <span class="kc">None</span><span class="p">}</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">_write_traj_frame</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># ASE calls observers again at the start of every dyn.run(), so</span>
+            <span class="c1"># the step closing one snapshot segment would otherwise be</span>
+            <span class="c1"># written twice.</span>
+            <span class="k">if</span> <span class="n">dyn</span><span class="o">.</span><span class="n">nsteps</span> <span class="o">==</span> <span class="n">last_written</span><span class="p">[</span><span class="s2">"step"</span><span class="p">]:</span>
+                <span class="k">return</span>
+            <span class="n">last_written</span><span class="p">[</span><span class="s2">"step"</span><span class="p">]</span> <span class="o">=</span> <span class="n">dyn</span><span class="o">.</span><span class="n">nsteps</span>
+            <span class="n">write</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">traj_path</span><span class="p">),</span> <span class="n">dyn</span><span class="o">.</span><span class="n">atoms</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"extxyz"</span><span class="p">,</span> <span class="n">append</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+        <span class="n">dyn</span><span class="o">.</span><span class="n">attach</span><span class="p">(</span><span class="n">_write_traj_frame</span><span class="p">,</span> <span class="n">interval</span><span class="o">=</span><span class="n">traj_interval</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">steps</span> <span class="o">//</span> <span class="n">snapshot_interval</span><span class="p">):</span>
+        <span class="c1"># recording -- happens before any force check/dynamics step below,</span>
+        <span class="c1"># so whatever triggers a stop (excessive forces, non-finite forces,</span>
+        <span class="c1"># or an outright exception) still leaves the structure that</span>
+        <span class="c1"># triggered it captured in the trajectory. That structure -- right</span>
+        <span class="c1"># at the edge of what the committee can currently describe -- is</span>
+        <span class="c1"># exactly the kind active learning most needs; silently discarding</span>
+        <span class="c1"># it (e.g. by letting an exception propagate and kill the whole</span>
+        <span class="c1"># remote job with nothing recovered) would throw away the most</span>
+        <span class="c1"># informative candidate this run produced.</span>
+        <span class="n">frame</span> <span class="o">=</span> <span class="n">dyn</span><span class="o">.</span><span class="n">atoms</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">frame</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"md_frame"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">dyn</span><span class="o">.</span><span class="n">nsteps</span><span class="p">)</span>
+        <span class="n">write</span><span class="p">(</span>
+            <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">structure_generation_job_dict</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2">.xyz"</span><span class="p">)),</span>
+            <span class="n">frame</span><span class="p">,</span>
+            <span class="n">append</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">atom_traj_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>
+
+        <span class="c1"># force check -- also catches non-finite (NaN/Inf) forces, which a</span>
+        <span class="c1"># bare "&gt;" comparison silently lets through (e.g. `np.nan &gt; 1000`</span>
+        <span class="c1"># is False), letting an unstable run keep going and pollute the</span>
+        <span class="c1"># trajectory with garbage structures instead of stopping cleanly.</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">max_forces</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">dyn</span><span class="o">.</span><span class="n">atoms</span><span class="o">.</span><span class="n">get_forces</span><span class="p">()),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+            <span class="n">unstable</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">max_forces</span><span class="p">))</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">max_forces</span> <span class="o">&gt;</span> <span class="mi">1000</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="s2">"Stopping MD run </span><span class="si">%s</span><span class="s2">: force evaluation raised an exception "</span>
+                <span class="s2">"(likely a numerically unstable structure, e.g. a gap in "</span>
+                <span class="s2">"the committee's PES). The structure just recorded is "</span>
+                <span class="s2">"retained."</span><span class="p">,</span>
+                <span class="n">structure_generation_job_dict</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span>
+                <span class="n">exc_info</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">break</span>
+        <span class="k">if</span> <span class="n">unstable</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="s2">"Stopping MD run </span><span class="si">%s</span><span class="s2"> due to unstable forces: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+                <span class="n">structure_generation_job_dict</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span>
+                <span class="n">max_forces</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">break</span>
+
+        <span class="c1"># run -- also guarded: an exception raised mid-integration (e.g.</span>
+        <span class="c1"># the integrator numerically diverging between recorded snapshots)</span>
+        <span class="c1"># must not discard the structures already written above.</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">dyn</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">steps</span><span class="o">=</span><span class="n">snapshot_interval</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="s2">"Stopping MD run </span><span class="si">%s</span><span class="s2">: dynamics step raised an exception "</span>
+                <span class="s2">"mid-integration (likely numerical instability). "</span>
+                <span class="s2">"Structures recorded so far are retained."</span><span class="p">,</span>
+                <span class="n">structure_generation_job_dict</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span>
+                <span class="n">exc_info</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">break</span>
+
+    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"MD run </span><span class="si">{</span><span class="n">structure_generation_job_dict</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2"> completed, </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">atom_traj_list</span><span class="p">)</span><span class="si">}</span><span class="s2"> structures generated."</span>
+    <span class="p">)</span></div>
+
+
+
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="c1"># Modular AL architecture: structure_generator registry entry points.</span>
+<span class="c1">#</span>
+<span class="c1"># generate() is a local orchestrator (see the architecture plan's</span>
+<span class="c1"># remote-submission-shape decision): called once by the skeleton with the</span>
+<span class="c1"># full eligible seed population, it selects a diversity-maximizing subset</span>
+<span class="c1"># via utils.seed_selection and fans out one remote MD job per selected seed</span>
+<span class="c1"># via submit_n (EZGA picks its seeds the same way, but runs one job). Committee scoring of the</span>
+<span class="c1"># candidates lives in the skeleton (ActiveLearningWorkflow.predict), not</span>
+<span class="c1"># in this module.</span>
+<span class="c1"># ---------------------------------------------------------------------------</span>
+
+
+<span class="c1"># The keys structure_generation.md_kwargs may hold (configs/schema.py):</span>
+<span class="c1"># run_md's own settings, taken from its signature so a new one is known</span>
+<span class="c1"># automatically, plus MD's seed selection block.</span>
+<span class="n">_RUN_MD_INTERNAL_PARAMS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"structure_generation_job_dict"</span><span class="p">,</span>
+    <span class="s2">"initial_structure"</span><span class="p">,</span>
+    <span class="s2">"total_md_runs"</span><span class="p">,</span>
+    <span class="s2">"out_dir"</span><span class="p">,</span>
+    <span class="s2">"calculator"</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="n">_MD_KWARGS_SCHEMA</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="o">**</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span>
+        <span class="n">p</span>
+        <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">run_md</span><span class="p">)</span><span class="o">.</span><span class="n">parameters</span>
+        <span class="k">if</span> <span class="n">p</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_RUN_MD_INTERNAL_PARAMS</span>
+    <span class="p">),</span>
+    <span class="s2">"max_volume_ratio"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="s2">"structure_selection_kwargs"</span><span class="p">:</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span>
+        <span class="p">(</span><span class="s2">"num_of_md_starts"</span><span class="p">,</span> <span class="s2">"enforce_chemical_diversity"</span><span class="p">,</span> <span class="s2">"seed"</span><span class="p">)</span>
+    <span class="p">),</span>
+<span class="p">}</span>
+<span class="c1"># md_kwargs read by generate() itself, never passed on to run_md.</span>
+<span class="n">_GENERATE_ONLY_KEYS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"structure_selection_kwargs"</span><span class="p">,</span> <span class="s2">"max_volume_ratio"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_max_volume_ratio</span><span class="p">(</span><span class="n">md_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""md_kwargs.max_volume_ratio: a finite number above 1, or None (off)."""</span>
+    <span class="n">ratio</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">resolve_ratio</span><span class="p">(</span>
+        <span class="n">md_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"max_volume_ratio"</span><span class="p">,</span> <span class="n">_DEFAULT_MAX_VOLUME_RATIO</span><span class="p">),</span>
+        <span class="s2">"structure_generation.md_kwargs.max_volume_ratio"</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">ratio</span>
+
+
+<div class="viewcode-block" id="validate_kwargs">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.md.md_wfl.validate_kwargs">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">validate_kwargs</span><span class="p">(</span><span class="n">sg_config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">elements</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># noqa: ARG001</span>
+<span class="w">    </span><span class="sd">"""Construction-time check (registry hook) of the md_kwargs that</span>
+<span class="sd">    generate() reads itself."""</span>
+    <span class="n">_max_volume_ratio</span><span class="p">(</span><span class="n">sg_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"md_kwargs"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_cell_volume</span><span class="p">(</span><span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""|det(cell)|: 0 for a degenerate cell, where get_volume() raises."""</span>
+    <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="nb">all</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">abs</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">det</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">cell</span><span class="o">.</span><span class="n">array</span><span class="p">)))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_cut_expanded</span><span class="p">(</span><span class="n">frames</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span> <span class="n">ratio</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Index of a run's first frame whose volume per atom is above *ratio*</span>
+<span class="sd">    times its seed's (frames[0]), or len(frames) if none is (or the</span>
+<span class="sd">    filter is off, or the seed isn't a periodic cell with a finite,</span>
+<span class="sd">    positive volume)."""</span>
+    <span class="k">if</span> <span class="n">ratio</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">frames</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">frames</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">pbc</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">frames</span><span class="p">)</span>
+    <span class="n">seed_volume</span> <span class="o">=</span> <span class="n">_cell_volume</span><span class="p">(</span><span class="n">frames</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">seed_volume</span><span class="p">)</span> <span class="ow">or</span> <span class="n">seed_volume</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">frames</span><span class="p">)</span>
+    <span class="n">limit</span> <span class="o">=</span> <span class="n">ratio</span> <span class="o">*</span> <span class="n">seed_volume</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">frames</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">frame</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">frames</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+        <span class="n">volume</span> <span class="o">=</span> <span class="n">_cell_volume</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">volume</span><span class="p">)</span> <span class="ow">or</span> <span class="n">volume</span> <span class="o">&gt;</span> <span class="n">limit</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">index</span>
+    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">frames</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_run_md_with_spec</span><span class="p">(</span>
+    <span class="n">structure_generation_job_dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+    <span class="n">initial_structure</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
+    <span class="n">total_md_runs</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">out_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">calculator_spec</span><span class="p">:</span> <span class="n">CalculatorSpec</span><span class="p">,</span>
+    <span class="o">**</span><span class="n">run_md_kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Per-seed remote worker for generate() below: builds the trained</span>
+<span class="sd">    model's calculator on the node, through the trainer that trained it</span>
+<span class="sd">    (``calculator_spec.build()``), then runs the dynamics. Only the spec</span>
+<span class="sd">    crosses the ExPyRe boundary, never a live calculator."""</span>
+    <span class="n">run_md</span><span class="p">(</span>
+        <span class="n">structure_generation_job_dict</span><span class="o">=</span><span class="n">structure_generation_job_dict</span><span class="p">,</span>
+        <span class="n">initial_structure</span><span class="o">=</span><span class="n">initial_structure</span><span class="p">,</span>
+        <span class="n">total_md_runs</span><span class="o">=</span><span class="n">total_md_runs</span><span class="p">,</span>
+        <span class="n">out_dir</span><span class="o">=</span><span class="n">out_dir</span><span class="p">,</span>
+        <span class="n">calculator</span><span class="o">=</span><span class="n">calculator_spec</span><span class="o">.</span><span class="n">build</span><span class="p">(),</span>
+        <span class="o">**</span><span class="n">run_md_kwargs</span><span class="p">,</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_candidates_path</span><span class="p">(</span><span class="n">base_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">Path</span><span class="p">(</span>
+        <span class="s2">"results"</span><span class="p">,</span> <span class="n">base_name</span><span class="p">,</span> <span class="s2">"structure_generation"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">_generated_candidates.xyz"</span>
+    <span class="p">)</span>
+
+
+<div class="viewcode-block" id="output_paths">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.md.md_wfl.output_paths">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">output_paths</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">base_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>  <span class="c1"># noqa: ARG001</span>
+<span class="w">    </span><span class="sd">"""Coarse restart check, mirroring the DFT evaluator's pattern: the one</span>
+<span class="sd">    consolidated candidates file generate() writes once every selected seed</span>
+<span class="sd">    has produced a trajectory. Fine-grained, per-seed reuse (n_existing) is</span>
+<span class="sd">    already handled internally by generate() itself.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">_candidates_path</span><span class="p">(</span><span class="n">base_name</span><span class="p">,</span> <span class="n">name</span><span class="p">)]</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">read_existing_result</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">base_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]:</span>  <span class="c1"># noqa: ARG001</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">_candidates_path</span><span class="p">(</span><span class="n">base_name</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"No cached structure-generation result at </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">read</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">":"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"extxyz"</span><span class="p">))</span>
+
+
+<div class="viewcode-block" id="generate">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.md.md_wfl.generate">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span>
+    <span class="n">seed_atoms</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span>
+    <span class="n">calculator_spec</span><span class="p">:</span> <span class="n">CalculatorSpec</span><span class="p">,</span>
+    <span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">base_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">hpc</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+    <span class="n">max_time</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">elements</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># noqa: ARG001 -- MD needs no species</span>
+    <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># noqa: ARG001 -- md_kwargs.structure_selection_kwargs.seed</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Local orchestrator: select a diversity-maximizing subset of</span>
+<span class="sd">    seed_atoms (via utils.seed_selection.select_diverse_seeds), then fan</span>
+<span class="sd">    out one remote MD job per selected seed through the generic submit_n</span>
+<span class="sd">    mechanism. Each job builds the trained model's calculator from</span>
+<span class="sd">    *calculator_spec* (the trainer that trained it, training.trainer).</span>
+
+<span class="sd">    config carries only generator-specific settings (md_kwargs);</span>
+<span class="sd">    name/hpc/max_time are explicit kwargs. md_kwargs holds run_md's own</span>
+<span class="sd">    direct kwargs (steps, temperature, ensemble, pressure, ...) -- defaults</span>
+<span class="sd">    to _MD_KWARGS_DEFAULTS (steps=20000, temperature=300, timestep_fs=0.5)</span>
+<span class="sd">    rather than run_md's own far-shorter defaults, merged with whatever the</span>
+<span class="sd">    config overrides -- plus structure_selection_kwargs</span>
+<span class="sd">    (``select_diverse_seeds``' own params -- num_of_md_starts, defaulting here to 10,</span>
+<span class="sd">    enforce_chemical_diversity, seed), MD-specific so it lives under</span>
+<span class="sd">    md_kwargs.</span>
+<span class="sd">    structure_generation's own top-level structure_selection_kwargs is</span>
+<span class="sd">    unrelated and generator-agnostic (filter_eligible_structures, called</span>
+<span class="sd">    once by the skeleton before any generator dispatch).</span>
+<span class="sd">    """</span>
+    <span class="n">candidates_path</span> <span class="o">=</span> <span class="n">_candidates_path</span><span class="p">(</span><span class="n">base_name</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">candidates_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="s2">"Structure generation already done for </span><span class="si">%s</span><span class="s2">/</span><span class="si">%s</span><span class="s2">, loading cached candidates."</span><span class="p">,</span>
+            <span class="n">base_name</span><span class="p">,</span>
+            <span class="n">name</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">read</span><span class="p">(</span><span class="n">candidates_path</span><span class="p">,</span> <span class="s2">":"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"extxyz"</span><span class="p">))</span>
+
+    <span class="n">md_kwargs</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"md_kwargs"</span><span class="p">,</span> <span class="p">{}))</span>
+    <span class="n">selection_kwargs</span> <span class="o">=</span> <span class="n">md_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"structure_selection_kwargs"</span><span class="p">,</span> <span class="p">{})</span>
+    <span class="n">max_volume_ratio</span> <span class="o">=</span> <span class="n">_max_volume_ratio</span><span class="p">(</span><span class="n">md_kwargs</span><span class="p">)</span>
+    <span class="n">md_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"max_volume_ratio"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="c1"># Only run_md's own flat kwargs (steps, temperature, ...) get</span>
+    <span class="c1"># ALomancy's defaults merged in here (deliberately different from</span>
+    <span class="c1"># run_md's own steps=100 default, far too short for real production</span>
+    <span class="c1"># MD); structure_selection_kwargs has its own defaults, resolved</span>
+    <span class="c1"># separately.</span>
+    <span class="n">_run_md_kwargs_defaults</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">_MD_KWARGS_DEFAULTS</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_GENERATE_ONLY_KEYS</span>
+    <span class="p">}</span>
+    <span class="n">md_kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">_run_md_kwargs_defaults</span><span class="p">,</span> <span class="o">**</span><span class="n">md_kwargs</span><span class="p">}</span>
+    <span class="n">md_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"results"</span><span class="p">,</span> <span class="n">base_name</span><span class="p">,</span> <span class="s2">"structure_generation"</span><span class="p">)</span>
+    <span class="n">seeds_path</span> <span class="o">=</span> <span class="n">md_dir</span> <span class="o">/</span> <span class="n">_SEEDS_FILENAME</span>
+    <span class="n">target_file</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.xyz"</span>
+    <span class="n">selection_seed</span> <span class="o">=</span> <span class="n">selection_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"seed"</span><span class="p">,</span> <span class="mi">803</span><span class="p">)</span>
+
+    <span class="c1"># The chosen seeds are saved so a restart resumes the same MD runs</span>
+    <span class="c1"># (run i always lives in md_output_i) instead of drawing new ones.</span>
+    <span class="k">if</span> <span class="n">seeds_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="n">seeds</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">read</span><span class="p">(</span><span class="n">seeds_path</span><span class="p">,</span> <span class="s2">":"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"extxyz"</span><span class="p">))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">seeds</span> <span class="o">=</span> <span class="n">select_diverse_seeds</span><span class="p">(</span>
+            <span class="n">base_name</span><span class="o">=</span><span class="n">base_name</span><span class="p">,</span>
+            <span class="n">job_name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
+            <span class="n">eligible_structures</span><span class="o">=</span><span class="n">seed_atoms</span><span class="p">,</span>
+            <span class="n">num_of_md_starts</span><span class="o">=</span><span class="n">selection_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="s2">"num_of_md_starts"</span><span class="p">,</span> <span class="n">_DEFAULT_NUM_OF_MD_STARTS</span>
+            <span class="p">),</span>
+            <span class="n">enforce_chemical_diversity</span><span class="o">=</span><span class="n">selection_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="s2">"enforce_chemical_diversity"</span><span class="p">,</span> <span class="kc">False</span>
+            <span class="p">),</span>
+            <span class="n">seed</span><span class="o">=</span><span class="n">selection_seed</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">md_dir</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">write</span><span class="p">(</span><span class="n">seeds_path</span><span class="p">,</span> <span class="n">seeds</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"extxyz"</span><span class="p">)</span>
+    <span class="c1"># Replacement seeds don't change the sampling stride: run_md spaces its</span>
+    <span class="c1"># snapshots by the number of MD runs originally planned.</span>
+    <span class="n">total_md_runs</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">seeds</span> <span class="k">if</span> <span class="s2">"replaces"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">a</span><span class="o">.</span><span class="n">info</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">out_dir</span><span class="p">(</span><span class="n">i</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">md_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"md_output_</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">item</span><span class="p">(</span><span class="n">i</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="c1"># A replacement fills its original's slot, so the report sees one</span>
+        <span class="c1"># item whose retry succeeded (analysis/report/current_events.py).</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"md_run_</span><span class="si">{</span><span class="n">seeds</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'replaces'</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">n_frames</span><span class="p">(</span><span class="n">i</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="n">out_dir</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="o">/</span> <span class="n">target_file</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="k">return</span> <span class="mi">0</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">read</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">":"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"extxyz"</span><span class="p">))</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="k">return</span> <span class="mi">0</span>
+
+    <span class="n">remote_info</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">submit</span><span class="p">(</span><span class="n">indices</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">nonlocal</span> <span class="n">remote_info</span>
+        <span class="k">if</span> <span class="n">remote_info</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">job_hpc</span> <span class="o">=</span> <span class="n">hpc</span>
+            <span class="k">if</span> <span class="n">calculator_spec</span><span class="o">.</span><span class="n">engine</span> <span class="o">==</span> <span class="s2">"lammps"</span><span class="p">:</span>
+                <span class="c1"># The profile's LAMMPS setup (module loads, library paths)</span>
+                <span class="c1"># after its own pre_cmds (venv).</span>
+                <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.mlip.lammps_engine</span><span class="w"> </span><span class="kn">import</span> <span class="n">lammps_pre_cmds</span>
+
+                <span class="n">job_hpc</span> <span class="o">=</span> <span class="p">{</span>
+                    <span class="o">**</span><span class="n">hpc</span><span class="p">,</span>
+                    <span class="s2">"pre_cmds"</span><span class="p">:</span> <span class="p">[</span><span class="o">*</span><span class="p">(</span><span class="n">hpc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"pre_cmds"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]),</span> <span class="o">*</span><span class="n">lammps_pre_cmds</span><span class="p">(</span><span class="n">hpc</span><span class="p">)],</span>
+                <span class="p">}</span>
+            <span class="n">remote_info</span> <span class="o">=</span> <span class="n">get_remote_info</span><span class="p">(</span>
+                <span class="p">{</span><span class="s2">"hpc"</span><span class="p">:</span> <span class="n">job_hpc</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="s2">"max_time"</span><span class="p">:</span> <span class="n">max_time</span><span class="p">},</span>
+                <span class="n">input_files</span><span class="o">=</span><span class="p">[</span><span class="n">calculator_spec</span><span class="o">.</span><span class="n">model_path</span><span class="p">],</span>
+            <span class="p">)</span>
+        <span class="c1"># run_md (unchanged, shared with the old production path) still</span>
+        <span class="c1"># reads its own "name" out of structure_generation_job_dict rather</span>
+        <span class="c1"># than taking it as an explicit kwarg -- config itself no longer</span>
+        <span class="c1"># carries "name" (it's hardcoded by the skeleton, not user config),</span>
+        <span class="c1"># so it's merged in here rather than changing run_md.</span>
+        <span class="n">structure_generation_job_dict</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">config</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">:</span> <span class="n">name</span><span class="p">}</span>
+        <span class="c1"># output_files is set explicitly per job (keyed by the run's own</span>
+        <span class="c1"># index), since submit_n derives its positional job_id from the</span>
+        <span class="c1"># position within job_configs, not from the run index.</span>
+        <span class="k">if</span> <span class="n">calculator_spec</span><span class="o">.</span><span class="n">engine</span> <span class="o">==</span> <span class="s2">"torchsim"</span><span class="p">:</span>
+            <span class="c1"># Every run in one job, stepped together on one GPU</span>
+            <span class="c1"># (torchsim_md.py); each still writes its own md_output_&lt;i&gt;.</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.structure_generation.md.torchsim_md</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+                <span class="n">run_md_batched_with_spec</span><span class="p">,</span>
+            <span class="p">)</span>
+
+            <span class="n">out_dirs</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">out_dir</span><span class="p">(</span><span class="n">i</span><span class="p">))</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">indices</span><span class="p">]</span>
+            <span class="n">batched_config</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">"function_kwargs"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">"structure_generation_job_dict"</span><span class="p">:</span> <span class="n">structure_generation_job_dict</span><span class="p">,</span>
+                    <span class="s2">"initial_structures"</span><span class="p">:</span> <span class="p">[</span><span class="n">seeds</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">indices</span><span class="p">],</span>
+                    <span class="s2">"total_md_runs"</span><span class="p">:</span> <span class="n">total_md_runs</span><span class="p">,</span>
+                    <span class="s2">"out_dirs"</span><span class="p">:</span> <span class="n">out_dirs</span><span class="p">,</span>
+                    <span class="s2">"calculator_spec"</span><span class="p">:</span> <span class="n">calculator_spec</span><span class="p">,</span>
+                    <span class="o">**</span><span class="n">md_kwargs</span><span class="p">,</span>
+                <span class="p">},</span>
+                <span class="s2">"output_files"</span><span class="p">:</span> <span class="n">out_dirs</span><span class="p">,</span>
+                <span class="s2">"item"</span><span class="p">:</span> <span class="s2">"md_batch_"</span> <span class="o">+</span> <span class="s2">"_"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">indices</span><span class="p">),</span>
+                <span class="c1"># Per-run items too, so a replacement run that succeeds in</span>
+                <span class="c1"># this job resolves its original's md_no_steps warning.</span>
+                <span class="s2">"items"</span><span class="p">:</span> <span class="p">[</span><span class="n">item</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">indices</span><span class="p">],</span>
+            <span class="p">}</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="s2">"torch-sim engine: all </span><span class="si">%d</span><span class="s2"> MD run(s) of </span><span class="si">%s</span><span class="s2"> share one job, which "</span>
+                <span class="s2">"gets the walltime of one run (max_time </span><span class="si">%s</span><span class="s2">). If runs are cut "</span>
+                <span class="s2">"short at the walltime, raise structure_generation.max_time."</span><span class="p">,</span>
+                <span class="nb">len</span><span class="p">(</span><span class="n">indices</span><span class="p">),</span>
+                <span class="n">base_name</span><span class="p">,</span>
+                <span class="n">max_time</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">submit_n</span><span class="p">(</span><span class="n">run_md_batched_with_spec</span><span class="p">,</span> <span class="p">[</span><span class="n">batched_config</span><span class="p">],</span> <span class="n">remote_info</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="n">job_configs</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"function_kwargs"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">"structure_generation_job_dict"</span><span class="p">:</span> <span class="n">structure_generation_job_dict</span><span class="p">,</span>
+                    <span class="s2">"initial_structure"</span><span class="p">:</span> <span class="n">seeds</span><span class="p">[</span><span class="n">i</span><span class="p">],</span>
+                    <span class="s2">"total_md_runs"</span><span class="p">:</span> <span class="n">total_md_runs</span><span class="p">,</span>
+                    <span class="s2">"out_dir"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">out_dir</span><span class="p">(</span><span class="n">i</span><span class="p">)),</span>
+                    <span class="s2">"calculator_spec"</span><span class="p">:</span> <span class="n">calculator_spec</span><span class="p">,</span>
+                    <span class="o">**</span><span class="n">md_kwargs</span><span class="p">,</span>
+                <span class="p">},</span>
+                <span class="s2">"output_files"</span><span class="p">:</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">out_dir</span><span class="p">(</span><span class="n">i</span><span class="p">))],</span>
+                <span class="s2">"item"</span><span class="p">:</span> <span class="n">item</span><span class="p">(</span><span class="n">i</span><span class="p">),</span>
+            <span class="p">}</span>
+            <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">indices</span>
+        <span class="p">]</span>
+        <span class="n">worker</span> <span class="o">=</span> <span class="n">_run_md_with_spec</span>
+        <span class="k">if</span> <span class="n">calculator_spec</span><span class="o">.</span><span class="n">engine</span> <span class="o">==</span> <span class="s2">"lammps"</span><span class="p">:</span>
+            <span class="c1"># One LAMMPS run per seed, as ASE's (lammps_md.py).</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.structure_generation.md.lammps_md</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+                <span class="n">run_md_lammps_with_spec</span><span class="p">,</span>
+            <span class="p">)</span>
+
+            <span class="n">worker</span> <span class="o">=</span> <span class="n">run_md_lammps_with_spec</span>
+        <span class="n">submit_n</span><span class="p">(</span><span class="n">worker</span><span class="p">,</span> <span class="n">job_configs</span><span class="p">,</span> <span class="n">remote_info</span><span class="p">)</span>
+
+    <span class="c1"># First pass: every run with no output directory yet (a fresh start, or</span>
+    <span class="c1"># runs never submitted before an interruption).</span>
+    <span class="n">unsubmitted</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">seeds</span><span class="p">))</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">out_dir</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()]</span>
+    <span class="k">if</span> <span class="n">unsubmitted</span><span class="p">:</span>
+        <span class="n">submit</span><span class="p">(</span><span class="n">unsubmitted</span><span class="p">)</span>
+
+    <span class="c1"># One replacement round: a run that recorded only its starting</span>
+    <span class="c1"># structure (or nothing) never completed an MD step, so its seed is</span>
+    <span class="c1"># replaced once by a structure not used yet. Runs that did step are</span>
+    <span class="c1"># kept, however short -- their frames are real candidates.</span>
+    <span class="n">replaced</span> <span class="o">=</span> <span class="p">{</span><span class="n">a</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"replaces"</span><span class="p">]</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">seeds</span> <span class="k">if</span> <span class="s2">"replaces"</span> <span class="ow">in</span> <span class="n">a</span><span class="o">.</span><span class="n">info</span><span class="p">}</span>
+    <span class="n">not_started</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">i</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">seeds</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">n_frames</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">_MIN_FRAMES</span>
+        <span class="ow">and</span> <span class="s2">"replaces"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seeds</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">info</span>
+        <span class="ow">and</span> <span class="n">i</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">replaced</span>
+    <span class="p">]</span>
+    <span class="k">if</span> <span class="n">not_started</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"MD run(s) </span><span class="si">%s</span><span class="s2"> for </span><span class="si">%s</span><span class="s2"> completed no MD step; replacing their seeds once."</span><span class="p">,</span>
+            <span class="n">not_started</span><span class="p">,</span>
+            <span class="n">base_name</span><span class="p">,</span>
+            <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"md_no_steps"</span><span class="p">,</span>
+                <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">"n"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">not_started</span><span class="p">),</span>
+                    <span class="s2">"total"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">seeds</span><span class="p">),</span>
+                    <span class="s2">"items"</span><span class="p">:</span> <span class="p">[</span><span class="n">item</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">not_started</span><span class="p">],</span>
+                <span class="p">},</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+        <span class="n">replacements</span> <span class="o">=</span> <span class="n">_replacement_seeds</span><span class="p">(</span>
+            <span class="n">seed_atoms</span><span class="p">,</span> <span class="n">seeds</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">not_started</span><span class="p">),</span> <span class="n">seed</span><span class="o">=</span><span class="n">selection_seed</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">seeds</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="n">new_indices</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">failed_index</span><span class="p">,</span> <span class="n">replacement</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">not_started</span><span class="p">,</span> <span class="n">replacements</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+            <span class="n">replacement</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"replaces"</span><span class="p">]</span> <span class="o">=</span> <span class="n">failed_index</span>
+            <span class="n">seeds</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">replacement</span><span class="p">)</span>
+            <span class="n">new_indices</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">seeds</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="n">mark_structures_for_dft</span><span class="p">(</span><span class="n">replacements</span><span class="p">,</span> <span class="n">base_name</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+        <span class="n">write</span><span class="p">(</span><span class="n">seeds_path</span><span class="p">,</span> <span class="n">seeds</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"extxyz"</span><span class="p">)</span>
+        <span class="n">submit</span><span class="p">(</span><span class="n">new_indices</span><span class="p">)</span>
+
+    <span class="n">completed</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">seeds</span><span class="p">))</span> <span class="k">if</span> <span class="n">n_frames</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">_MIN_FRAMES</span><span class="p">]</span>
+    <span class="n">unfinished</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">i</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">seeds</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">i</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">completed</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"replaces"</span><span class="p">)</span> <span class="o">==</span> <span class="n">i</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">seeds</span><span class="p">)</span>
+    <span class="p">]</span>
+    <span class="k">if</span> <span class="n">unfinished</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"MD run(s) </span><span class="si">%s</span><span class="s2"> for </span><span class="si">%s</span><span class="s2"> still completed no MD step after replacement; "</span>
+            <span class="s2">"continuing with the </span><span class="si">%d</span><span class="s2"> run(s) that did."</span><span class="p">,</span>
+            <span class="n">unfinished</span><span class="p">,</span>
+            <span class="n">base_name</span><span class="p">,</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">completed</span><span class="p">),</span>
+            <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"md_unfinished"</span><span class="p">,</span>
+                <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"n"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">unfinished</span><span class="p">),</span> <span class="s2">"items"</span><span class="p">:</span> <span class="p">[</span><span class="n">item</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">unfinished</span><span class="p">]},</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">completed</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"No MD run for </span><span class="si">{</span><span class="n">base_name</span><span class="si">}</span><span class="s2"> completed a single MD step (seeds and "</span>
+            <span class="sa">f</span><span class="s2">"replacements all failed). Check the MD logs in </span><span class="si">{</span><span class="n">md_dir</span><span class="si">}</span><span class="s2">/md_output_*. "</span>
+            <span class="s2">"Nothing was cached, so a restart will retry."</span>
+        <span class="p">)</span>
+
+    <span class="c1"># Each run's file is its whole (oversampled) trajectory and stays as</span>
+    <span class="c1"># it is; the candidates are its physical frames, spread over the run.</span>
+    <span class="c1"># A run is cut at its first frame past max_volume_ratio x its seed's</span>
+    <span class="c1"># volume: once the cell has blown up, later frames are suspect too.</span>
+    <span class="n">frames_per_run</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">expanded_per_run</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">recorded</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">completed</span><span class="p">:</span>
+        <span class="n">frames</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">read</span><span class="p">(</span><span class="n">out_dir</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="o">/</span> <span class="n">target_file</span><span class="p">,</span> <span class="s2">":"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"extxyz"</span><span class="p">))</span>
+        <span class="n">frames_per_run</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">frames</span><span class="p">))</span>
+        <span class="n">cut</span> <span class="o">=</span> <span class="n">_cut_expanded</span><span class="p">(</span><span class="n">frames</span><span class="p">,</span> <span class="n">max_volume_ratio</span><span class="p">)</span>
+        <span class="n">expanded_per_run</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">frames</span><span class="p">)</span> <span class="o">-</span> <span class="n">cut</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">position</span><span class="p">,</span> <span class="n">frame</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">frames</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="n">cut</span><span class="p">],</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>  <span class="c1"># 0 = the seed</span>
+            <span class="n">frame</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"md_run"</span><span class="p">]</span> <span class="o">=</span> <span class="n">i</span>
+            <span class="n">frame</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"md_frame"</span><span class="p">,</span> <span class="n">position</span><span class="p">)</span>
+            <span class="n">recorded</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>
+    <span class="n">expanded_runs</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">completed</span><span class="p">,</span> <span class="n">expanded_per_run</span><span class="p">)</span> <span class="k">if</span> <span class="n">n</span><span class="p">]</span>
+    <span class="n">ensemble</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">md_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ensemble"</span><span class="p">,</span> <span class="s2">"nvt"</span><span class="p">))</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>  <span class="c1"># run_md's default</span>
+    <span class="k">if</span> <span class="n">expanded_runs</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"</span><span class="si">%d</span><span class="s2"> MD run(s) for </span><span class="si">%s</span><span class="s2"> expanded past </span><span class="si">%g</span><span class="s2"> x their starting volume "</span>
+            <span class="s2">"(ensemble </span><span class="si">%s</span><span class="s2">, pressure </span><span class="si">%g</span><span class="s2"> GPa); the </span><span class="si">%d</span><span class="s2"> frame(s) from that point "</span>
+            <span class="s2">"on are not candidates. The model's stress lets the cell grow "</span>
+            <span class="s2">"without bound: add a small positive pressure "</span>
+            <span class="s2">"(structure_generation.md_kwargs.pressure, e.g. 0.1 GPa) to keep "</span>
+            <span class="s2">"the cell compact</span><span class="si">%s</span><span class="s2">."</span><span class="p">,</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">expanded_runs</span><span class="p">),</span>
+            <span class="n">base_name</span><span class="p">,</span>
+            <span class="n">max_volume_ratio</span><span class="p">,</span>
+            <span class="n">ensemble</span><span class="p">,</span>
+            <span class="n">md_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"pressure"</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span>
+            <span class="nb">sum</span><span class="p">(</span><span class="n">expanded_per_run</span><span class="p">),</span>
+            <span class="s2">", or use ensemble 'nvt'"</span> <span class="k">if</span> <span class="n">ensemble</span> <span class="o">!=</span> <span class="s2">"nvt"</span> <span class="k">else</span> <span class="s2">""</span><span class="p">,</span>
+            <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"md_volume_expanded"</span><span class="p">,</span>
+                <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">"n_runs"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">expanded_runs</span><span class="p">),</span>
+                    <span class="s2">"n_frames"</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">expanded_per_run</span><span class="p">),</span>
+                    <span class="s2">"items"</span><span class="p">:</span> <span class="p">[</span><span class="n">item</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">expanded_runs</span><span class="p">],</span>
+                <span class="p">},</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+    <span class="n">physical</span> <span class="o">=</span> <span class="n">filter_structures_by_min_bond_distance</span><span class="p">(</span><span class="n">recorded</span><span class="p">)</span>
+    <span class="n">by_run</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span><span class="n">i</span><span class="p">:</span> <span class="p">[]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">completed</span><span class="p">}</span>
+    <span class="k">for</span> <span class="n">frame</span> <span class="ow">in</span> <span class="n">physical</span><span class="p">:</span>
+        <span class="n">by_run</span><span class="p">[</span><span class="n">frame</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"md_run"</span><span class="p">]]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>
+    <span class="n">valid_per_run</span> <span class="o">=</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">by_run</span><span class="p">[</span><span class="n">i</span><span class="p">])</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">completed</span><span class="p">]</span>
+    <span class="n">target</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"num_of_structures_to_generate"</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">sum</span><span class="p">(</span><span class="n">valid_per_run</span><span class="p">)</span>
+    <span class="n">shares</span> <span class="o">=</span> <span class="n">share_out</span><span class="p">(</span><span class="n">valid_per_run</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
+    <span class="n">structure_list</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">frame</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">completed</span><span class="p">,</span> <span class="n">shares</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">frame</span> <span class="ow">in</span> <span class="n">spread_frames</span><span class="p">(</span><span class="n">by_run</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">k</span><span class="p">)</span>
+    <span class="p">]</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+        <span class="s2">"MD for </span><span class="si">%s</span><span class="s2">: </span><span class="si">%d</span><span class="s2"> run(s) completed, </span><span class="si">%d</span><span class="s2"> frame(s) recorded, </span><span class="si">%d</span><span class="s2"> physical, "</span>
+        <span class="s2">"</span><span class="si">%d</span><span class="s2"> candidate(s) picked."</span><span class="p">,</span>
+        <span class="n">base_name</span><span class="p">,</span>
+        <span class="nb">len</span><span class="p">(</span><span class="n">completed</span><span class="p">),</span>
+        <span class="nb">sum</span><span class="p">(</span><span class="n">frames_per_run</span><span class="p">),</span>
+        <span class="nb">len</span><span class="p">(</span><span class="n">physical</span><span class="p">),</span>
+        <span class="nb">len</span><span class="p">(</span><span class="n">structure_list</span><span class="p">),</span>
+        <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"md_summary"</span><span class="p">,</span>
+            <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">"runs"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">seeds</span><span class="p">),</span>
+                <span class="s2">"completed"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">completed</span><span class="p">),</span>
+                <span class="s2">"replaced"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">replaced</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">not_started</span><span class="p">),</span>
+                <span class="s2">"frames_per_run"</span><span class="p">:</span> <span class="n">frames_per_run</span><span class="p">,</span>
+                <span class="s2">"valid_per_run"</span><span class="p">:</span> <span class="n">valid_per_run</span><span class="p">,</span>
+                <span class="s2">"expanded_per_run"</span><span class="p">:</span> <span class="n">expanded_per_run</span><span class="p">,</span>
+                <span class="s2">"max_volume_ratio"</span><span class="p">:</span> <span class="n">max_volume_ratio</span><span class="p">,</span>
+                <span class="s2">"selected_per_run"</span><span class="p">:</span> <span class="n">shares</span><span class="p">,</span>
+                <span class="s2">"candidates"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">structure_list</span><span class="p">),</span>
+            <span class="p">},</span>
+        <span class="p">},</span>
+    <span class="p">)</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">structure_list</span><span class="p">:</span>
+        <span class="n">cause</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">"every run expanded past max_volume_ratio before its first "</span>
+            <span class="s2">"recorded frame; add a small positive "</span>
+            <span class="s2">"structure_generation.md_kwargs.pressure (e.g. 0.1 GPa) or raise "</span>
+            <span class="s2">"md_kwargs.max_volume_ratio"</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">recorded</span>
+            <span class="k">else</span> <span class="s2">"no recorded frame passed the minimum bond-distance filter"</span>
+        <span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"MD for </span><span class="si">{</span><span class="n">base_name</span><span class="si">}</span><span class="s2"> produced no candidates: </span><span class="si">{</span><span class="n">cause</span><span class="si">}</span><span class="s2">. Check the MD "</span>
+            <span class="sa">f</span><span class="s2">"logs in </span><span class="si">{</span><span class="n">md_dir</span><span class="si">}</span><span class="s2">/md_output_*. Nothing was cached, so a restart "</span>
+            <span class="s2">"will retry."</span>
+        <span class="p">)</span>
+    <span class="n">candidates_path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">write</span><span class="p">(</span><span class="n">candidates_path</span><span class="p">,</span> <span class="n">structure_list</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"extxyz"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">structure_list</span></div>
+
+
+
+<div class="viewcode-block" id="spread_frames">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.md.md_wfl.spread_frames">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">spread_frames</span><span class="p">(</span><span class="n">frames</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span> <span class="n">k</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""*k* of a run's *frames* (in MD order), spread as far apart in MD step</span>
+<span class="sd">    (``info["md_frame"]``) as possible: the first and last, and the rest</span>
+<span class="sd">    nearest to evenly spaced steps between. All of them when k &gt;= len."""</span>
+    <span class="k">if</span> <span class="n">k</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="n">k</span> <span class="o">&gt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">frames</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">frames</span><span class="p">)</span>
+    <span class="n">steps</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+        <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"md_frame"</span><span class="p">,</span> <span class="n">i</span><span class="p">))</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">f</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">frames</span><span class="p">)],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span>
+    <span class="p">)</span>
+    <span class="n">chosen</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="n">steps</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">steps</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">k</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">steps</span> <span class="o">-</span> <span class="n">target</span><span class="p">),</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">):</span>
+            <span class="k">if</span> <span class="nb">int</span><span class="p">(</span><span class="n">j</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">chosen</span><span class="p">:</span>
+                <span class="n">chosen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">j</span><span class="p">))</span>
+                <span class="k">break</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">frames</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">chosen</span><span class="p">)]</span></div>
+
+
+
+<div class="viewcode-block" id="share_out">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.md.md_wfl.share_out">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">share_out</span><span class="p">(</span><span class="n">available</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">total</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""How many candidates each run gives towards *total*: equal shares,</span>
+<span class="sd">    capped at what a run has, with the remainder passed to runs that have</span>
+<span class="sd">    more. Never more than a run's *available* frames."""</span>
+    <span class="n">shares</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">available</span><span class="p">)</span>
+    <span class="n">remaining</span> <span class="o">=</span> <span class="n">total</span>
+    <span class="n">open_runs</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">available</span><span class="p">)</span> <span class="k">if</span> <span class="n">n</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="k">while</span> <span class="n">remaining</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">open_runs</span><span class="p">:</span>
+        <span class="n">share</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">remaining</span> <span class="o">//</span> <span class="nb">len</span><span class="p">(</span><span class="n">open_runs</span><span class="p">))</span>
+        <span class="n">still_open</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">open_runs</span><span class="p">:</span>
+            <span class="n">take</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">share</span><span class="p">,</span> <span class="n">available</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-</span> <span class="n">shares</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">remaining</span><span class="p">)</span>
+            <span class="n">shares</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+=</span> <span class="n">take</span>
+            <span class="n">remaining</span> <span class="o">-=</span> <span class="n">take</span>
+            <span class="k">if</span> <span class="n">shares</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">available</span><span class="p">[</span><span class="n">i</span><span class="p">]:</span>
+                <span class="n">still_open</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">remaining</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">break</span>
+        <span class="n">open_runs</span> <span class="o">=</span> <span class="n">still_open</span>
+    <span class="k">return</span> <span class="n">shares</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_replacement_seeds</span><span class="p">(</span>
+    <span class="n">eligible</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span> <span class="n">used</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">],</span> <span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Atoms</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""*n* new MD seeds, preferring eligible structures not used yet (by</span>
+<span class="sd">    geometry). If too few are unused, fills up by reusing structures; every</span>
+<span class="sd">    replacement gets a fresh md_seed so repeats still diverge."""</span>
+    <span class="n">used_digests</span> <span class="o">=</span> <span class="p">{</span><span class="n">geometry_digest</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">used</span><span class="p">}</span>
+    <span class="n">unused</span> <span class="o">=</span> <span class="p">[</span><span class="n">a</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">eligible</span> <span class="k">if</span> <span class="n">geometry_digest</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">used_digests</span><span class="p">]</span>
+    <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">unused</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">n</span><span class="p">:</span>
+        <span class="n">picks</span> <span class="o">=</span> <span class="p">[</span><span class="n">unused</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">unused</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">False</span><span class="p">)]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">pool</span> <span class="o">=</span> <span class="n">unused</span> <span class="ow">or</span> <span class="n">eligible</span>
+        <span class="n">picks</span> <span class="o">=</span> <span class="n">unused</span> <span class="o">+</span> <span class="p">[</span>
+            <span class="n">pool</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">pool</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="n">n</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">unused</span><span class="p">),</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="p">]</span>
+    <span class="n">next_md_seed</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="nb">max</span><span class="p">((</span><span class="nb">int</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"md_seed"</span><span class="p">,</span> <span class="n">seed</span><span class="p">))</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">used</span><span class="p">),</span> <span class="n">default</span><span class="o">=</span><span class="n">seed</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="p">)</span>
+    <span class="n">replacements</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">atoms</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">picks</span><span class="p">):</span>
+        <span class="n">copy</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">copy</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"md_seed"</span><span class="p">]</span> <span class="o">=</span> <span class="n">next_md_seed</span> <span class="o">+</span> <span class="n">k</span>
+        <span class="n">replacements</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">copy</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">replacements</span>
+
+
+<div class="viewcode-block" id="report_section">
+<a class="viewcode-back" href="../../../../reference/api/structure_generation.html#alomancy.structure_generation.md.md_wfl.report_section">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">report_section</span><span class="p">(</span><span class="n">stats</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Loop-report section for this module (see analysis/report/sections.py)."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.analysis.report.sections</span><span class="w"> </span><span class="kn">import</span> <span class="n">md_section</span>
+
+    <span class="k">return</span> <span class="n">md_section</span><span class="p">(</span><span class="n">stats</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
+
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2025-2026, Julian Holland
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../../../_static/documentation_options.js?v=8eb7e310"></script>
+    <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../../_static/copybutton.js?v=fd10adb8"></script>
+    </body>
+</html>

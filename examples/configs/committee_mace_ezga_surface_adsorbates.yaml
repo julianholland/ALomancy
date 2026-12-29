@@ -1,0 +1,115 @@
+# Committee uncertainty with MACE for bromobenzene on palladium surfaces:
+# the initial training set has Pd bulk, Pd slabs and the bromobenzene
+# molecule; each loop EZGA (a genetic algorithm) starts from the slabs,
+# adds, removes and moves bromobenzenes on them, adds Pd adatoms and takes
+# Pd out of the top layer, with the best model, leaving the slab's central
+# layers alone; the most uncertain structures go to DFT.
+# Walkthrough, with the reason for each constraint:
+# docs/tutorials/molecules_on_surfaces.md (this file is its config, checked by
+# tests/test_example_configs.py).
+# The steps on one slab, locally and without DFT:
+# examples/surface_adsorbates/pd_bromobenzene.py.
+#
+# HPC profiles ('my_gpu_hpc', 'my_cpu_hpc') come from ~/.alomancy/hpc_config.yaml
+# (create them with `alomancy add-hpc`). Materials Project needs MP_API_KEY.
+# Run: `alomancy run committee_mace_ezga_surface_adsorbates.yaml`.
+
+general:
+  al_workflow: "committee_uncertainty"
+  elements: ["Pd", "C", "H", "Br"]
+  num_of_al_loops: 10
+  num_of_structures_per_loop: 25     # selected for DFT each loop
+  verbose: 1
+  dataset_kwargs:
+    target_config_types: ["init_MP", "init_surface"]
+    test_ratio: 0.1
+  committee_uncertainty_kwargs:
+    num_of_models_in_committee: 3    # minimum 3
+
+initialization:
+  max_time: "2H"
+  hpc: "my_cpu_hpc"
+  amorphous_kwargs:
+    enabled: false                   # no random Pd-C-H-Br mixtures
+  mp_kwargs:
+    enabled: true                    # Pd (and the C, H, Br, PdBr2 crystals)
+  surface_kwargs:
+    enabled: true                    # Pd(100), (110), (111), cut from relaxed Pd
+    formulas: ["Pd"]                 # not from the C, H, Br or PdBr2 crystals
+  rattle_target_structures:          # rattled copies of the bulks and slabs
+    enabled: true
+  molecule_kwargs:
+    enabled: true
+    molecules: ["smiles-c1ccc(Br)cc1"]  # bromobenzene, in vacuum
+  molecule_cluster_kwargs:           # bromobenzene-bromobenzene contacts
+    enabled: true
+    cluster_compositions:
+      - molecules: {"smiles-c1ccc(Br)cc1": 1}
+        num_of_molecules: 2          # dimers
+        density_range: [1.0, 1.5]    # g/cm^3: how tightly they are packed
+        num_of_structures: 5
+      - molecules: {"smiles-c1ccc(Br)cc1": 1}
+        num_of_molecules: 3          # trimers
+        density_range: [1.0, 1.5]
+        num_of_structures: 5
+
+training:
+  trainer: "mace"
+  max_time: "5H"
+  hpc: "my_gpu_hpc"
+  mace_kwargs:
+    max_num_epochs: "dynamic"        # resolved from the training-set size
+
+structure_generation:
+  generator: "ezga"
+  num_of_structures_to_generate: 200 # candidates the committee scores per loop
+  max_time: "12H"                    # walltime of the one EZGA job
+  hpc: "my_gpu_hpc"                  # EZGA relaxes with the model: use a GPU
+  structure_selection_kwargs:        # which training structures may seed EZGA
+    selectable_configs: ["init_surface"]  # (+ earlier loops' picks)
+  ezga_kwargs:
+    structure_selection_kwargs:
+      num_of_seeds: 3                # one per facet
+      min_cell_width: 11.0           # Å: 4x4 to 6x6 of the smallest cells
+    atom_mutation_elements: []       # no default single-atom add/remove/swap
+    atom_mutation_constraints:       # the default rattle: all but the centre
+      - type: alomancy.structure_generation.ezga.constraints.slab_layers
+        region: centre
+        elements: ["Pd"]
+        invert: true
+    simulator:
+      calculator:
+        constraints:                 # the model relaxation freezes the centre
+          - type: alomancy.structure_generation.ezga.constraints.slab_layers
+            region: centre
+            elements: ["Pd"]
+    extra_mutation_funcs:
+      - type: alomancy.structure_generation.ezga.generate_structures.mutation_add_adsorbate
+        molecule: "smiles-c1ccc(Br)cc1"
+        orientation: "flat"          # ring parallel to the surface
+        surface_elements: ["Pd"]     # on the Pd surface, not on a molecule
+        max_molecules: 2             # at most two bromobenzenes per structure
+      - type: alomancy.structure_generation.ezga.generate_structures.mutation_add_adsorbate
+        molecule: "smiles-c1ccc(Br)cc1"   # any orientation
+        surface_elements: ["Pd"]
+        max_molecules: 2
+      - type: alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove_molecule
+        molecule: "smiles-c1ccc(Br)cc1"
+        fragments: true              # also C6H5 or Br of a broken C-Br bond
+      - type: alomancy.structure_generation.ezga.generate_structures.mutation_add_adsorbate
+        molecule: "Pd"                    # a Pd adatom on the surface
+        surface_elements: ["Pd"]
+        max_atoms: 250
+      - type: alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove
+        species: "Pd"                     # a vacancy, in the top layer only
+        constraints:
+          - type: alomancy.structure_generation.ezga.constraints.slab_layers
+            region: top
+            elements: ["Pd"]
+
+high_accuracy_evaluation:
+  evaluator: "qe"
+  max_time: "1H"
+  max_go_time: "6H"
+  force_ceiling: 100.0
+  hpc: "my_cpu_hpc"

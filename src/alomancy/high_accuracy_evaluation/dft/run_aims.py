@@ -46,6 +46,7 @@ from alomancy.high_accuracy_evaluation.level_of_theory import (
     functional_rung,
     is_hartree_fock,
 )
+from alomancy.high_accuracy_evaluation.slab import needs_dipole_correction
 from alomancy.high_accuracy_evaluation.spin import (
     SPIN_POLARISATION_KEY,
     hund_moment,
@@ -217,6 +218,14 @@ def apply_symmetry_breaking(atoms: Atoms, params: dict) -> None:
     params["occupation_type"] = f"gaussian {SMEARING_EV}"
 
 
+def apply_dipole_correction(atoms: Atoms, params: dict) -> None:
+    """For a slab flagged dipole_correction (high_accuracy_evaluation/slab.py),
+    in place: use_dipole_correction (FHI-aims corrects along z; the slab's
+    normal is along z and its vacuum padded by prepare_structure)."""
+    if needs_dipole_correction(atoms):
+        params["use_dipole_correction"] = True
+
+
 def prepare_structure(atoms: Atoms, k_spacing: float = KSPACING) -> list[int]:
     """In place, before the calculation (the stored result is what was
     computed): an IsolatedAtom loses its cell's periodicity (the exact free
@@ -254,6 +263,7 @@ def create_aims_calc_object(
         atoms, params, resolve_spin_polarisation(high_accuracy_eval_job_dict)
     )
     apply_symmetry_breaking(atoms, params)
+    apply_dipole_correction(atoms, params)
     setting = resolve_aims_kwargs(aims_kwargs)["species_defaults"]
     return Aims(
         # OMP_NUM_THREADS=1 for FHI-aims only (MPI-only code; srun passes

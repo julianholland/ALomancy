@@ -111,10 +111,21 @@ def compare(
     *committee*: the aggregate stats of the model's committee for this
     result ({key: {"std": ..., ...}}), whose std is reported alongside.
 
-    Lists (e.g. elastic eigenvalues) are compared element by element."""
+    Lists (e.g. elastic eigenvalues) are compared element by element; dicts
+    (e.g. surface energy per facet) per sub-key both have, each as its own
+    key ``key[sub]``."""
     keys: dict[str, Any] = {}
+    pairs: list[tuple[str, Any, Any]] = []
     for key in compared_keys:
         model, reference = model_result.get(key), record.get(key)
+        if isinstance(model, dict) and isinstance(reference, dict):
+            pairs += [
+                (f"{key}[{sub}]", model[sub], reference[sub])
+                for sub in sorted(set(model) & set(reference))
+            ]
+        else:
+            pairs.append((key, model, reference))
+    for key, model, reference in pairs:
         if model is None or reference is None:
             continue
         if isinstance(model, list) and isinstance(reference, list):

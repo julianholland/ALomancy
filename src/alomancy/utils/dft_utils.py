@@ -7,7 +7,9 @@ from pathlib import Path
 
 import numpy as np
 from ase import Atoms
+from ase.calculators.calculator import Calculator, all_changes
 from ase.calculators.singlepoint import SinglePointCalculator
+from ase.filters import FrechetCellFilter
 from ase.io import write
 from ase.optimize import BFGS
 
@@ -260,6 +262,51 @@ _RUN_STATISTICS = (
 )
 
 
+#: The ``atoms.info`` flag that makes a geometry optimisation relax the cell
+#: as well as the positions (set by initialisation on bulk structures, e.g.
+#: init_MP).
+RELAX_CELL_KEY = "relax_cell"
+
+
+class ConstraintFreeCalculator(Calculator):
+    """Runs *calc* on a constraint-free copy of the atoms it is given.
+
+    ASE's optimisers apply the structure's constraints (e.g. a slab's frozen
+    centre, FixAtoms) themselves. A code that read them from its input would
+    act on them too: QE writes them as if_pos and reports zero force on the
+    fixed atoms, which would then be stored as their labels. So no code sees
+    a constraint, and every code returns the full forces. ``results`` and
+    ``converged`` are the wrapped calculator's."""
+
+    implemented_properties = ["energy", "free_energy", "forces", "stress"]  # noqa: RUF012
+
+    def __init__(self, calc: Calculator) -> None:
+        super().__init__()
+        self.calc = calc
+
+    @property
+    def converged(self) -> bool | None:
+        return getattr(self.calc, "converged", None)
+
+    def calculate(
+        self,
+        atoms: Atoms | None = None,
+        properties: tuple | list = ("energy",),
+        system_changes: list = all_changes,  # noqa: ARG002
+    ) -> None:
+        # Not Calculator.calculate: it would create a directory of its own;
+        # the wrapped calculator works in its own.
+        if atoms is not None:
+            self.atoms = atoms.copy()
+        if self.atoms is None:
+            raise ValueError("ConstraintFreeCalculator was given no atoms.")
+        free = self.atoms.copy()
+        free.set_constraint()
+        for name in properties:
+            self.calc.get_property(name, free)
+        self.results = dict(self.calc.results)
+
+
 def _snapshot(atoms: Atoms) -> Atoms:
     """A copy of *atoms* holding the DFT results already computed for its
     current geometry, read from calc.results only: asking the live
@@ -282,7 +329,9 @@ def _run_sp(
     create_calc_fn: Callable,
 ) -> Atoms:
     Path(out_dir).mkdir(exist_ok=True, parents=True)
-    input_structure.calc = create_calc_fn(input_structure, job_dict, out_dir)
+    input_structure.calc = ConstraintFreeCalculator(
+        create_calc_fn(input_structure, job_dict, out_dir)
+    )
     start = time.perf_counter()
     input_structure.get_potential_energy()
     wall_time = time.perf_counter() - start
@@ -301,9 +350,15 @@ def _run_go(
     opt_prefix: str = "opt",
 ) -> Atoms:
     Path(out_dir).mkdir(exist_ok=True, parents=True)
-    input_structure.calc = create_calc_fn(input_structure, job_dict, out_dir)
+    input_structure.calc = ConstraintFreeCalculator(
+        create_calc_fn(input_structure, job_dict, out_dir)
+    )
+    # A bulk flagged relax_cell relaxes its cell too (FrechetCellFilter: the
+    # stress drives the cell, in units that make fmax apply to both).
+    relax_cell = bool(input_structure.info.get(RELAX_CELL_KEY, False))
+    target = FrechetCellFilter(input_structure) if relax_cell else input_structure
     opt = BFGS(
-        input_structure,
+        target,  # type: ignore[arg-type]  # ASE optimisers take a filter too
         logfile=str(Path(out_dir, f"{opt_prefix}.log")),
         trajectory=str(Path(out_dir, f"{opt_prefix}.traj")),
     )
@@ -313,6 +368,8 @@ def _run_go(
     # Step 0 is a full DFT calculation of the unrelaxed geometry; BFGS's
     # first step reuses this cached result, so keeping it costs nothing.
     input_structure.get_forces()
+    if relax_cell:
+        input_structure.get_stress()
     initial = _snapshot(input_structure)
     dft_converged = getattr(input_structure.calc, "converged", None)
     converged = opt.run(fmax=fmax, steps=steps)

@@ -15,6 +15,10 @@ from alomancy.high_accuracy_evaluation.level_of_theory import (
     functional_rung,
     is_hartree_fock,
 )
+from alomancy.high_accuracy_evaluation.slab import (
+    needs_dipole_correction,
+    qe_dipole_window,
+)
 from alomancy.high_accuracy_evaluation.spin import (
     hund_moment,
     is_isolated_atom,
@@ -263,6 +267,21 @@ def apply_symmetry_breaking(atoms: Atoms, input_data: dict) -> None:
     system["degauss"] = SMEARING_EV / RYDBERG_EV
 
 
+def apply_dipole_correction(atoms: Atoms, input_data: dict) -> None:
+    """For a slab flagged dipole_correction (high_accuracy_evaluation/slab.py),
+    in place: QE's dipole correction along the third cell vector (tefield,
+    dipfield, edir 3, no external field), its sawtooth drop in the middle
+    of the vacuum (QE takes the cell as given: no padding)."""
+    if not needs_dipole_correction(atoms):
+        return
+    emaxpos, eopreg = qe_dipole_window(atoms)
+    control = input_data.setdefault("control", {})
+    control["tefield"] = True
+    control["dipfield"] = True
+    system = input_data.setdefault("system", {})
+    system.update({"edir": 3, "eamp": 0.0, "emaxpos": emaxpos, "eopreg": eopreg})
+
+
 def create_qe_calc_object(
     atoms: Atoms, high_accuracy_eval_job_dict: dict, out_dir: str
 ) -> Espresso:
@@ -285,6 +304,7 @@ def create_qe_calc_object(
         atoms, input_data, resolve_spin_polarisation(high_accuracy_eval_job_dict)
     )
     apply_symmetry_breaking(atoms, input_data)
+    apply_dipole_correction(atoms, input_data)
     return Espresso(
         profile=create_espresso_profile(
             para_info_dict=high_accuracy_eval_job_dict["hpc"]["node_info"],

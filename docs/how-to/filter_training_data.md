@@ -33,6 +33,22 @@ This config:
   ([`exempt_config_types`](../reference/configuration/general.md#exempt_config_types)),
   since their large forces are the short-range data MD needs.
 
+## Leave a whole dataset out
+
+To take every structure of some config types out of a split, whatever their labels,
+list them under `exclude_config_types`:
+
+```yaml
+general:
+  train_filter:
+    exclude_config_types: ["CNa_dataset"]
+  test_filter:
+    exclude_config_types: ["CNa_dataset"]
+```
+
+Also remove them from `dataset_kwargs.target_config_types`, or new test structures
+will still be drawn from them.
+
 ## Check what was excluded
 
 Excluded structures are flagged in the database (`is_quality_filtered`, with the

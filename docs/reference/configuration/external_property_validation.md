@@ -73,9 +73,35 @@ Besides its own settings, every property takes two switches:
 | `elastic_constants` | `strain` | `0.01` | Largest strain (±), at most 0.05 |
 | | `n_points` | `5` | Strains per Voigt direction, at least 3 |
 | | `relax_ions` | `true` | Relax the atoms at each strain (no effect on one-atom cells) |
+| `surface_energy` | `max_miller_index` | `1` | Every symmetrically distinct Miller index up to this |
+| | `min_slab_thickness` | `10.0` | Å between the lowest and highest atom |
+| | `vacuum` | `15.0` | Å of vacuum above the slab |
+| | `freeze_centre` | `true` | Freeze the slab's central atoms while it relaxes |
+| | `freeze_fraction` | `0.333` | Share of the thickness that is frozen |
+| | `max_num_of_atoms` | `750` | Leave out larger slabs; `null` for no cap |
+| | `chemical_potential` | `0.5` | Where in a binary compound's chemical potential range surface energies are compared: `0` poor and `1` rich in the alphabetically last element |
 
 The EOS gives V0, B0 and B'. Elastic constants give the full C, the Voigt/Reuss/Hill
 bulk and shear moduli, Young's modulus, Poisson's ratio and the eigenvalues of C.
+
+`surface_energy` cuts the same slabs as
+[`surface_kwargs`](initialization.md#surface_kwargs) (the slab settings have the same
+defaults) from the model-relaxed bulk and relaxes them with the model, cell fixed. It
+gives the surface energy of every termination, the lowest per Miller index, and the
+Wulff shape built from those: the share of its area each Miller index takes and the
+number of facet families on it. The report shows the model's Wulff shape next to each
+reference's, with every facet labelled with its Miller index.
+
+- For an element, the bulk energy per atom sets the chemical potential.
+- A stoichiometric slab of a compound uses the bulk energy per formula unit.
+- A non-stoichiometric slab of a binary compound, such as Na-terminated NaCl(111),
+  depends on the chemical potential. Its surface energy is reported as a line over the
+  whole range, from poor to rich in one element, and compared at `chemical_potential`.
+  The range comes from the elemental bulks, so list them for `surface_energy` too: for
+  Materials Project data, `init_MP: [surface_energy]` covers the compounds and the
+  elements. Without both elements, only the stoichiometric slabs get a surface energy
+  (warning `surface_energy_no_elemental_reference`).
+- For compounds of three or more elements, only stoichiometric slabs are computed.
 
 ## References
 
@@ -101,6 +127,12 @@ The sources are:
     otherwise they are fitted together with the new frames. The default ±20% stretch
     puts few points inside the range; `max_lattice_deformation: 0.03` with five or
     more points per target does.
+  - For `surface_energy`, the reference relaxes the bulk (cell too) and the slabs.
+    Slabs that [surface initialisation](initialization.md#surface_kwargs) already
+    labelled for the same bulk are reused, and so is the bulk itself when its DFT
+    relaxation included the cell (`init_MP` structures since staged initialisation).
+    With the same slab settings, no new DFT is run. The structure should be the
+    DFT-relaxed bulk, since the slabs are cut from it.
 - `user`: any `qoi_<property>` key on an imported structure, such as
   `qoi_eos={"bulk_modulus_GPa": 170.0}` in an xyz file.
 
