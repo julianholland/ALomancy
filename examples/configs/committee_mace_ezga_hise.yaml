@@ -44,7 +44,7 @@ structure_generation:
   hpc: "my_gpu_hpc"                  # EZGA relaxes with the model: use a GPU
   structure_selection_kwargs:        # which training structures may seed EZGA
     selectable_configs: ["init_MP", "init_amorphous"]  # (+ earlier loops' picks)
-  ezga_kwargs:                      # EZGA's own config, plus ALomancy's two keys
+  ezga_kwargs:                      # EZGA's own config, plus ALomancy's keys
     structure_selection_kwargs:
       num_of_seeds: 8                # diverse training structures to start from
     hise:

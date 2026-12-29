@@ -2,7 +2,8 @@
 
 The test-set errors show how well the model reproduces energies and forces. This page
 shows how to also check properties computed *with* the model, such as the equation of
-state (EOS) and elastic constants, against reference values stored on database
+state (EOS), elastic constants and surface energies
+([Add surfaces to the training set](add_surfaces.md#validate-the-model-on-surface-energies)), against reference values stored on database
 structures. Every setting is described in
 [External property validation settings](../reference/configuration/external_property_validation.md).
 

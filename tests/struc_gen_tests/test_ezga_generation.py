@@ -2,6 +2,7 @@
 construction-time check (validate_kwargs) and the helpers EZGA calls."""
 
 import logging
+from collections import Counter
 
 import numpy as np
 import pytest
@@ -718,3 +719,417 @@ def test_aromatic_smiles_extras_without_atom_mutation_elements_raise():
     sg = _sg({"extra_mutation_funcs": _molecule_extras(*_AROMATICS)})
     with pytest.raises(ValueError, match="atom_mutation_elements"):
         validate_kwargs(sg, elements=["Pd", "C", "H", "B", "O", "Br"], seed=1)
+
+
+def _pd_slab_container(size=4):
+    from ase.build import fcc111
+    from sage_lib.partition.Partition import Partition
+
+    slab = fcc111("Pd", (size, size, 4), vacuum=7.5, a=3.89)
+    slab.pbc = (True, True, False)
+    partition = Partition()
+    partition.add_ase(slab)
+    return partition.containers[0]
+
+
+@pytest.mark.unit
+def test_add_adsorbate_puts_one_whole_molecule_on_top():
+    from collections import Counter
+
+    from alomancy.structure_generation.ezga.generate_structures import (
+        mutation_add_adsorbate,
+    )
+
+    structure = _pd_slab_container()
+    mutation = mutation_add_adsorbate("smiles-c1ccc(Br)cc1")
+    child = mutation(structure, rng=np.random.default_rng(0))
+    labels = [str(label) for label in child.AtomPositionManager.atomLabelsList]
+    assert Counter(labels) == {"Pd": 64, "C": 6, "H": 5, "Br": 1}
+    z = np.asarray(child.AtomPositionManager.atomPositions)[:, 2]
+    assert z[64:].min() > z[:64].max() + 1.9
+    assert structure.AtomPositionManager.atomCount == 64  # parent untouched
+    again = mutation(structure, rng=np.random.default_rng(0))
+    np.testing.assert_allclose(
+        again.AtomPositionManager.atomPositions, child.AtomPositionManager.atomPositions
+    )
+
+
+@pytest.mark.unit
+def test_add_adsorbate_is_a_no_op_without_room_or_past_max_atoms():
+    from alomancy.structure_generation.ezga.generate_structures import (
+        mutation_add_adsorbate,
+    )
+
+    rng = np.random.default_rng(0)
+    small = _pd_slab_container(size=1)
+    assert mutation_add_adsorbate("smiles-c1ccc(Br)cc1")(small, rng=rng) is None
+    slab = _pd_slab_container()
+    assert mutation_add_adsorbate("smiles-C", max_atoms=66)(slab, rng=rng) is None
+    with pytest.raises(ValueError, match="orientation"):
+        mutation_add_adsorbate("smiles-C", orientation="upright")
+
+
+@pytest.mark.unit
+def test_add_adsorbate_validates_as_a_molecule_mutation():
+    entry = {
+        "type": "alomancy.structure_generation.ezga.generate_structures."
+        "mutation_add_adsorbate",
+        "molecule": "smiles-c1ccc(Br)cc1",
+        "orientation": "flat",
+    }
+    elements = ["Pd", "C", "H", "Br"]
+    with pytest.raises(ValueError, match="atom_mutation_elements"):
+        validate_kwargs(
+            _sg({"extra_mutation_funcs": [entry]}), elements=elements, seed=1
+        )
+    sg = _sg({"extra_mutation_funcs": [entry], "atom_mutation_elements": []})
+    validate_kwargs(sg, elements=elements, seed=1)
+    assert sg["ezga_kwargs"]["mutation_funcs"][-1] == entry
+    with pytest.raises(ValueError, match=r"general\.elements"):
+        validate_kwargs(
+            _sg({"extra_mutation_funcs": [entry], "atom_mutation_elements": []}),
+            elements=["Pd", "C", "H"],
+            seed=1,
+        )
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("width", [0, -1.0, "wide", True])
+def test_min_cell_width_must_be_a_positive_number(width):
+    with pytest.raises(ValueError, match="min_cell_width"):
+        validate_kwargs(
+            _sg({"structure_selection_kwargs": {"min_cell_width": width}}),
+            elements=_ELEMENTS,
+            seed=1,
+        )
+
+
+@pytest.mark.unit
+def test_repeat_to_width_widens_periodic_axes_only():
+    from ase.build import fcc111
+    from ase.constraints import FixAtoms
+
+    from alomancy.structure_generation.ezga.generate_structures import (
+        repeat_to_width,
+    )
+
+    slab = fcc111("Pd", (1, 1, 4), vacuum=7.5, a=3.89)
+    slab.pbc = (True, True, False)
+    slab.set_constraint(FixAtoms(indices=[1, 2]))
+    slab.info["domain"] = "surface"
+    # 1x1 Pd(111): 2.75 Å vectors, 2.38 Å between opposite faces
+    wide = repeat_to_width(slab, 9.0)
+    assert len(wide) == 16 * 4
+    assert wide.cell.lengths()[2] == pytest.approx(slab.cell.lengths()[2])
+    assert list(wide.pbc) == [True, True, False]
+    assert wide.info["domain"] == "surface"
+    assert len(wide.constraints[0].index) == 2 * 16
+    assert repeat_to_width(wide, 9.0) is wide
+
+
+@pytest.mark.unit
+def test_ezga_seeds_have_no_constraints_and_carry_their_pbc(tmp_path):
+    """sage_lib's xyz reader skips a frame with ASE's move_mask column."""
+    from ase.build import fcc111
+    from ase.constraints import FixAtoms
+    from ase.io import write
+    from sage_lib.partition.Partition import Partition
+
+    from alomancy.structure_generation.ezga.generate_structures import _ezga_seed
+
+    slab = fcc111("Pd", (2, 2, 4), vacuum=7.5, a=3.89)
+    slab.pbc = (True, True, False)
+    slab.set_constraint(FixAtoms(indices=[4, 5]))
+    seed = _ezga_seed(slab)
+    assert slab.constraints  # the caller's copy keeps them
+    write(tmp_path / "seed.xyz", seed, format="extxyz")
+    partition = Partition()
+    partition.read_files(str(tmp_path / "seed.xyz"), source="xyz", verbose=False)
+    [container] = partition.containers
+    assert container.AtomPositionManager.atomCount == 16
+    assert container.AtomPositionManager.metadata["ezga_seed_pbc"] == "TTF"
+
+
+@pytest.mark.unit
+def test_an_add_that_placed_nothing_is_a_no_op():
+    """sage_lib returns the structure unchanged when no site clears its
+    collision check; EZGA must see None, not a copy of the parent. A
+    1x1 Pd(111) cell has no room for methane."""
+    from alomancy.structure_generation.ezga.generate_structures import (
+        bounded_mutation_add,
+    )
+
+    structure = _pd_slab_container(size=1)
+    mutation = bounded_mutation_add(["smiles-C"], bound=["Pd"], slab=True)
+    assert mutation(structure, rng=np.random.default_rng(0)) is None
+
+
+@pytest.mark.unit
+def test_surface_elements_keep_molecules_in_the_first_layer():
+    from alomancy.structure_generation.ezga.generate_structures import (
+        mutation_add_adsorbate,
+    )
+
+    structure = _pd_slab_container()
+    top = np.asarray(structure.AtomPositionManager.atomPositions)[:, 2].max()
+    mutation = mutation_add_adsorbate("smiles-c1ccccc1", surface_elements=["Pd"])
+    rng = np.random.default_rng(2)
+    for _ in range(3):
+        child = mutation(structure, rng=rng)
+        if child is None:
+            break
+        z = np.asarray(child.AtomPositionManager.atomPositions)[:, 2]
+        n_before = structure.AtomPositionManager.atomCount
+        assert z[n_before:].min() <= top + 2.5 + 1e-6
+        structure = child
+    assert structure.AtomPositionManager.atomCount > 64
+    no_pt = mutation_add_adsorbate("smiles-C", surface_elements=["Pt"])
+    assert no_pt(_pd_slab_container(), rng=rng) is None
+
+
+_SLAB_LAYERS = "alomancy.structure_generation.ezga.constraints.slab_layers"
+
+
+def _pd_slab_heights(structure):
+    return np.asarray(structure.AtomPositionManager.atomPositions)[:, 2]
+
+
+@pytest.mark.unit
+def test_remove_with_a_top_layer_constraint_takes_only_top_layer_atoms():
+    from alomancy.structure_generation.ezga.constraints import slab_layers
+    from alomancy.structure_generation.ezga.generate_structures import (
+        bounded_mutation_remove,
+    )
+
+    structure = _pd_slab_container()
+    z = _pd_slab_heights(structure)
+    top_layer = {round(float(h), 6) for h in z if h > z.max() - 0.1}
+    mutation = bounded_mutation_remove(
+        "Pd", constraints=[slab_layers("top", elements=["Pd"])]
+    )
+    for i in range(10):
+        child = mutation(structure, rng=np.random.default_rng(i))
+        child = child[0] if isinstance(child, tuple) else child
+        remaining = Counter(round(float(h), 6) for h in _pd_slab_heights(child))
+        before = Counter(round(float(h), 6) for h in z)
+        [gone] = list((before - remaining).elements())
+        assert gone in top_layer
+
+
+@pytest.mark.unit
+def test_remove_molecule_constraints_must_hold_for_every_atom():
+    from alomancy.structure_generation.ezga.constraints import slab_layers
+    from alomancy.structure_generation.ezga.generate_structures import (
+        bounded_mutation_remove_molecule,
+    )
+
+    structure = _cu_slab_with_two_waters()
+    rng = np.random.default_rng(0)
+    only_cu = [slab_layers("top", elements=["Cu"])]
+    assert (
+        bounded_mutation_remove_molecule("smiles-O", constraints=only_cu)(
+            structure, rng=rng
+        )
+        is None
+    )
+    anywhere = [slab_layers("top", elements=["Cu"], invert=True)]
+    child = bounded_mutation_remove_molecule("smiles-O", constraints=anywhere)(
+        structure, rng=rng
+    )
+    assert child.AtomPositionManager.atomCount == 30
+
+
+@pytest.mark.unit
+def test_an_element_symbol_adds_one_adatom_on_the_top_layer():
+    from alomancy.structure_generation.ezga.generate_structures import (
+        mutation_add_adsorbate,
+    )
+
+    structure = _pd_slab_container()
+    z = _pd_slab_heights(structure)
+    mutation = mutation_add_adsorbate("Pd", surface_elements=["Pd"])
+    child = mutation(structure, rng=np.random.default_rng(0))
+    assert child.AtomPositionManager.atomCount == 65
+    assert _pd_slab_heights(child)[-1] == pytest.approx(z.max() + 2.0, abs=0.5)
+    # a second adatom goes on the surface, not on the first adatom
+    grandchild = mutation(child, rng=np.random.default_rng(1))
+    assert _pd_slab_heights(grandchild)[-1] <= z.max() + 2.5 + 1e-6
+
+
+@pytest.mark.unit
+def test_atom_mutation_constraints_go_on_the_default_atom_mutations():
+    constraint = {"type": _SLAB_LAYERS, "region": "centre", "invert": True}
+    sg = _sg({"atom_mutation_constraints": [constraint]})
+    validate_kwargs(sg, elements=_ELEMENTS, seed=1)
+    resolved = sg["ezga_kwargs"]
+    assert "atom_mutation_constraints" not in resolved
+    for entry in resolved["mutation_funcs"]:
+        if entry["type"].endswith("mutation_random_strain"):
+            assert "constraints" not in entry
+        else:
+            assert entry["constraints"] == [constraint]
+    validate_kwargs(sg, elements=_ELEMENTS, seed=1)  # idempotent
+    assert sg["ezga_kwargs"] == resolved
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "ezga_kwargs",
+    [
+        {"atom_mutation_constraints": {"type": _SLAB_LAYERS}},
+        {"atom_mutation_constraints": ["top"]},
+        {"atom_mutation_constraints": [], "mutation_funcs": []},
+    ],
+)
+def test_bad_atom_mutation_constraints_raise(ezga_kwargs):
+    with pytest.raises(ValueError, match="atom_mutation_constraints"):
+        validate_kwargs(_sg(ezga_kwargs), elements=_ELEMENTS, seed=1)
+
+
+@pytest.mark.unit
+def test_constraint_elements_are_checked_like_species():
+    constraint = {"type": _SLAB_LAYERS, "elements": ["Pd"]}
+    with pytest.raises(ValueError, match=r"not in general\.elements"):
+        validate_kwargs(
+            _sg({"atom_mutation_constraints": [constraint]}),
+            elements=_ELEMENTS,
+            seed=1,
+        )
+
+
+@pytest.mark.unit
+def test_relaxation_constraints_are_built_and_checked_at_construction():
+    from alomancy.structure_generation.ezga.generate_structures import (
+        _built_settings,
+    )
+
+    freeze = {"type": _SLAB_LAYERS, "region": "centre"}
+    sg = _sg({"simulator": {"calculator": {"constraints": [freeze]}}})
+    validate_kwargs(sg, elements=_ELEMENTS, seed=1)
+    [predicate] = _built_settings(sg["ezga_kwargs"]["simulator"]["calculator"])[
+        "constraints"
+    ]
+    assert callable(predicate)
+    typo = {"type": _SLAB_LAYERS, "region": "middle"}
+    with pytest.raises(ValueError, match="could not be built"):
+        validate_kwargs(
+            _sg({"simulator": {"calculator": {"constraints": [typo]}}}),
+            elements=_ELEMENTS,
+            seed=1,
+        )
+
+
+def _container(atoms):
+    from sage_lib.partition.Partition import Partition
+
+    partition = Partition()
+    partition.add_ase(atoms)
+    return partition.containers[0]
+
+
+def _pd_with_bromobenzenes(count):
+    from ase.build import fcc111
+
+    from alomancy.utils.adsorbates import add_adsorbates
+    from alomancy.utils.molecules import build_molecule
+
+    slab = fcc111("Pd", (5, 5, 4), vacuum=7.5, a=3.89)
+    slab.pbc = (True, True, False)
+    return next(
+        a
+        for seed in range(20)
+        if (
+            a := add_adsorbates(
+                slab,
+                build_molecule("smiles-c1ccc(Br)cc1"),
+                count,
+                np.random.default_rng(seed),
+                orientation="flat",
+            )
+        )
+        is not None
+    )
+
+
+def _break_first_c_br(atoms):
+    """The first bromobenzene's C-Br bond stretched to 3.5 Å along the
+    surface: C6H5 and Br apart, as MACE-MP relaxes one on Pd(111)."""
+    symbols = np.array(atoms.get_chemical_symbols())
+    br = int(np.flatnonzero(symbols == "Br")[0])
+    carbons = np.flatnonzero(symbols == "C")[:6]
+    c = carbons[np.argmin(atoms.get_distances(br, carbons, mic=True))]
+    bond = atoms.get_distance(c, br, mic=True, vector=True)
+    bond[2] = 0.0
+    atoms.positions[br] = atoms.positions[c] + 3.5 * bond / np.linalg.norm(bond)
+    return atoms
+
+
+@pytest.mark.unit
+def test_max_molecules_stops_adding_at_that_many_copies():
+    from alomancy.structure_generation.ezga.generate_structures import (
+        mutation_add_adsorbate,
+    )
+
+    add = mutation_add_adsorbate(
+        "smiles-c1ccc(Br)cc1", surface_elements=["Pd"], max_molecules=2
+    )
+    one = _container(_pd_with_bromobenzenes(1))
+    child = add(one, rng=np.random.default_rng(0))
+    assert child.AtomPositionManager.atomCount == 100 + 24
+    assert add(child, rng=np.random.default_rng(1)) is None
+    # a dissociated one still counts
+    two = _break_first_c_br(_pd_with_bromobenzenes(2))
+    assert add(_container(two), rng=np.random.default_rng(0)) is None
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("molecule", "kwargs"),
+    [
+        ("smiles-c1ccc(Br)cc1", {"max_molecules": 0}),
+        ("smiles-c1ccc(Br)cc1", {"max_molecules": 1.5}),
+        ("Pd", {"max_molecules": 2}),
+        ("smiles-O", {"max_molecules": 2, "surface_elements": ["O", "Ti"]}),
+    ],
+)
+def test_bad_max_molecules_raise(molecule, kwargs):
+    from alomancy.structure_generation.ezga.generate_structures import (
+        mutation_add_adsorbate,
+    )
+
+    with pytest.raises(ValueError, match="max_molecules"):
+        mutation_add_adsorbate(molecule, **kwargs)
+
+
+@pytest.mark.unit
+def test_fragments_lets_ezga_remove_the_pieces_of_a_dissociated_molecule():
+    from alomancy.structure_generation.ezga.generate_structures import (
+        bounded_mutation_remove_molecule,
+    )
+
+    structure = _container(_break_first_c_br(_pd_with_bromobenzenes(2)))
+
+    def removed(fragments):
+        mutation = bounded_mutation_remove_molecule(
+            "smiles-c1ccc(Br)cc1", fragments=fragments
+        )
+        return {
+            tuple(
+                sorted(
+                    Counter(
+                        mutation(
+                            structure, rng=np.random.default_rng(k)
+                        ).AtomPositionManager.atomLabelsList
+                    ).items()
+                )
+            )
+            for k in range(30)
+        }
+
+    intact_gone = (("Br", 1), ("C", 6), ("H", 5), ("Pd", 100))
+    assert removed(False) == {intact_gone}
+    assert removed(True) == {
+        intact_gone,
+        (("Br", 2), ("C", 6), ("H", 5), ("Pd", 100)),
+        (("Br", 1), ("C", 12), ("H", 10), ("Pd", 100)),
+    }

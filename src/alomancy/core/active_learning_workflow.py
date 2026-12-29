@@ -212,6 +212,7 @@ from alomancy.external_property_validation.config import (
 )
 from alomancy.external_property_validation.existing_data import (
     stretch_frames_by_parent,
+    surface_slabs_by_parent,
 )
 from alomancy.external_property_validation.models import validation_models
 from alomancy.external_property_validation.plots import (
@@ -254,6 +255,17 @@ from alomancy.high_accuracy_evaluation.level_of_theory import (
     LEVEL_OF_THEORY_KEY,
     differing_fields,
     stored_identity_id,
+)
+from alomancy.initialize.stages import (
+    DERIVED_CONFIG_TYPES,
+    SURFACE_STAGE,
+    parent_config_types,
+    stage_name,
+)
+from alomancy.initialize.surfaces import (
+    SURFACE_CONFIG_TYPE,
+    resolve_surface_kwargs,
+    surface_bulks,
 )
 from alomancy.mlip.base import (
     ALomancyTrainer,
@@ -358,6 +370,8 @@ _PHASE_LABELS: dict[str, str] = {
 # high_accuracy_evaluation's already had to equal this literal anyway, see
 # CLAUDE.md).
 _INITIALIZATION_NAME = "initialization"
+# The surface initialisation's DFT surface energies, in results/initialization/.
+SURFACE_ENERGIES_FILE = "surface_energies.json"
 _TRAINING_NAME = "training"
 _BEST_MODEL_DIR = "best_model"
 # results/<loop>/redundancy_probe.json: that loop's redundancy tolerance probe.
@@ -736,7 +750,7 @@ _GENERAL_KNOWN_KEYS = set(_GENERAL_KWARGS_DEFAULTS) | {
 # (stretch_compress_targets_kwargs, rattle_target_structures): they count
 # for the test set whenever target_config_types is set, so one bulk
 # structure and its deformations give a test set.
-TARGET_DERIVED_CONFIG_TYPES = ("init_stretch_compress", "init_rattle")
+TARGET_DERIVED_CONFIG_TYPES = DERIVED_CONFIG_TYPES
 
 
 def test_eligible_config_types(target_config_types: list[str] | None) -> set[str]:
@@ -770,16 +784,30 @@ def _describe_needs(needs: dict) -> str:
             parts.append(f"{value} {label}")
     if needs.get("mp_structures"):
         parts.append("Materials Project structures")
+    if needs.get("surface_bulks"):
+        parts.append(f"{len(needs['surface_bulks'])} bulk structures for surfaces")
+    if needs.get("surfaces"):
+        parts.append(f"{len(needs['surfaces'])} surface slabs")
+    derived = needs.get("derived") or []
+    n_stretch = sum(len(d["stretch"]) for d in derived)
+    n_rattle = sum(d["rattle"] for d in derived)
+    if n_stretch:
+        parts.append(f"{n_stretch} stretch/compress")
+    if n_rattle:
+        parts.append(f"{n_rattle} rattled")
     return ", ".join(parts) or "none"
 
 
 def _needs_anything(needs: dict) -> bool:
     return bool(
-        needs["isolated_atoms"]
-        or needs["dimer_override"]
-        or needs["trimer_override"]
-        or needs["amorphous_override"] > 0
-        or needs["mp_structures"]
+        needs.get("isolated_atoms")
+        or needs.get("dimer_override")
+        or needs.get("trimer_override")
+        or (needs.get("amorphous_override") or 0) > 0
+        or needs.get("mp_structures")
+        or needs.get("derived")
+        or needs.get("surface_bulks")
+        or needs.get("surfaces")
         or needs.get("molecule_override")
         or needs.get("box_override")
         or needs.get("amorphous_cluster_override")
@@ -1600,8 +1628,18 @@ class ActiveLearningWorkflow(ABC):
         base_names = []
         if self.num_of_al_loops > 0:
             base_names.append(f"al_loop_{self.num_of_al_loops - 1}")
-        if self.jobs_dict.get(_INITIALIZATION_NAME) is not None:
-            base_names.append(_INITIALIZATION_NAME)
+        init_config = self.jobs_dict.get(_INITIALIZATION_NAME)
+        if init_config is not None:
+            # The last initialisation stage has the longest name.
+            base_names.append(
+                stage_name(
+                    resolve("initialiser", "default").last_stage(
+                        init_config,
+                        self.dataset_kwargs["target_config_types"],
+                        evaluator_supports_periodic=self.evaluator_supports_periodic,
+                    )
+                )
+            )
         if not base_names:
             return
         base_name = max(base_names, key=len)
@@ -2173,6 +2211,47 @@ class ActiveLearningWorkflow(ABC):
 
     # -- Initialiser -> evaluator orchestration (decision 10) --
 
+    def _write_initial_surface_energies(self, surface: dict, work_dir: Path) -> None:
+        """The DFT surface energies and Wulff shapes of the surface
+        initialisation's slabs: surface_energies.json and, with plots, the
+        figures in plots/ of *work_dir*. Recomputed from the database at
+        every start (no DFT); a failure is logged and never stops the run."""
+        from alomancy.external_property_validation.qoi import surface_energy
+
+        try:
+            slabs = [
+                s
+                for s in self.db.get_structures_by_config_type([SURFACE_CONFIG_TYPE])
+                if "REF_energy" in s.info
+            ]
+            results = surface_energy.initial_surface_energies(
+                surface_bulks(self.db, surface), slabs, surface
+            )
+            if not results:
+                return
+            path = work_dir / SURFACE_ENERGIES_FILE
+            tmp = path.with_suffix(".json.tmp")
+            tmp.write_text(json.dumps(results, indent=2))
+            os.replace(tmp, path)
+            if self.plots:
+                for result in results.values():
+                    surface_energy.plot(result, work_dir / "plots")
+        except Exception as exc:
+            logger.warning(
+                "Could not write the initial surface energies: %s",
+                exc,
+                extra={
+                    "event": "initial_surface_energies_failed",
+                    "data": {"error": str(exc)},
+                },
+            )
+            return
+        logger.info(
+            "DFT surface energies of %d bulk structure(s) written to %s.",
+            len(results),
+            path,
+        )
+
     def _initialize_training_set(
         self, base_name: str
     ) -> tuple[list[Atoms], list[Atoms]]:
@@ -2199,128 +2278,32 @@ class ActiveLearningWorkflow(ABC):
                 "(global DB holds %d structures).",
                 self.db.size,
             )
-        elif _needs_anything(
-            needs := initialiser_entry.compute_needs(
-                self.db,
+        else:
+            target_config_types = self.dataset_kwargs["target_config_types"]
+            n_stages = initialiser_entry.last_stage(
                 init_config,
-                elements,
+                target_config_types,
                 evaluator_supports_periodic=self.evaluator_supports_periodic,
             )
-        ):
-            logger.info(
-                "DB check: %d structure(s) already evaluated. Generating missing "
-                "structures: %d isolated atoms, %d dimers, %d trimers, %d amorphous, "
-                "%d molecules, %d boxes of molecules, %d crystal structures.",
-                self.db.size,
-                len(needs["isolated_atoms"]),
-                sum(needs["dimer_override"].values()),
-                sum(needs["trimer_override"].values()),
-                needs["amorphous_override"],
-                sum(needs.get("molecule_override", {}).values()),
-                sum(needs.get("box_override", {}).values()),
-                sum(len(v) for v in (needs.get("crystal_override") or {}).values()),
-            )
-
-            if evaluation_done(base_name):
-                # The initialisation DFT already ran: the orchestrator would
-                # return its cached results whatever is generated now, so the
-                # unmet needs (structures dropped before DFT, e.g. blown-up
-                # amorphous cells, or failed DFT jobs) are never evaluated.
-                # Regenerating them only made every restart reload, and
-                # re-add, the same results.
-                logger.warning(
-                    "Initialization DFT already finished, but these needs are "
-                    "still unmet: %s. They were dropped before DFT (e.g. "
-                    "blown-up cells) or their DFT failed, and are not retried. "
-                    "Fix the initialization settings and delete "
-                    "results/%s/high_accuracy_eval.done to evaluate the "
-                    "missing ones, or disable those blocks.",
-                    _describe_needs(needs),
-                    base_name,
-                    extra={
-                        "event": "initialization_needs_unmet",
-                        "data": {"needs": _describe_needs(needs)},
-                    },
+            ran = False
+            for stage in range(1, n_stages + 1):
+                ran |= self._run_initialization_stage(
+                    initialiser_entry,
+                    stage,
+                    n_stages,
+                    base_name if stage == 1 else stage_name(stage),
+                    init_config,
+                    elements,
                 )
-                high_accuracy_structures = _read_evaluated_structures(
-                    self.jobs_dict["high_accuracy_evaluation"],
-                    base_name=base_name,
-                    name=_HIGH_ACCURACY_EVALUATION_NAME,
+            if not ran:
+                logger.info(
+                    "All initialization targets already met in global DB "
+                    "(%d structures). Skipping generation and DFT.",
+                    self.db.size,
                 )
-            else:
-                generated_atoms_list = None
-                if init_config.get("read_generated_file") is not None:
-                    generated_atoms_list = read_atoms_file_if_enabled(
-                        True, work_dir / init_config["read_generated_file"]
-                    )
-                    if generated_atoms_list:
-                        logger.info(
-                            "Read %d pre-generated structures from file: %s",
-                            len(generated_atoms_list),
-                            init_config["read_generated_file"],
-                        )
-
-                if not generated_atoms_list:
-                    generated_atoms_list = initialiser_entry.generate(
-                        init_config,
-                        base_name=base_name,
-                        name=_INITIALIZATION_NAME,
-                        elements=elements,
-                        hpc=init_config.get("hpc"),
-                        max_time=init_config.get("max_time"),
-                        needs=needs,
-                        target_config_types=self.dataset_kwargs["target_config_types"],
-                        seed=self.seed,
-                        evaluator_supports_periodic=self.evaluator_supports_periodic,
-                    )
-
-                if not generated_atoms_list:
-                    raise ValueError(
-                        "No structures were generated. Check initialization configuration."
-                    )
-                self._check_projected_test_set(generated_atoms_list)
-
-                high_accuracy_structures = _evaluator_orchestrate(
-                    generated_atoms_list,
-                    self.jobs_dict["high_accuracy_evaluation"],
-                    base_name=base_name,
-                    name=_HIGH_ACCURACY_EVALUATION_NAME,
-                    hpc=self.jobs_dict["high_accuracy_evaluation"]["hpc"],
-                    max_time=self.jobs_dict["high_accuracy_evaluation"]["max_time"],
-                    allow_relaxation=True,
-                )
-
-            if not high_accuracy_structures:
-                raise ValueError(
-                    "No high-accuracy structures returned. Check HPC configuration "
-                    "and make sure remote jobs are running correctly."
-                )
-
-            logger.info(
-                "config_type of first evaluated structure: %s",
-                high_accuracy_structures[0].info.get("config_type"),
-            )
-
-            # The starting frames of the initial structures' geometry
-            # optimisations go in too; the train/test filters decide later.
-            high_accuracy_structures = clean_structures(
-                high_accuracy_structures + read_initial_frames(base_name),
-                base_name,
-                override_config_type=False,
-                already_computed=True,
-            )
-            added = self.db.add_structures(
-                high_accuracy_structures,
-                skip_duplicates=True,
-                config_types_to_dedup=_DEFAULT_DEDUP_CONFIG_TYPES,
-            )
-            logger.info("Added %d new structure(s) to the global database.", added)
-        else:
-            logger.info(
-                "All initialization targets already met in global DB "
-                "(%d structures). Skipping generation and DFT.",
-                self.db.size,
-            )
+            surface = resolve_surface_kwargs(init_config.get("surface_kwargs"))
+            if surface["enabled"]:
+                self._write_initial_surface_energies(surface, work_dir)
 
         all_evaluated = self.db.get_all_as_atoms()
         # Structures that already carry a split (train_xyz/test_xyz imports,
@@ -2369,6 +2352,229 @@ class ActiveLearningWorkflow(ABC):
         }
         logger.info("Config types in training set: %s", config_types_in_train)
         return train_xyzs, test_xyzs
+
+    def _run_initialization_stage(
+        self,
+        initialiser_entry: Any,
+        stage: int,
+        n_stages: int,
+        base_name: str,
+        init_config: dict,
+        elements: list[str],
+    ) -> bool:
+        """Generate, evaluate and store what initialisation *stage* still
+        needs (initialize/stages.py); False when it needs nothing. Stage 1
+        is the blocks that need nothing else; a later stage builds on the
+        relaxed structures the stages before it stored in the database."""
+        target_config_types = self.dataset_kwargs["target_config_types"]
+        needs = initialiser_entry.compute_needs(
+            self.db,
+            init_config,
+            elements,
+            evaluator_supports_periodic=self.evaluator_supports_periodic,
+            stage=stage,
+            target_config_types=target_config_types,
+        )
+        if not _needs_anything(needs):
+            return False
+        work_dir = Path("results", base_name)
+        work_dir.mkdir(exist_ok=True, parents=True)
+        if stage == 1:
+            logger.info(
+                "DB check: %d structure(s) already evaluated. Generating missing "
+                "structures: %d isolated atoms, %d dimers, %d trimers, %d amorphous, "
+                "%d molecules, %d boxes of molecules, %d crystal structures.",
+                self.db.size,
+                len(needs["isolated_atoms"]),
+                sum(needs["dimer_override"].values()),
+                sum(needs["trimer_override"].values()),
+                needs["amorphous_override"],
+                sum(needs.get("molecule_override", {}).values()),
+                sum(needs.get("box_override", {}).values()),
+                sum(len(v) for v in (needs.get("crystal_override") or {}).values()),
+            )
+        logger.info(
+            "Initialisation stage %d of %d (results/%s): %s.",
+            stage,
+            n_stages,
+            base_name,
+            _describe_needs(needs),
+            extra={
+                "event": "initialization_stage_started",
+                "data": {"stage": stage, "needs": _describe_needs(needs)},
+            },
+        )
+
+        if evaluation_done(base_name):
+            # The stage's DFT already ran: the orchestrator would
+            # return its cached results whatever is generated now, so the
+            # unmet needs (structures dropped before DFT, e.g. blown-up
+            # amorphous cells, or failed DFT jobs) are never evaluated.
+            # Regenerating them only made every restart reload, and
+            # re-add, the same results.
+            logger.warning(
+                "Initialization DFT already finished, but these needs are "
+                "still unmet: %s. They were dropped before DFT (e.g. "
+                "blown-up cells) or their DFT failed, and are not retried. "
+                "Fix the initialization settings and delete "
+                "results/%s/high_accuracy_eval.done to evaluate the "
+                "missing ones, or disable those blocks.",
+                _describe_needs(needs),
+                base_name,
+                extra={
+                    "event": "initialization_needs_unmet",
+                    "data": {"needs": _describe_needs(needs), "stage": stage},
+                },
+            )
+            high_accuracy_structures = _read_evaluated_structures(
+                self.jobs_dict["high_accuracy_evaluation"],
+                base_name=base_name,
+                name=_HIGH_ACCURACY_EVALUATION_NAME,
+            )
+        else:
+            generated_atoms_list = None
+            if stage == 1 and init_config.get("read_generated_file") is not None:
+                generated_atoms_list = read_atoms_file_if_enabled(
+                    True, work_dir / init_config["read_generated_file"]
+                )
+                if generated_atoms_list:
+                    logger.info(
+                        "Read %d pre-generated structures from file: %s",
+                        len(generated_atoms_list),
+                        init_config["read_generated_file"],
+                    )
+
+            if not generated_atoms_list:
+                generated_atoms_list = initialiser_entry.generate(
+                    init_config,
+                    base_name=base_name,
+                    name=_INITIALIZATION_NAME,
+                    elements=elements,
+                    hpc=init_config.get("hpc"),
+                    max_time=init_config.get("max_time"),
+                    needs=needs,
+                    target_config_types=target_config_types,
+                    seed=self.seed,
+                    evaluator_supports_periodic=self.evaluator_supports_periodic,
+                    stage=stage,
+                )
+
+            if not generated_atoms_list:
+                if stage > 1:
+                    logger.info("Initialisation stage %d generated nothing.", stage)
+                    return False
+                raise ValueError(
+                    "No structures were generated. Check initialization configuration."
+                )
+            self._check_projected_test_set(
+                generated_atoms_list,
+                projected=(
+                    initialiser_entry.projected_test_counts(
+                        init_config,
+                        # Blown-up cells never reach DFT, so nothing is
+                        # derived from them.
+                        [
+                            a
+                            for a in generated_atoms_list
+                            if not is_blown_up(
+                                a,
+                                self.max_vdw_volume_ratio,
+                                self.vdw_exempt_config_types,
+                            )
+                        ],
+                        target_config_types,
+                        evaluator_supports_periodic=self.evaluator_supports_periodic,
+                    )
+                    if stage < n_stages
+                    else None
+                ),
+            )
+
+            high_accuracy_structures = _evaluator_orchestrate(
+                generated_atoms_list,
+                self.jobs_dict["high_accuracy_evaluation"],
+                base_name=base_name,
+                name=_HIGH_ACCURACY_EVALUATION_NAME,
+                hpc=self.jobs_dict["high_accuracy_evaluation"]["hpc"],
+                max_time=self.jobs_dict["high_accuracy_evaluation"]["max_time"],
+                allow_relaxation=True,
+            )
+            if stage < n_stages:
+                self._warn_failed_parents(
+                    generated_atoms_list, high_accuracy_structures or [], stage
+                )
+
+        if not high_accuracy_structures:
+            raise ValueError(
+                "No high-accuracy structures returned. Check HPC configuration "
+                "and make sure remote jobs are running correctly."
+            )
+
+        logger.info(
+            "config_type of first evaluated structure: %s",
+            high_accuracy_structures[0].info.get("config_type"),
+        )
+
+        # The starting frames of the initial structures' geometry
+        # optimisations go in too; the train/test filters decide later.
+        high_accuracy_structures = clean_structures(
+            high_accuracy_structures + read_initial_frames(base_name),
+            base_name,
+            override_config_type=False,
+            already_computed=True,
+        )
+        added = self.db.add_structures(
+            high_accuracy_structures,
+            skip_duplicates=True,
+            config_types_to_dedup=_DEFAULT_DEDUP_CONFIG_TYPES,
+        )
+        logger.info(
+            "Added %d new structure(s) to the global database.",
+            added,
+            extra={
+                "event": "initialization_stage_done",
+                "data": {"stage": stage, "added": added},
+            },
+        )
+        return True
+
+    def _warn_failed_parents(
+        self, generated: list[Atoms], evaluated: list[Atoms], stage: int
+    ) -> None:
+        """Warn about the target structures of *stage* without a DFT result
+        (failed, or dropped before DFT): the next stage builds nothing on
+        them."""
+        parent_types = set(
+            parent_config_types(self.dataset_kwargs["target_config_types"], stage + 1)
+        )
+        init_config = self.jobs_dict.get(_INITIALIZATION_NAME) or {}
+        if stage + 1 == SURFACE_STAGE and (init_config.get("surface_kwargs") or {}).get(
+            "enabled"
+        ):
+            # The bulks surfaces are cut from (initialize/surfaces.py).
+            parent_types |= {"init_MP", "init_surface_bulk"}
+        done = {str(a.info.get("dft_input_digest")) for a in evaluated}
+        failed = [
+            a
+            for a in generated
+            if a.info.get("config_type") in parent_types
+            and dft_input_digest(a) not in done
+        ]
+        if not failed:
+            return
+        logger.warning(
+            "%d target structure(s) of initialisation stage %d have no DFT "
+            "result (failed, or dropped before DFT): stage %d builds nothing "
+            "on them (no stretch/compress or rattled copies, no slabs) (%s).",
+            len(failed),
+            stage,
+            stage + 1,
+            ", ".join(sorted({a.get_chemical_formula() for a in failed})),
+            extra={
+                "event": "initialization_parent_failed",
+                "data": {"stage": stage, "n": len(failed)},
+            },
+        )
 
     def _split_untagged(
         self, structures: list[Atoms], dataset_kwargs: dict
@@ -2453,13 +2659,17 @@ class ActiveLearningWorkflow(ABC):
                 )
         return always_train_structures + eligible_train, test_xyzs
 
-    def _check_projected_test_set(self, generated: list[Atoms]) -> None:
-        """Before any initialisation DFT: count the structures that can go
-        to the test set (target_config_types and the structures derived
-        from them, test-tagged ones already in the database, and newly
-        generated ones the blown-up filter won't drop). Raises below 2 (one
-        stays in training, so the test set would be empty and training
-        could never start); warns few_target_structures below 5."""
+    def _check_projected_test_set(
+        self, generated: list[Atoms], projected: dict[str, int] | None = None
+    ) -> None:
+        """Before an initialisation stage's DFT: count the structures that
+        can go to the test set (target_config_types and the structures
+        derived from them, test-tagged ones already in the database, newly
+        generated ones the blown-up filter won't drop, and *projected*:
+        {config_type: count} the later stages will derive from these).
+        Raises below 2 (one stays in training, so the test set would be
+        empty and training could never start); warns few_target_structures
+        below 5."""
         if self.dataset_kwargs["grouped_splits"]:
             return  # the test set is chosen by split_group, not config_type
         eligible_types = test_eligible_config_types(
@@ -2476,6 +2686,9 @@ class ActiveLearningWorkflow(ABC):
             ct = str(atoms.info.get("config_type", ""))
             if ct in eligible_types and not is_blown_up(atoms, max_ratio, exempt):
                 counts[ct] = counts.get(ct, 0) + 1
+        for ct, n in (projected or {}).items():
+            if ct in eligible_types:
+                counts[ct] = counts.get(ct, 0) + n
         total = sum(counts.values())
         if total >= 5:
             return
@@ -2744,7 +2957,12 @@ class ActiveLearningWorkflow(ABC):
             cfg,
             seed=self.seed,
             level_id=level_id,
-            candidates=stretch_frames_by_parent(self.db, structures, level_id=level_id),
+            candidates={
+                "eos": stretch_frames_by_parent(self.db, structures, level_id=level_id),
+                "surface_energy": surface_slabs_by_parent(
+                    self.db, structures, level_id=level_id
+                ),
+            },
         )
         if not requests:
             logger.info(

@@ -30,6 +30,7 @@ import numpy as np
 from ase import Atoms
 from ase.io import write
 
+from alomancy.high_accuracy_evaluation.slab import DIPOLE_CORRECTION_KEY
 from alomancy.mlip.base import CalculatorSpec
 from alomancy.utils.clean_structures import drop_unwritable_info
 from alomancy.utils.file_saving_and_parsing import read_xyz
@@ -52,10 +53,23 @@ _ALOMANCY_KEYS = (
     "structure_selection_kwargs",
     "local",
     "atom_mutation_elements",
+    "atom_mutation_constraints",
     "extra_mutation_funcs",
 )
-_MUTATION_DEFAULT_KEYS = ("atom_mutation_elements", "extra_mutation_funcs")
-_SELECTION_KEYS = {"num_of_seeds", "enforce_chemical_diversity"}
+_MUTATION_DEFAULT_KEYS = (
+    "atom_mutation_elements",
+    "atom_mutation_constraints",
+    "extra_mutation_funcs",
+)
+_SELECTION_KEYS = {"num_of_seeds", "enforce_chemical_diversity", "min_cell_width"}
+
+# A seed's pbc, as a string in its info ("TTF"): sage_lib infers pbc from
+# the cell (all True), so it is carried through EZGA's database this way
+# and given back to the offspring (read_offspring).
+_SEED_PBC_KEY = "ezga_seed_pbc"
+# Seed info an offspring keeps: what a slab seed says about the structure
+# (dataset curation's domain, the DFT dipole correction).
+_CARRIED_SEED_KEYS = ("domain", DIPOLE_CORRECTION_KEY)
 
 # EZGA settings ALomancy sets itself; a user value raises.
 _OWNED_KEYS = {
@@ -97,6 +111,7 @@ _EZGA_KWARGS_DEFAULTS: dict[str, Any] = {
     "structure_selection_kwargs": {
         "num_of_seeds": _DEFAULT_NUM_OF_SEEDS,
         "enforce_chemical_diversity": False,
+        "min_cell_width": None,
     },
     "local": False,
     "population": {"filter_duplicates": True, "collision_factor": 0.6},
@@ -118,6 +133,8 @@ _MIN_DERIVED_GENERATIONS = 5
 
 # Keys of mutation/feature factories that name chemical species.
 _SPECIES_KEYS = {
+    "surface_elements",
+    "elements",
     "species",
     "species_add",
     "species_remove",
@@ -203,36 +220,80 @@ def bounded_mutation_add(
     bound: list[str] | None = None,
     collision_tolerance: float = 2.0,
     slab: bool = False,
+    constraints: list[Callable[..., bool]] | None = None,
 ) -> Callable[..., Any]:
-    """EZGA's add mutation, never growing a structure past *max_atoms*."""
+    """EZGA's add mutation, never growing a structure past *max_atoms*.
+    *constraints* (EZGA predicates, e.g. constraints.slab_layers) limit
+    the *bound* atoms the new atom is placed next to.
+    An add that placed nothing is None (EZGA's no-op): sage_lib's placement
+    reports success and returns the structure unchanged when no site
+    clears its collision check, which for molecules on a slab is most
+    tries (methane never; use mutation_add_adsorbate for molecules)."""
     from ezga.variation.mutation import mutation_add
 
-    mutation = mutation_add(
-        species=species, bound=bound, collision_tolerance=collision_tolerance, slab=slab
+    bounded = _bounded(
+        mutation_add(
+            species=species,
+            bound=bound,
+            collision_tolerance=collision_tolerance,
+            slab=slab,
+            constraints=list(constraints or []),
+        ),
+        None,
+        max_atoms,
     )
-    return _bounded(mutation, None, max_atoms)
+
+    def apply(structure: Any, rng: np.random.Generator | None = None) -> Any:
+        result = bounded(structure, rng=rng)
+        candidate = result[0] if isinstance(result, tuple) else result
+        if (
+            candidate is None
+            or candidate.AtomPositionManager.atomCount
+            <= structure.AtomPositionManager.atomCount
+        ):
+            return None
+        return result
+
+    return apply
 
 
 def bounded_mutation_remove(
-    species: str, min_atoms: int | None = None
+    species: str,
+    min_atoms: int | None = None,
+    constraints: list[Callable[..., bool]] | None = None,
 ) -> Callable[..., Any]:
-    """EZGA's remove mutation, never shrinking a structure below *min_atoms*."""
+    """EZGA's remove mutation, never shrinking a structure below
+    *min_atoms*. Only atoms for which every one of *constraints* holds
+    (EZGA predicates, e.g. constraints.slab_layers for the top layer of a
+    slab) may be removed."""
     from ezga.variation.mutation import mutation_remove
 
-    return _bounded(mutation_remove(species=species), min_atoms, None)
+    return _bounded(
+        mutation_remove(species=species, constraints=list(constraints or [])),
+        min_atoms,
+        None,
+    )
 
 
 def bounded_mutation_remove_molecule(
     molecule: str,
     min_atoms: int | None = None,
+    constraints: list[Callable[..., bool]] | None = None,
+    fragments: bool = False,
 ) -> Callable[..., Any]:
     """Remove one whole *molecule* (formula or ``smiles-...``, e.g.
     ``"smiles-O"``): a connected fragment of exactly that molecule's
-    elements, picked with EZGA's rng. None (EZGA's no-op) when there is
-    none, or when the result would have fewer than *min_atoms* atoms. Not
-    in the defaults: list it in ezga_kwargs.mutation_funcs yourself."""
+    elements, picked with EZGA's rng. With *fragments*, any connected part
+    of one too (the C6H5 or the Br of a bromobenzene whose C-Br bond broke
+    on the surface; utils/adsorbates.py is_fragment). With *constraints*
+    (EZGA predicates), only a fragment all of whose atoms pass them. None
+    (EZGA's no-op) when there is none, or when the result would have fewer
+    than *min_atoms* atoms. Not in the defaults: list it in
+    ezga_kwargs.mutation_funcs yourself."""
+    from ezga.variation.mutation import validate
     from ezga.variation.mutation_adsorbates import identify_adsorbates
 
+    from alomancy.utils.adsorbates import is_fragment
     from alomancy.utils.molecules import molecule_symbols
 
     target = molecule_symbols(molecule)
@@ -245,7 +306,13 @@ def bounded_mutation_remove_molecule(
         found = [
             fragment
             for fragment in identify_adsorbates(structure, [in_molecule])
-            if Counter(str(label) for label in fragment.labels) == target
+            if is_fragment(
+                Counter(str(label) for label in fragment.labels), target, fragments
+            )
+            and all(
+                validate(int(i), structure, list(constraints or []))
+                for i in fragment.indices
+            )
         ]
         if not found:
             return None
@@ -256,17 +323,127 @@ def bounded_mutation_remove_molecule(
     return _bounded(mutation, min_atoms, None)
 
 
+def mutation_add_adsorbate(
+    molecule: str,
+    height: float = 2.0,
+    orientation: str = "random",
+    collision_tolerance: float = 1.6,
+    min_vacuum: float = 10.0,
+    max_tries: int = 50,
+    max_atoms: int | None = None,
+    surface_elements: list[str] | None = None,
+    max_molecules: int | None = None,
+) -> Callable[..., Any]:
+    """Put one *molecule* (formula or ``smiles-...``; an element symbol
+    adds a single adatom) on top of a slab:
+    a random point of the surface plane, a random orientation (``"flat"``:
+    the molecule's plane parallel to the surface), every atom at least
+    *height* Å above the slab atoms beneath it, none within
+    *collision_tolerance* Å of another atom; the cell's third vector is
+    lengthened if less than *min_vacuum* Å of vacuum would be left
+    (utils/adsorbates.py place_adsorbate). None (EZGA's no-op) when no
+    placement clears within *max_tries*, when the structure has no vacuum
+    (a bulk cell), or past *max_atoms*. With *surface_elements* (e.g.
+    ``["Pd"]``), molecules go in the first layer only: on the surface,
+    the top full layer of those elements (utils/slab_layers.py), never
+    on another molecule or adatom. With *max_molecules*, a no-op once the
+    structure holds that many copies of the molecule, counted by
+    composition (utils/adsorbates.py copies), so one that dissociated
+    still counts: the molecule's elements should be in nothing else.
+    Seeded by EZGA's rng. Not in the defaults: list it in
+    extra_mutation_funcs."""
+    from ase.data import chemical_symbols
+
+    from alomancy.utils.adsorbates import ORIENTATIONS, copies, place_adsorbate
+    from alomancy.utils.molecules import build_molecule
+    from alomancy.utils.slab_layers import surface_height
+
+    if orientation not in ORIENTATIONS:
+        raise ValueError(
+            f"mutation_add_adsorbate: orientation must be one of "
+            f"{list(ORIENTATIONS)}, got {orientation!r}."
+        )
+    template = (
+        Atoms(molecule, positions=[[0.0, 0.0, 0.0]])
+        if molecule in chemical_symbols
+        else build_molecule(molecule)
+    )
+    composition = Counter(template.get_chemical_symbols())
+    if max_molecules is not None:
+        if not _positive_int(max_molecules):
+            raise ValueError(
+                "mutation_add_adsorbate: max_molecules must be a positive integer, "
+                f"got {max_molecules!r}."
+            )
+        shared = sorted(set(composition) & set(surface_elements or []))
+        if molecule in chemical_symbols or shared:
+            raise ValueError(
+                f"mutation_add_adsorbate: max_molecules counts {molecule!r} by its "
+                f"elements, which the surface has too ({shared or [molecule]}); "
+                "bound the size with max_atoms instead."
+            )
+
+    def mutation(structure: Any, rng: np.random.Generator | None = None) -> Any:
+        rng = rng or np.random.default_rng()
+        apm = structure.AtomPositionManager
+        n = apm.atomCount
+        if (
+            max_molecules is not None
+            and copies(apm.atomLabelsList, composition) >= max_molecules
+        ):
+            return None
+        geometry = Atoms(
+            symbols=[str(label) for label in apm.atomLabelsList],
+            positions=np.asarray(apm.atomPositions, dtype=float),
+            cell=np.asarray(apm.latticeVectors, dtype=float),
+            pbc=[True, True, False],
+        )
+        surface_top = None
+        if surface_elements:
+            surface_top = surface_height(
+                geometry.get_chemical_symbols(),
+                geometry.positions,
+                geometry.cell.array,
+                surface_elements,
+            )
+            if surface_top is None:
+                return None
+        placed = place_adsorbate(
+            geometry,
+            template,
+            rng,
+            height=height,
+            orientation=orientation,
+            collision_tolerance=collision_tolerance,
+            min_vacuum=min_vacuum,
+            max_tries=max_tries,
+            surface_top=surface_top,
+        )
+        if placed is None:
+            return None
+        child = copy.deepcopy(structure)
+        child_apm = child.AtomPositionManager
+        if not np.allclose(placed.cell.array, geometry.cell.array):
+            child_apm.set_latticeVectors(placed.cell.array, edit_positions=False)
+        child_apm.add_atom(placed.get_chemical_symbols()[n:], placed.positions[n:])
+        return child
+
+    return _bounded(mutation, None, max_atoms)
+
+
 def _default_kwargs(
     elements: list[str],
     atom_number_range: Any,
     atom_mutation_elements: list[str] | None = None,
+    atom_mutation_constraints: list[Any] | None = None,
 ) -> dict[str, Any]:
     """The defaults: rattle, strain and the composition feature over all of
     general.elements; a bounded add and remove per element of
     *atom_mutation_elements* (default general.elements) and a swap per
     ordered pair of them, with the limits from the seed filter's
     atom_number_range (unbounded when it isn't set, or with HiSE: _resolve
-    passes None)."""
+    passes None). *atom_mutation_constraints* (EZGA constraint entries)
+    go on the rattle, adds, removes and swaps."""
     atom_elements = list(
         elements if atom_mutation_elements is None else atom_mutation_elements
     )
@@ -298,6 +475,10 @@ def _default_kwargs(
         {"type": "ezga.variation.mutation.mutation_swap", "ID1": a, "ID2": b}
         for a, b in itertools.permutations(atom_elements, 2)
     ]
+    if atom_mutation_constraints:
+        for entry in mutations:
+            if entry["type"] != "ezga.variation.mutation.mutation_random_strain":
+                entry["constraints"] = copy.deepcopy(atom_mutation_constraints)
     return {
         **copy.deepcopy(_EZGA_KWARGS_DEFAULTS),
         "mutation_funcs": mutations,
@@ -447,6 +628,24 @@ def _mutation_defaults(user: dict, elements: list[str]) -> tuple[list[str], list
     return list(atom_elements), extras
 
 
+def _atom_mutation_constraints(user: dict) -> list[Any]:
+    """ezga_kwargs.atom_mutation_constraints: a list of EZGA constraint
+    entries (``{type: ..., **arguments}``) for the default rattle, adds,
+    removes and swaps (empty when unset)."""
+    constraints = user.get("atom_mutation_constraints") or []
+    if not (
+        isinstance(constraints, list)
+        and all(isinstance(c, dict) and "type" in c for c in constraints)
+    ):
+        raise ValueError(
+            "structure_generation.ezga_kwargs.atom_mutation_constraints must be a "
+            "list of EZGA constraint entries, e.g. [{type: alomancy.structure_"
+            "generation.ezga.constraints.slab_layers, region: centre, elements: "
+            f"[Pd], invert: true}}], got {constraints!r}."
+        )
+    return list(constraints)
+
+
 def _positive_int(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value > 0
 
@@ -518,7 +717,12 @@ def _resolve(sg_config: dict, elements: list[str]) -> dict[str, Any]:
     )
     atom_elements, extras = _mutation_defaults(user, elements)
     resolved = _merge(
-        _default_kwargs(elements, atom_number_range, atom_elements),
+        _default_kwargs(
+            elements,
+            atom_number_range,
+            atom_elements,
+            _atom_mutation_constraints(user),
+        ),
         {k: v for k, v in user.items() if k not in _MUTATION_DEFAULT_KEYS},
     )
     # Expanded here, so resolving the result again (it has mutation_funcs
@@ -598,6 +802,21 @@ def _calculator_settings(ezga_kwargs: dict[str, Any]) -> dict[str, Any]:
     return dict(ezga_kwargs.get("simulator", {}).get("calculator", {}))
 
 
+def _built_settings(settings: dict[str, Any]) -> dict[str, Any]:
+    """ase_calculator settings with nested ``{type: ...}`` entries built,
+    as EZGA's loader builds them elsewhere in its config: ALomancy makes
+    the calculator itself, so e.g. ``constraints: [{type:
+    alomancy.structure_generation.ezga.constraints.slab_layers, region:
+    centre}]`` (freeze the slab's middle) would otherwise reach
+    ase_calculator as plain dicts."""
+    from ezga.io.config_loader import (  # type: ignore[import-untyped]
+        _materialize_factories,
+    )
+
+    built: dict[str, Any] = _materialize_factories(copy.deepcopy(settings))
+    return built
+
+
 def validate_kwargs(sg_config: dict, *, elements: list[str], seed: int) -> None:
     """Construction-time check (registry hook): resolve ezga_kwargs and
     store the result back into *sg_config*, so the summary and generate()
@@ -649,6 +868,15 @@ def validate_kwargs(sg_config: dict, *, elements: list[str], seed: int) -> None:
             "structure_generation.ezga_kwargs.structure_selection_kwargs."
             f"num_of_seeds must be a positive integer, got {selection['num_of_seeds']!r}."
         )
+    width = selection["min_cell_width"]
+    if width is not None and not (
+        isinstance(width, int | float) and not isinstance(width, bool) and width > 0
+    ):
+        raise ValueError(
+            "structure_generation.ezga_kwargs.structure_selection_kwargs."
+            "min_cell_width must be a positive number (Å) or null, got "
+            f"{width!r}."
+        )
     if not isinstance(resolved["local"], bool):
         raise ValueError(
             "structure_generation.ezga_kwargs.local must be true or false, "
@@ -668,6 +896,13 @@ def validate_kwargs(sg_config: dict, *, elements: list[str], seed: int) -> None:
                 f"structure_generation.ezga_kwargs.{where}: unknown "
                 f"ase_calculator settings {sorted(unknown)}."
             )
+        try:
+            _built_settings(settings)
+        except Exception as exc:
+            raise ValueError(
+                f"structure_generation.ezga_kwargs.{where}: a setting could not "
+                f"be built ({type(exc).__name__}: {exc})."
+            ) from exc
 
     # Only the last HiSE stage's database is read, so its settings count.
     generations: Any = _last_stage_value(
@@ -744,12 +979,18 @@ def run_ezga(
         raise ValueError("EZGA requires at least one seed structure.")
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
-    write(out / _INITIAL_POPULATION_FILENAME, seeds, format="extxyz")
+    write(
+        out / _INITIAL_POPULATION_FILENAME,
+        [_ezga_seed(atoms) for atoms in seeds],
+        format="extxyz",
+    )
     model = calculator_spec.build()
     config = _ezga_config(
         ezga_kwargs,
         output_dir=out,
-        make_calculator=lambda settings: ase_calculator(calculator=model, **settings),
+        make_calculator=lambda settings: ase_calculator(
+            calculator=model, **_built_settings(settings)
+        ),
         seed=seed,
     )
     if "hise" in config:
@@ -764,6 +1005,16 @@ def run_ezga(
         db = "db"
     _finalize_databases(out)
     return db
+
+
+def _ezga_seed(atoms: Atoms) -> Atoms:
+    """A seed as EZGA's reader takes it: no constraints (sage_lib's xyz
+    reader skips a frame with ASE's move_mask column, so a frozen slab
+    would leave EZGA without a population), and its pbc in info."""
+    seed: Atoms = atoms.copy()
+    seed.set_constraint()
+    seed.info[_SEED_PBC_KEY] = "".join("T" if p else "F" for p in seed.pbc)
+    return seed
 
 
 def _finalize_databases(out: Path) -> None:
@@ -788,7 +1039,8 @@ def read_offspring(db_path: Path) -> list[Atoms]:
     ezga_mutation_list (indices into mutation_funcs; mutation children
     only, a crossover child's list is its parent's) / ezga_seed_db_id (the
     global_db_id of the seed it descends from) / ezga_energy (the model's
-    energy, not a label)."""
+    energy, not a label). Each keeps its seed's pbc and _CARRIED_SEED_KEYS
+    (a slab's domain and dipole correction)."""
     from alomancy.database.global_database import atoms_from_container, read_storage
 
     generated = []
@@ -807,6 +1059,12 @@ def read_offspring(db_path: Path) -> list[Atoms]:
         if metadata.get("run_uid") != latest:
             continue
         atoms = atoms_from_container(container, labels=False)
+        pbc = metadata.get(_SEED_PBC_KEY)
+        if isinstance(pbc, str) and len(pbc) == 3:
+            atoms.pbc = [p == "T" for p in pbc]
+        for key in _CARRIED_SEED_KEYS:
+            if metadata.get(key) is not None:
+                atoms.info[key] = metadata[key]
         atoms.info["ezga_generation"] = int(metadata["generation"])
         if isinstance(metadata.get("operation"), str):
             atoms.info["ezga_operation"] = metadata["operation"]
@@ -869,11 +1127,33 @@ def read_existing_result(config: dict, *, base_name: str, name: str) -> list[Ato
     return list(read_xyz(path))
 
 
+def repeat_to_width(atoms: Atoms, min_width: float) -> Atoms:
+    """*atoms* repeated along each periodic cell vector until the cell is
+    at least *min_width* Å wide across it (the distance between the two
+    cell faces that vector crosses), so a molecule fits on a small slab.
+    Info, pbc and constraints are kept."""
+    cell = atoms.cell.array
+    volume = abs(float(np.linalg.det(cell)))
+    reps = []
+    for axis in range(3):
+        if not atoms.pbc[axis] or volume == 0:
+            reps.append(1)
+            continue
+        others = [cell[i] for i in range(3) if i != axis]
+        width = volume / float(np.linalg.norm(np.cross(*others)))
+        reps.append(max(1, math.ceil(min_width / width - 1e-9)))
+    if reps == [1, 1, 1]:
+        return atoms
+    repeated: Atoms = atoms.repeat(reps)
+    return repeated
+
+
 def _seeds(
     seed_atoms: list[Atoms], selection: dict, *, base_name: str, name: str, seed: int
 ) -> list[Atoms]:
     """At most num_of_seeds diverse seeds from the eligible structures,
-    saved so a restart searches from the same ones."""
+    repeated to min_cell_width if set, and saved so a restart searches
+    from the same ones."""
     path = _sg_dir(base_name) / _SEEDS_FILENAME
     if path.exists():
         return list(read_xyz(path))
@@ -890,6 +1170,8 @@ def _seeds(
         enforce_chemical_diversity=selection["enforce_chemical_diversity"],
         seed=seed,
     )
+    if selection.get("min_cell_width") is not None:
+        seeds = [repeat_to_width(a, selection["min_cell_width"]) for a in seeds]
     path.parent.mkdir(parents=True, exist_ok=True)
     write(path, seeds, format="extxyz")
     return list(seeds)

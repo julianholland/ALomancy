@@ -1,0 +1,760 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html">
+        <link rel="prefetch" href="../../../_static/alomancy_logo.png" as="image">
+
+    <!-- Generated with Sphinx 9.0.4 and Furo 2025.12.19 -->
+        <title>alomancy.utils.dft_utils - ALomancy 1.5.0.post13</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../../index.html"><div class="brand">ALomancy 1.5.0.post13</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../../../_static/alomancy_logo.png" alt="Logo"/>
+  </div>
+  
+  
+</a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../tutorials/first_run.html">Run your first active-learning loop</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/install.html">Install ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/set_up_an_hpc.html">Set up an HPC system</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/swap_modules.html">Swap any stage of the workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/start_from_existing_data.html">Start a run from existing data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/monitor_and_stop_a_run.html">Monitor and stop a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/fix_common_errors.html">Fix common start-up errors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/label_with_vasp.html">Label structures with VASP</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/label_with_fhi_aims.html">Label structures with FHI-aims</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/label_with_orca.html">Label structures with ORCA</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/filter_training_data.html">Filter the training and test sets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/write_a_workflow.html">Write a workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../how-to/add_an_mlip_trainer.html">Add an MLIP trainer</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../reference/configuration/index.html">Configuration reference</a><input aria-label="Toggle navigation of Configuration reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/configuration/general.html">General settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/configuration/initialization.html">Initialization settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/configuration/training.html">Training settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/configuration/structure_generation.html">Structure generation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/configuration/high_accuracy_evaluation.html">High-accuracy evaluation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/configuration/external_property_validation.html">External property validation settings</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/cli.html">Command-line reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/modules.html">Modules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/reports.html">Loop reports</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/glossary.html">Glossary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/deprecations.html">Deprecations and planned breaking changes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../reference/changelog.html">Changelog</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../reference/api/index.html">API reference</a><input aria-label="Toggle navigation of API reference" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/api/core.html">Core workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/api/mlip.html">MLIP trainers and engines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/api/structure_generation.html">Structure generation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/api/high_accuracy_evaluation.html">High-accuracy evaluation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/api/database.html">Database</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/api/configs.html">Configuration loading</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/api/remote_submission.html">Remote submission</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/api/external_property_validation.html">External property validation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../reference/api/utils.html">Utilities</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../explanation/how_alomancy_works.html">How ALomancy works</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../explanation/train_test_split.html">Starting data and the train/test split</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Contributing</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../contributing/index.html">Contribute to ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../contributing/writing_docs.html">Write documentation</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for alomancy.utils.dft_utils</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase</span><span class="w"> </span><span class="kn">import</span> <span class="n">Atoms</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.calculators.calculator</span><span class="w"> </span><span class="kn">import</span> <span class="n">Calculator</span><span class="p">,</span> <span class="n">all_changes</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.calculators.singlepoint</span><span class="w"> </span><span class="kn">import</span> <span class="n">SinglePointCalculator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.filters</span><span class="w"> </span><span class="kn">import</span> <span class="n">FrechetCellFilter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">write</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">BFGS</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.clean_structures</span><span class="w"> </span><span class="kn">import</span> <span class="n">clean_structures</span>
+
+<span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">generate_kpts</span><span class="p">(</span>
+    <span class="n">cell</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">periodic_3d</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">kspacing</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.1</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+    <span class="n">cell_lengths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">cell</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">kpts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="p">(</span><span class="n">cell_lengths</span> <span class="o">*</span> <span class="n">kspacing</span><span class="p">))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">kpts</span> <span class="k">if</span> <span class="n">periodic_3d</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">kpts</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">kpts</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="mi">1</span><span class="p">])</span>
+
+
+<div class="viewcode-block" id="kpoint_grid">
+<a class="viewcode-back" href="../../../reference/api/utils.html#alomancy.utils.dft_utils.kpoint_grid">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">kpoint_grid</span><span class="p">(</span><span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">k_spacing</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The k-point grid for *atoms* at *k_spacing* (1/Angstrom, 2 pi</span>
+<span class="sd">    included, as VASP's KSPACING): ``ceil(2 pi / (|a_i| k_spacing))`` along each</span>
+<span class="sd">    periodic axis (generate_kpts' formula), 1 along each non-periodic one.</span>
+<span class="sd">    Call it on the structure's own pbc, before any vacuum padding: a slab</span>
+<span class="sd">    (pbc T T F) gets n x m x 1, a molecule or isolated atom Gamma only,</span>
+<span class="sd">    instead of k-points along the vacuum."""</span>
+    <span class="k">if</span> <span class="n">k_spacing</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">k_spacing</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"k_spacing must be a positive number, got </span><span class="si">{</span><span class="n">k_spacing</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
+    <span class="n">lengths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">cell</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">grid</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">periodic</span><span class="p">,</span> <span class="n">length</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">pbc</span><span class="p">,</span> <span class="n">lengths</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">periodic</span> <span class="ow">and</span> <span class="n">length</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">grid</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="p">(</span><span class="n">length</span> <span class="o">*</span> <span class="n">k_spacing</span><span class="p">)))))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">grid</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">grid</span></div>
+
+
+
+<span class="n">_MEMORY_UNITS_MB</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">""</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>  <span class="c1"># a bare number is MB, as Slurm reads --mem</span>
+    <span class="s2">"K"</span><span class="p">:</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">1024</span><span class="p">,</span>
+    <span class="s2">"KB"</span><span class="p">:</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">1024</span><span class="p">,</span>
+    <span class="s2">"M"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="s2">"MB"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="s2">"G"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
+    <span class="s2">"GB"</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span>
+    <span class="s2">"T"</span><span class="p">:</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">,</span>
+    <span class="s2">"TB"</span><span class="p">:</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">,</span>
+<span class="p">}</span>
+
+
+<div class="viewcode-block" id="parse_memory_mb">
+<a class="viewcode-back" href="../../../reference/api/utils.html#alomancy.utils.dft_utils.parse_memory_mb">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">parse_memory_mb</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A memory amount as written in an HPC profile's node_info</span>
+<span class="sd">    (``"120GB"``, ``"90G"``, ``"512M"``, or a bare number of MB, Slurm's</span>
+<span class="sd">    reading of ``--mem``) in MB. Raises ValueError for anything else."""</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">and</span> <span class="n">value</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">match</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\s*([0-9]*\.?[0-9]+)\s*([A-Za-z]*)\s*"</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">match</span> <span class="ow">and</span> <span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="ow">in</span> <span class="n">_MEMORY_UNITS_MB</span><span class="p">:</span>
+            <span class="n">mb</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span> <span class="o">*</span> <span class="n">_MEMORY_UNITS_MB</span><span class="p">[</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">upper</span><span class="p">()]</span>
+            <span class="k">if</span> <span class="n">mb</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">mb</span><span class="p">)</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"Can't read memory amount </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">: expected e.g. '120GB', '90G', "</span>
+        <span class="s2">"'512M' or a number of MB."</span>
+    <span class="p">)</span></div>
+
+
+
+<span class="c1"># Share of a process's memory an evaluator that is told its per-process</span>
+<span class="c1"># memory (ORCA %maxcore, Gaussian %mem) should be given: ORCA overshoots</span>
+<span class="c1"># %maxcore, and its manual recommends about 75% of the physical memory.</span>
+<span class="n">_DEFAULT_MEMORY_FRACTION</span> <span class="o">=</span> <span class="mf">0.75</span>
+
+
+<div class="viewcode-block" id="ParallelResources">
+<a class="viewcode-back" href="../../../reference/api/utils.html#alomancy.utils.dft_utils.ParallelResources">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ParallelResources</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""What one evaluator job may use, from the HPC profile's node_info and</span>
+<span class="sd">    the user's overrides (resolve_parallel_resources). Backends encode it</span>
+<span class="sd">    their own way: in the launch command (QE/VASP through srun) or in the</span>
+<span class="sd">    input file (ORCA %pal/%maxcore, Gaussian %nprocshared/%mem)."""</span>
+
+    <span class="n">nprocs</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">mem_per_proc_mb</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">threads_per_proc</span><span class="p">:</span> <span class="nb">int</span></div>
+
+
+
+<div class="viewcode-block" id="resolve_parallel_resources">
+<a class="viewcode-back" href="../../../reference/api/utils.html#alomancy.utils.dft_utils.resolve_parallel_resources">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">resolve_parallel_resources</span><span class="p">(</span>
+    <span class="n">node_info</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">nprocs</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">mem_per_proc_mb</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">where</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"high_accuracy_evaluation"</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ParallelResources</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The processes and per-process memory for one evaluator job.</span>
+
+<span class="sd">    Defaults: ``node_info.ranks_per_system`` processes, each with</span>
+<span class="sd">    _DEFAULT_MEMORY_FRACTION of the node's memory divided between them.</span>
+<span class="sd">    A user-set *nprocs* or *mem_per_proc_mb* wins over the profile, but</span>
+<span class="sd">    raises ValueError when the job can't hold it: every evaluator job runs</span>
+<span class="sd">    on one node (configs/remote_info.get_remote_info), so at most</span>
+<span class="sd">    ``ranks_per_node * threads_per_rank`` processes, and all of them</span>
+<span class="sd">    together within ``max_mem_per_node``. *where* names the config block</span>
+<span class="sd">    in the messages."""</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"ranks_per_system"</span><span class="p">,</span> <span class="s2">"ranks_per_node"</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_positive_int</span><span class="p">(</span><span class="n">node_info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"The HPC profile's node_info.</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> must be a positive integer "</span>
+                <span class="sa">f</span><span class="s2">"(needed for </span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">), got </span><span class="si">{</span><span class="n">node_info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="si">!r}</span><span class="s2">."</span>
+            <span class="p">)</span>
+    <span class="n">threads</span> <span class="o">=</span> <span class="n">node_info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"threads_per_rank"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_positive_int</span><span class="p">(</span><span class="n">threads</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"The HPC profile's node_info.threads_per_rank must be a positive "</span>
+            <span class="sa">f</span><span class="s2">"integer, got </span><span class="si">{</span><span class="n">threads</span><span class="si">!r}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="s2">"max_mem_per_node"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">node_info</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"The HPC profile's node_info.max_mem_per_node is required for "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2"> (the per-process memory is derived from it)."</span>
+        <span class="p">)</span>
+    <span class="n">node_mb</span> <span class="o">=</span> <span class="n">parse_memory_mb</span><span class="p">(</span><span class="n">node_info</span><span class="p">[</span><span class="s2">"max_mem_per_node"</span><span class="p">])</span>
+    <span class="n">cores</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">node_info</span><span class="p">[</span><span class="s2">"ranks_per_node"</span><span class="p">])</span> <span class="o">*</span> <span class="nb">int</span><span class="p">(</span><span class="n">threads</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">nprocs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">nprocs</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">node_info</span><span class="p">[</span><span class="s2">"ranks_per_system"</span><span class="p">])</span>
+    <span class="k">elif</span> <span class="ow">not</span> <span class="n">_is_positive_int</span><span class="p">(</span><span class="n">nprocs</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">: nprocs must be a positive integer, got </span><span class="si">{</span><span class="n">nprocs</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">nprocs</span> <span class="o">&gt;</span> <span class="n">cores</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">: nprocs </span><span class="si">{</span><span class="n">nprocs</span><span class="si">}</span><span class="s2"> doesn't fit the job: it runs on one node "</span>
+            <span class="sa">f</span><span class="s2">"with </span><span class="si">{</span><span class="n">cores</span><span class="si">}</span><span class="s2"> cores (node_info.ranks_per_node "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">node_info</span><span class="p">[</span><span class="s1">'ranks_per_node'</span><span class="p">]</span><span class="si">}</span><span class="s2"> x threads_per_rank </span><span class="si">{</span><span class="n">threads</span><span class="si">}</span><span class="s2">). "</span>
+            <span class="sa">f</span><span class="s2">"Lower nprocs to at most </span><span class="si">{</span><span class="n">cores</span><span class="si">}</span><span class="s2">, or use an HPC profile with "</span>
+            <span class="s2">"larger nodes."</span>
+        <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">mem_per_proc_mb</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">mem_per_proc_mb</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">_DEFAULT_MEMORY_FRACTION</span> <span class="o">*</span> <span class="n">node_mb</span> <span class="o">/</span> <span class="n">nprocs</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">mem_per_proc_mb</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">: node_info.max_mem_per_node "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">node_info</span><span class="p">[</span><span class="s1">'max_mem_per_node'</span><span class="p">]</span><span class="si">!r}</span><span class="s2"> leaves under 1 MB for each "</span>
+                <span class="sa">f</span><span class="s2">"of </span><span class="si">{</span><span class="n">nprocs</span><span class="si">}</span><span class="s2"> processes."</span>
+            <span class="p">)</span>
+    <span class="k">elif</span> <span class="ow">not</span> <span class="n">_is_positive_int</span><span class="p">(</span><span class="n">mem_per_proc_mb</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">: the memory per process must be a positive integer "</span>
+            <span class="sa">f</span><span class="s2">"(MB), got </span><span class="si">{</span><span class="n">mem_per_proc_mb</span><span class="si">!r}</span><span class="s2">."</span>
+        <span class="p">)</span>
+    <span class="k">elif</span> <span class="n">nprocs</span> <span class="o">*</span> <span class="n">mem_per_proc_mb</span> <span class="o">&gt;</span> <span class="n">node_mb</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">nprocs</span><span class="si">}</span><span class="s2"> processes x </span><span class="si">{</span><span class="n">mem_per_proc_mb</span><span class="si">}</span><span class="s2"> MB = "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">nprocs</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">mem_per_proc_mb</span><span class="si">}</span><span class="s2"> MB is more than the node's "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">node_mb</span><span class="si">}</span><span class="s2"> MB (node_info.max_mem_per_node "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">node_info</span><span class="p">[</span><span class="s1">'max_mem_per_node'</span><span class="p">]</span><span class="si">!r}</span><span class="s2">). Lower the memory per process "</span>
+            <span class="sa">f</span><span class="s2">"to at most </span><span class="si">{</span><span class="n">node_mb</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="n">nprocs</span><span class="si">}</span><span class="s2"> MB (about "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">_DEFAULT_MEMORY_FRACTION</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">node_mb</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">nprocs</span><span class="p">)</span><span class="si">}</span><span class="s2"> MB leaves "</span>
+            <span class="s2">"headroom), or use fewer processes."</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">ParallelResources</span><span class="p">(</span>
+        <span class="n">nprocs</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">nprocs</span><span class="p">),</span>
+        <span class="n">mem_per_proc_mb</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">mem_per_proc_mb</span><span class="p">),</span>
+        <span class="n">threads_per_proc</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">threads</span><span class="p">),</span>
+    <span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_positive_int</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">and</span> <span class="n">value</span> <span class="o">&gt;</span> <span class="mi">0</span>
+
+
+<div class="viewcode-block" id="pad_non_periodic_axes">
+<a class="viewcode-back" href="../../../reference/api/utils.html#alomancy.utils.dft_utils.pad_non_periodic_axes">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">pad_non_periodic_axes</span><span class="p">(</span><span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">vacuum</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">10.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Make *atoms* fully periodic, in place, for a code with no mixed</span>
+<span class="sd">    boundary conditions (VASP, FHI-aims). Only the non-periodic axes are</span>
+<span class="sd">    resized, to the structure's extent plus *vacuum* on each side; a</span>
+<span class="sd">    slab's periodic in-plane cell is left as it is. A structure with no</span>
+<span class="sd">    cell on a non-periodic axis gets one along it. No-op when already</span>
+<span class="sd">    fully periodic."""</span>
+    <span class="k">if</span> <span class="n">atoms</span><span class="o">.</span><span class="n">pbc</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+        <span class="k">return</span>
+    <span class="n">open_axes</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">atoms</span><span class="o">.</span><span class="n">pbc</span><span class="p">[</span><span class="n">i</span><span class="p">]]</span>
+    <span class="n">atoms</span><span class="o">.</span><span class="n">center</span><span class="p">(</span><span class="n">vacuum</span><span class="o">=</span><span class="n">vacuum</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="n">open_axes</span><span class="p">)</span>
+    <span class="n">atoms</span><span class="o">.</span><span class="n">pbc</span> <span class="o">=</span> <span class="kc">True</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_build_srun_command</span><span class="p">(</span><span class="n">para_info_dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">executable_and_flags</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="c1"># --mem=0 means "use all memory already granted to the job" (documented</span>
+    <span class="c1"># Slurm sentinel), not "request 0 memory". This step runs nested inside</span>
+    <span class="c1"># a job whose own #SBATCH header may already set --mem; if it were, the</span>
+    <span class="c1"># enclosing batch script's process itself is accounted as the job's</span>
+    <span class="c1"># first step and, on some Slurm configs, is credited with the *entire*</span>
+    <span class="c1"># job memory allocation. A nested srun step that then asks for its own</span>
+    <span class="c1"># explicit sub-amount (e.g. --mem=60GB) competes with that reservation</span>
+    <span class="c1"># and fails immediately with "Unable to create step ... Memory required</span>
+    <span class="c1"># by task is not available", regardless of how large the job's total</span>
+    <span class="c1"># --mem is. --mem=0 avoids the conflict by inheriting rather than</span>
+    <span class="c1"># re-requesting.</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"srun --ntasks=</span><span class="si">{</span><span class="n">para_info_dict</span><span class="p">[</span><span class="s1">'ranks_per_system'</span><span class="p">]</span><span class="si">}</span><span class="s2"> "</span>
+        <span class="sa">f</span><span class="s2">"--tasks-per-node=</span><span class="si">{</span><span class="n">para_info_dict</span><span class="p">[</span><span class="s1">'ranks_per_node'</span><span class="p">]</span><span class="si">}</span><span class="s2"> "</span>
+        <span class="sa">f</span><span class="s2">"--cpus-per-task=</span><span class="si">{</span><span class="n">para_info_dict</span><span class="p">[</span><span class="s1">'threads_per_rank'</span><span class="p">]</span><span class="si">}</span><span class="s2"> "</span>
+        <span class="sa">f</span><span class="s2">"--distribution=block:block "</span>
+        <span class="sa">f</span><span class="s2">"--hint=nomultithread "</span>
+        <span class="sa">f</span><span class="s2">"--mem=0 "</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">executable_and_flags</span><span class="si">}</span><span class="s2">"</span>
+    <span class="p">)</span>
+
+
+<div class="viewcode-block" id="refresh_dft_labels">
+<a class="viewcode-back" href="../../../reference/api/utils.html#alomancy.utils.dft_utils.refresh_dft_labels">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">refresh_dft_labels</span><span class="p">(</span><span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"DFT"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Replace inherited labels from the current, explicitly DFT calculator.</span>
+
+<span class="sd">    Never call this on a generated candidate with a surrogate calculator.</span>
+<span class="sd">    Keep ASE's energy convention; store free_energy separately when available.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">atoms</span><span class="o">.</span><span class="n">calc</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Cannot refresh DFT labels without a calculator"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">calc</span><span class="p">,</span> <span class="s2">"converged"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"DFT electronic calculation did not converge"</span><span class="p">)</span>
+    <span class="n">clean</span> <span class="o">=</span> <span class="n">clean_structures</span><span class="p">([</span><span class="n">atoms</span><span class="p">],</span> <span class="s2">"DFT"</span><span class="p">,</span> <span class="n">label_source</span><span class="o">=</span><span class="s2">"calculator"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"REF_energy"</span><span class="p">]</span> <span class="o">=</span> <span class="n">clean</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"REF_energy"</span><span class="p">]</span>
+    <span class="n">atoms</span><span class="o">.</span><span class="n">set_array</span><span class="p">(</span><span class="s2">"REF_forces"</span><span class="p">,</span> <span class="n">clean</span><span class="o">.</span><span class="n">arrays</span><span class="p">[</span><span class="s2">"REF_forces"</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">())</span>
+    <span class="c1"># Stress too: replace or drop whatever the structure carried in (an MD</span>
+    <span class="c1"># frame inherits its seed's info), so it never outlives its source.</span>
+    <span class="k">if</span> <span class="s2">"REF_stresses"</span> <span class="ow">in</span> <span class="n">clean</span><span class="o">.</span><span class="n">info</span><span class="p">:</span>
+        <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"REF_stresses"</span><span class="p">]</span> <span class="o">=</span> <span class="n">clean</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"REF_stresses"</span><span class="p">]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"REF_stresses"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"REF_label_source"</span><span class="p">]</span> <span class="o">=</span> <span class="n">source</span>
+    <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">atoms</span><span class="o">.</span><span class="n">calc</span><span class="p">,</span> <span class="s2">"converged"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"dft_converged"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"REF_energy_convention"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"energy"</span>
+    <span class="n">free_energy</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">calc</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"free_energy"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">free_energy</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">free_energy</span><span class="p">):</span>
+        <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"REF_free_energy"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">free_energy</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">atoms</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"REF_free_energy"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">atoms</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_write_dft_result</span><span class="p">(</span><span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">write</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.xyz"</span><span class="p">),</span> <span class="n">atoms</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"extxyz"</span><span class="p">)</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Writing structures to </span><span class="si">%s</span><span class="s2"> as </span><span class="si">%s</span><span class="s2">.xyz"</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+
+
+<span class="n">INITIAL_FRAME_SUFFIX</span> <span class="o">=</span> <span class="s2">"_initial"</span>
+<span class="n">_SNAPSHOT_PROPERTIES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"energy"</span><span class="p">,</span> <span class="s2">"free_energy"</span><span class="p">,</span> <span class="s2">"forces"</span><span class="p">,</span> <span class="s2">"stress"</span><span class="p">)</span>
+<span class="n">_RUN_STATISTICS</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">"geometry_converged"</span><span class="p">,</span>
+    <span class="s2">"geometry_steps"</span><span class="p">,</span>
+    <span class="s2">"geometry_max_steps"</span><span class="p">,</span>
+    <span class="s2">"geometry_fmax_target"</span><span class="p">,</span>
+    <span class="s2">"dft_wall_time_s"</span><span class="p">,</span>
+<span class="p">)</span>
+
+
+<span class="c1">#: The ``atoms.info`` flag that makes a geometry optimisation relax the cell</span>
+<span class="c1">#: as well as the positions (set by initialisation on bulk structures, e.g.</span>
+<span class="c1">#: init_MP).</span>
+<span class="n">RELAX_CELL_KEY</span> <span class="o">=</span> <span class="s2">"relax_cell"</span>
+
+
+<div class="viewcode-block" id="ConstraintFreeCalculator">
+<a class="viewcode-back" href="../../../reference/api/utils.html#alomancy.utils.dft_utils.ConstraintFreeCalculator">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ConstraintFreeCalculator</span><span class="p">(</span><span class="n">Calculator</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Runs *calc* on a constraint-free copy of the atoms it is given.</span>
+
+<span class="sd">    ASE's optimisers apply the structure's constraints (e.g. a slab's frozen</span>
+<span class="sd">    centre, FixAtoms) themselves. A code that read them from its input would</span>
+<span class="sd">    act on them too: QE writes them as if_pos and reports zero force on the</span>
+<span class="sd">    fixed atoms, which would then be stored as their labels. So no code sees</span>
+<span class="sd">    a constraint, and every code returns the full forces. ``results`` and</span>
+<span class="sd">    ``converged`` are the wrapped calculator's."""</span>
+
+    <span class="n">implemented_properties</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"energy"</span><span class="p">,</span> <span class="s2">"free_energy"</span><span class="p">,</span> <span class="s2">"forces"</span><span class="p">,</span> <span class="s2">"stress"</span><span class="p">]</span>  <span class="c1"># noqa: RUF012</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">calc</span><span class="p">:</span> <span class="n">Calculator</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">calc</span> <span class="o">=</span> <span class="n">calc</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">converged</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">calc</span><span class="p">,</span> <span class="s2">"converged"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+
+<div class="viewcode-block" id="ConstraintFreeCalculator.calculate">
+<a class="viewcode-back" href="../../../reference/api/utils.html#alomancy.utils.dft_utils.ConstraintFreeCalculator.calculate">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">calculate</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">properties</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">|</span> <span class="nb">list</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"energy"</span><span class="p">,),</span>
+        <span class="n">system_changes</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">all_changes</span><span class="p">,</span>  <span class="c1"># noqa: ARG002</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Not Calculator.calculate: it would create a directory of its own;</span>
+        <span class="c1"># the wrapped calculator works in its own.</span>
+        <span class="k">if</span> <span class="n">atoms</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">atoms</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">atoms</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"ConstraintFreeCalculator was given no atoms."</span><span class="p">)</span>
+        <span class="n">free</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">atoms</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">free</span><span class="o">.</span><span class="n">set_constraint</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">properties</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">calc</span><span class="o">.</span><span class="n">get_property</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">free</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">results</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">calc</span><span class="o">.</span><span class="n">results</span><span class="p">)</span></div>
+</div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_snapshot</span><span class="p">(</span><span class="n">atoms</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A copy of *atoms* holding the DFT results already computed for its</span>
+<span class="sd">    current geometry, read from calc.results only: asking the live</span>
+<span class="sd">    calculator for a property it didn't compute (e.g. stress with QE</span>
+<span class="sd">    tstress off) would rerun the whole calculation."""</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">calc</span><span class="o">.</span><span class="n">results</span>
+    <span class="n">copy</span><span class="p">:</span> <span class="n">Atoms</span> <span class="o">=</span> <span class="n">atoms</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">copy</span><span class="o">.</span><span class="n">calc</span> <span class="o">=</span> <span class="n">SinglePointCalculator</span><span class="p">(</span>
+        <span class="n">copy</span><span class="p">,</span> <span class="o">**</span><span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">results</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">_SNAPSHOT_PROPERTIES</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">results</span><span class="p">}</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_RUN_STATISTICS</span><span class="p">:</span>
+        <span class="n">copy</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">copy</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_run_sp</span><span class="p">(</span>
+    <span class="n">input_structure</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
+    <span class="n">out_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">job_dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+    <span class="n">create_calc_fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
+    <span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span><span class="p">)</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">input_structure</span><span class="o">.</span><span class="n">calc</span> <span class="o">=</span> <span class="n">ConstraintFreeCalculator</span><span class="p">(</span>
+        <span class="n">create_calc_fn</span><span class="p">(</span><span class="n">input_structure</span><span class="p">,</span> <span class="n">job_dict</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+    <span class="n">input_structure</span><span class="o">.</span><span class="n">get_potential_energy</span><span class="p">()</span>
+    <span class="n">wall_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">start</span>
+    <span class="n">refresh_dft_labels</span><span class="p">(</span><span class="n">input_structure</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()))</span>
+    <span class="c1"># Per-structure run statistics for the loop report (analysis/report).</span>
+    <span class="n">input_structure</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"dft_wall_time_s"</span><span class="p">]</span> <span class="o">=</span> <span class="n">wall_time</span>
+    <span class="n">_write_dft_result</span><span class="p">(</span><span class="n">input_structure</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">,</span> <span class="n">job_dict</span><span class="p">[</span><span class="s2">"name"</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">input_structure</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_run_go</span><span class="p">(</span>
+    <span class="n">input_structure</span><span class="p">:</span> <span class="n">Atoms</span><span class="p">,</span>
+    <span class="n">out_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">job_dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+    <span class="n">create_calc_fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">,</span>
+    <span class="n">opt_prefix</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"opt"</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Atoms</span><span class="p">:</span>
+    <span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span><span class="p">)</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">input_structure</span><span class="o">.</span><span class="n">calc</span> <span class="o">=</span> <span class="n">ConstraintFreeCalculator</span><span class="p">(</span>
+        <span class="n">create_calc_fn</span><span class="p">(</span><span class="n">input_structure</span><span class="p">,</span> <span class="n">job_dict</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="c1"># A bulk flagged relax_cell relaxes its cell too (FrechetCellFilter: the</span>
+    <span class="c1"># stress drives the cell, in units that make fmax apply to both).</span>
+    <span class="n">relax_cell</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">input_structure</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">RELAX_CELL_KEY</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+    <span class="n">target</span> <span class="o">=</span> <span class="n">FrechetCellFilter</span><span class="p">(</span><span class="n">input_structure</span><span class="p">)</span> <span class="k">if</span> <span class="n">relax_cell</span> <span class="k">else</span> <span class="n">input_structure</span>
+    <span class="n">opt</span> <span class="o">=</span> <span class="n">BFGS</span><span class="p">(</span>
+        <span class="n">target</span><span class="p">,</span>  <span class="c1"># type: ignore[arg-type]  # ASE optimisers take a filter too</span>
+        <span class="n">logfile</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">opt_prefix</span><span class="si">}</span><span class="s2">.log"</span><span class="p">)),</span>
+        <span class="n">trajectory</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">opt_prefix</span><span class="si">}</span><span class="s2">.traj"</span><span class="p">)),</span>
+    <span class="p">)</span>
+    <span class="n">fmax</span> <span class="o">=</span> <span class="n">job_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"fmax"</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">)</span>
+    <span class="n">steps</span> <span class="o">=</span> <span class="n">job_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"max_num_of_relax_steps"</span><span class="p">,</span> <span class="mi">200</span><span class="p">)</span>
+    <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+    <span class="c1"># Step 0 is a full DFT calculation of the unrelaxed geometry; BFGS's</span>
+    <span class="c1"># first step reuses this cached result, so keeping it costs nothing.</span>
+    <span class="n">input_structure</span><span class="o">.</span><span class="n">get_forces</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">relax_cell</span><span class="p">:</span>
+        <span class="n">input_structure</span><span class="o">.</span><span class="n">get_stress</span><span class="p">()</span>
+    <span class="n">initial</span> <span class="o">=</span> <span class="n">_snapshot</span><span class="p">(</span><span class="n">input_structure</span><span class="p">)</span>
+    <span class="n">dft_converged</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">input_structure</span><span class="o">.</span><span class="n">calc</span><span class="p">,</span> <span class="s2">"converged"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">converged</span> <span class="o">=</span> <span class="n">opt</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">fmax</span><span class="o">=</span><span class="n">fmax</span><span class="p">,</span> <span class="n">steps</span><span class="o">=</span><span class="n">steps</span><span class="p">)</span>
+    <span class="n">wall_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">start</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">converged</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"Geometry optimization in </span><span class="si">%s</span><span class="s2"> did not reach fmax=</span><span class="si">%.4g</span><span class="s2"> eV/Angstrom "</span>
+            <span class="s2">"within </span><span class="si">%d</span><span class="s2"> steps; keeping the best structure found rather than "</span>
+            <span class="s2">"discarding the completed DFT computation."</span><span class="p">,</span>
+            <span class="n">out_dir</span><span class="p">,</span>
+            <span class="n">fmax</span><span class="p">,</span>
+            <span class="n">steps</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="n">refresh_dft_labels</span><span class="p">(</span><span class="n">input_structure</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()))</span>
+    <span class="n">input_structure</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"geometry_converged"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">converged</span><span class="p">)</span>
+    <span class="c1"># Per-structure run statistics for the loop report (analysis/report).</span>
+    <span class="n">input_structure</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"geometry_steps"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">opt</span><span class="o">.</span><span class="n">nsteps</span><span class="p">)</span>
+    <span class="n">input_structure</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"geometry_max_steps"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">steps</span><span class="p">)</span>
+    <span class="n">input_structure</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"geometry_fmax_target"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">fmax</span><span class="p">)</span>
+    <span class="n">input_structure</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"dft_wall_time_s"</span><span class="p">]</span> <span class="o">=</span> <span class="n">wall_time</span>
+    <span class="n">input_structure</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"geometry_step"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">opt</span><span class="o">.</span><span class="n">nsteps</span><span class="p">)</span>
+    <span class="n">_write_dft_result</span><span class="p">(</span><span class="n">input_structure</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">,</span> <span class="n">job_dict</span><span class="p">[</span><span class="s2">"name"</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">opt</span><span class="o">.</span><span class="n">nsteps</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">dft_converged</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">False</span><span class="p">:</span>
+        <span class="c1"># The starting geometry is training data too (filters decide).</span>
+        <span class="n">refresh_dft_labels</span><span class="p">(</span><span class="n">initial</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()))</span>
+        <span class="k">if</span> <span class="n">dft_converged</span><span class="p">:</span>
+            <span class="n">initial</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"dft_converged"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">initial</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"geometry_step"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">initial</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"geometry_initial"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">_write_dft_result</span><span class="p">(</span><span class="n">initial</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">,</span> <span class="n">job_dict</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">+</span> <span class="n">INITIAL_FRAME_SUFFIX</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">input_structure</span>
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2025-2026, Julian Holland
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../../_static/documentation_options.js?v=8eb7e310"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=fd10adb8"></script>
+    </body>
+</html>

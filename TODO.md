@@ -30,7 +30,6 @@ Current release: v1.5.0. Add or update items with `/al-todo`.
 
 ## 1.9 — scientific scope
 - [ ] P1 Force-bias workflow (#22)
-- [ ] P2 Surface construction: terminations, target symmetry vs preserved stoichiometry, cuts
 - [ ] P2 Initialization structures from any OPTIMADE database (`optimade_kwargs`, one config_type per database, metadata joined per provider); MP moved onto OPTIMADE, `mp_kwargs` deprecated
 - [ ] P2 `results/reference.bib` written once at run start: methods (level of theory), trainers/foundation models/software, training data sources (`start_from` `citation` key), validation references
 - [ ] P3 Element-swap initialization

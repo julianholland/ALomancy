@@ -105,6 +105,18 @@ TEST_DEFAULTS: dict[str, dict[str, Any]] = {
         "n_points": 5,
         "relax_ions": True,
     },
+    # The slab settings of initialization.surface_kwargs, plus the point of
+    # a binary's chemical potential range (0 poor, 1 rich in the
+    # alphabetically last element) gamma is compared at.
+    "surface_energy": {
+        "max_miller_index": 1,
+        "min_slab_thickness": 10.0,
+        "vacuum": 15.0,
+        "freeze_centre": True,
+        "freeze_fraction": 0.333,
+        "max_num_of_atoms": 750,
+        "chemical_potential": 0.5,
+    },
 }
 
 
@@ -246,6 +258,25 @@ def _check_test_kwargs(name: str, kw: dict, path: str) -> None:
             )
         _check_positive_int(f"{path}.n_points", kw["n_points"], minimum=3)
         _check_bool(f"{path}.relax_ions", kw["relax_ions"])
+
+    elif name == "surface_energy":
+        from alomancy.initialize.surfaces import validate_surface_kwargs
+
+        slab = {k: v for k, v in kw.items() if k in TEST_DEFAULTS[name]}
+        slab.pop("chemical_potential")
+        validate_surface_kwargs(
+            {**slab, "enabled": True},
+            mp_enabled=False,
+            where=f"general.{CONFIG_KEY}.{path}",
+            check_sources=False,
+        )
+        mu = kw["chemical_potential"]
+        if not _is_number(mu) or not 0 <= mu <= 1:
+            raise _bad(
+                f"{path}.chemical_potential",
+                f"must be in [0, 1] (0 poor, 1 rich in the alphabetically last "
+                f"element of a binary), got {mu!r}",
+            )
 
 
 def validate_external_property_validation_config(cfg: dict) -> None:

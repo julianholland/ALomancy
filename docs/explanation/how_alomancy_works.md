@@ -34,6 +34,18 @@ dataset, then repeats one {term}`loop` per iteration:
 After the last loop, a final training run fits models on everything, so the last
 loop's labels reach a model too.
 
+The figure follows one run from the user's input to the final model: bromobenzene
+on Pd surfaces, explored with the EZGA genetic algorithm. The walkthrough is
+[Explore molecules on a metal surface with
+EZGA](../tutorials/molecules_on_surfaces.md).
+
+![A workflow: the user input (bulk element Pd, molecule bromobenzene, target structures adsorbates on a slab) gives ten initial structures (an isolated Br atom, a Pd–Br dimer, a C–H–Br trimer, fcc Pd bulk, bcc Pd, a stretched and a rattled Pd cell, a Pd(111) slab, a bromobenzene molecule and a bromobenzene pair), which feed the initial training set, labelled with DFT. A loop follows: train an MLIP committee, with or without foundation-model fine-tuning, and check whether it has converged; if it has, it is the final model; if not, EZGA's mutations give candidates such as a Pd(111) slab with vacancies, an adatom and a bromobenzene, the high-SD structures are kept, DFT labels them, and the committee is trained again.](../_static/surface_adsorbates/workflow.png)
+
+ALomancy doesn't judge convergence itself: a run stops after
+`general.num_of_al_loops` loops. You decide from the test errors and committee SD in
+the [report](../reference/reports.md) whether to stop or add loops (see [Monitor and
+stop a run](../how-to/monitor_and_stop_a_run.md)).
+
 ## Modules are chosen by name
 
 Each stage is a module chosen in the config: `training.trainer`,
@@ -52,8 +64,9 @@ and test xyz files, a single xyz file, a former ALomancy database, or nothing (a
 
 1. imports the starting data into the global database;
 2. generates only the starting structures still missing: isolated atoms, dimers,
-   trimers, amorphous cells, Materials Project structures, and molecules if they are
-   switched on;
+   trimers, amorphous cells, Materials Project and other crystal structures,
+   stretched and rattled copies, surface slabs, and molecules and molecular
+   clusters, each block if it is switched on;
 3. labels them;
 4. builds the train/test split from the database.
 

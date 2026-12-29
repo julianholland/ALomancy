@@ -201,7 +201,6 @@ def _create(tmp_path, **kwargs):
         num_of_dimers_per_combo=0,
         num_of_trimers_per_combo=0,
         num_of_amorphous_structures=0,
-        num_of_stretch_compress_per_target=0,
         **kwargs,
     )
 
@@ -233,24 +232,6 @@ def test_create_with_overrides_makes_only_what_is_missing(tmp_path):
     assert 0.8 <= boxes[0].info["density"] <= 1.1
     first_attempt = _boxes(num_of_molecules=_BOX["num_of_molecules"])
     assert boxes[0].info["density"] not in [b.info["density"] for b in first_attempt]
-
-
-@pytest.mark.unit
-def test_molecules_reach_stretch_compress_through_target_config_types(tmp_path):
-    atoms = create_initialization_atoms_list(
-        work_dir=str(tmp_path),
-        elements=["C", "O"],
-        mp_structures=False,
-        single_atoms=False,
-        num_of_dimers_per_combo=0,
-        num_of_trimers_per_combo=0,
-        num_of_amorphous_structures=0,
-        num_of_stretch_compress_per_target=3,
-        target_config_types=["init_molecule"],
-        molecules=["CO"],
-    )
-    types = [a.info["config_type"] for a in atoms]
-    assert types.count("init_stretch_compress") == 3
 
 
 _AROMATICS = {"smiles-OB(O)c1ccccc1": "C6H7BO2", "smiles-Brc1ccccc1": "C6H5Br"}

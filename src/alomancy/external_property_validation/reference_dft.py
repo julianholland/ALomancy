@@ -120,16 +120,18 @@ def pending_requests(
     *,
     seed: int,
     level_id: str,
-    candidates: dict[int, list[Atoms]] | None = None,
+    candidates: dict[str, dict[int, list[Atoms]]] | None = None,
 ) -> list[ReferenceRequest]:
     """The requests ``recalculate`` asks for that have no record yet, each
     with the frames to label (config_type qoi_<name>, parent id and request
     id in info) and the database frames it reuses. *structures*:
     validation_structures of the recalculated config_types. *candidates*:
-    {parent global_db_id: frames a QoI may reuse}
-    (existing_data.stretch_frames_by_parent), labelled at *level_id*. A
+    {qoi: {parent global_db_id: frames it may reuse}}
+    (existing_data.stretch_frames_by_parent for eos,
+    surface_slabs_by_parent for surface_energy), labelled at *level_id*. A
     request whose reused frames reach the QoI's minimum has no frames to
-    label."""
+    label; a QoI with ``remaining_frames`` labels only the frames its reused
+    ones don't cover."""
     candidates = candidates or {}
     requests = []
     for config_type, qoi in recalculate_pairs(cfg):
@@ -138,16 +140,20 @@ def pending_requests(
         for parent in structures:
             if parent.info.get("config_type") != config_type:
                 continue
-            existing = _existing(module, parent, candidates, kwargs, level_id)
+            existing = _existing(
+                module, parent, candidates.get(qoi, {}), kwargs, level_id
+            )
             rid = request_id(qoi, kwargs, parent, seed, level_id, existing)
             if any(r.get("request_id") == rid for r in reference_records(parent, qoi)):
                 continue
             minimum = getattr(module, "min_reference_points", None)
-            frames = (
-                []
-                if minimum is not None and len(existing) >= minimum
-                else module.reference_frames(parent, kwargs, seed=seed)
-            )
+            remaining = getattr(module, "remaining_frames", None)
+            if minimum is not None and len(existing) >= minimum:
+                frames = []
+            else:
+                frames = module.reference_frames(parent, kwargs, seed=seed)
+                if remaining is not None:
+                    frames = remaining(frames, existing)
             for frame in frames:
                 frame.info["config_type"] = qoi_config_type(qoi)
                 frame.info[PARENT_ID_KEY] = int(parent.info["global_db_id"])

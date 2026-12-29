@@ -12,6 +12,7 @@ changes.
 | `random_selection_baseline.yaml` | random selection (baseline) | MACE | MD | QE | cold start |
 | `novelty_selection_from_database.yaml` | novelty selection | MACE | EZGA | VASP | `start_from.database` |
 | `committee_mace_ezga_hise.yaml` | committee uncertainty | MACE | EZGA with HiSE and an MD burst (walkthrough: `docs/tutorials/explore_with_ezga.md`) | QE | cold start |
+| `committee_mace_ezga_surface_adsorbates.yaml` | committee uncertainty | MACE | EZGA adding bromobenzene to Pd slabs (walkthrough: `docs/tutorials/molecules_on_surfaces.md`; local demo: `examples/surface_adsorbates/pd_bromobenzene.py`) | QE | cold start, Materials Project + surfaces |
 | `finetune_mace_foundation.yaml` | committee uncertainty | MACE, fine-tuned from MACE-MP medium | MD | QE | cold start |
 | `committee_mace_lammps.yaml` | committee uncertainty | MACE | MD (NPT) in LAMMPS (`training.engine: lammps`; run `alomancy setup-lammps` first) | QE | cold start |
 

@@ -25,7 +25,11 @@ One module per QoI, registered under `external_property_qoi` in `registry.py`. T
 - `fit_reference`;
 - `COMPARED_KEYS`.
 
-Optional, registered per QoI (`_QOI_OPTIONAL` in `registry.py`): `existing_points` and `min_reference_points`, for a QoI that can reuse labelled frames already in the database (only `eos`).
+Optional, registered per QoI (`_QOI_OPTIONAL` in `registry.py`):
+- `existing_points`, with `min_reference_points` (`eos`: enough reused frames mean no DFT) or `remaining_frames` (`surface_energy`: only the frames the reused ones don't cover are labelled), for a QoI that can reuse labelled frames already in the database;
+- `combine(results, kwargs)`, for results that need other structures' results: the runner calls it over each model's successful results of the QoI (`_combine_model`) and over the reference records of each (source, level of theory) (`_combined_references`) before comparing. A failure warns `external_property_validation_test_failed` and leaves the results as they were;
+- `plot_with_references`: `plot(result, out_dir, references=...)` gets the comparable records;
+- `report_plots`: glob patterns of the best model's plots the report copies (`analysis/report/sections.py` `_qoi_report_plots`).
 
 To add a QoI: write the module, register it, and add its defaults to `TEST_DEFAULTS` and its checks to `_check_test_kwargs`. A QoI's settings never use the names in `PROPERTY_OPTIONS`. `test_config.py` checks that `TEST_DEFAULTS` and the registry agree.
 
@@ -34,6 +38,12 @@ To add a QoI: write the module, register it, and add its defaults to `TEST_DEFAU
   - C is the slope of stress against each Voigt strain. With `relax_ions`, the ions relax at fixed cell at each strain, using the validation's `relaxation` block.
   - It also gives the Voigt/Reuss/Hill moduli and the Mandel eigenvalues (`elastic_eigenvalues_GPa`).
   - Cij depend on how the cell is oriented, while the moduli and eigenvalues don't. `invariants_from_tensor` reduces a tensor from another frame (Materials Project's IEEE frame) to those.
+- `qoi/surface_energy.py`:
+  - **Slabs:** `initialize/surfaces.py` `build_slabs` with the QoI's settings (same defaults as `surface_kwargs`), from the model-relaxed bulk; ions relaxed with the `relaxation` block, cell fixed, `FixAtoms` centre kept. Compounds of three or more elements: stoichiometric slabs only (`_slabs`).
+  - **gamma** = (E_slab − Σ nᵢμᵢ)/2A (`_finish`, from the per-slab records, so it can be redone): element μ = bulk energy per atom; stoichiometric slab: bulk energy per formula unit. A binary AₓB_y (B alphabetically last) has μ_B = E_B + Δμ, Δμ ∈ [ΔH_f/y, 0], so gamma is a line (`surface_energy_lines_J_m2`: intercept, slope), compared at `chemical_potential` (`_chemical_potential`; None without both elemental energies or with ΔH_f ≥ 0). The elemental energies come from `combine` (lowest bulk energy per atom per element among the results). Keys: `surface_energy_J_m2` (`"h k l|termination"`, lowest of equal labels), `lowest_surface_energy_J_m2`, `wulff_area_fraction` (`"h k l"`), `n_wulff_facets` (area share > 0.1 %).
+  - **Wulff shape:** pymatgen `WulffShape` on the conventional standard cell (`surfaces.conventional_structure`, the cell the Miller indices refer to; stored as `lattice`) with the lowest gamma per index; None when a gamma isn't positive.
+  - **Reference:** `reference_frames` gives the bulk (`relax_cell`) and the slabs cut from the stored structure. `existing_points` takes the structure itself when its DFT relaxed the cell (`relax_cell`) and the `init_surface` slabs `existing_data.surface_slabs_by_parent` links to it that `build_slabs` would cut (same `slab_key` and size); `remaining_frames` drops what they cover. `fit_reference` takes the bulk of lowest energy per atom and every frame with a `slab_key`.
+  - **Plot:** the Wulff shapes of the model and each comparable reference side by side (`_draw_wulff`: facets facing the viewer, pymatgen's outlines, each labelled with its Miller index, a legend of gamma per index) in `surface_energy_wulff_<name>.png` (`REPORT_PLOTS`), and gamma per termination (bars, or lines in Δμ for a binary) in `surface_energy_<name>.png`.
 - **Offset grid:** `reference_frames` labels the reference on `offset_grid`: the midpoints of the model's grid, extended by half a step at each end. So a DFT frame that goes to training is never a point the model is validated on.
   - The frames are not rattled. A 0.01 Å rattle moved the fitted V0 by 0.2 % (energy noise of the same order as the E(V) curvature).
 
@@ -41,6 +51,7 @@ To add a QoI: write the module, register it, and add its defaults to `TEST_DEFAU
 
 - `atoms.info["qoi_<name>"]` is a list of records. Each record holds the QoI's result keys plus `source` (`mp`/`dft`/`user`), `level_of_theory` (a dict) and `level_of_theory_id`.
 - Values are plain lists and dicts: the GlobalDatabase drops numpy arrays (`database.md`), and extxyz stores lists of dicts as `_JSON`.
+- `compare` compares lists element by element and dicts per sub-key both have, as `key[sub]` (the runner's `_aggregate` flattens dicts the same way, `_flatten`, for the committee spread). Both show up as `key[...]` rows of the CSV, which the report's table and the error plots leave out.
 - `normalise_records` accepts a dict, a JSON string or a list. A record with no `source` is a `user` record.
 - `comparable_records` decides which records the model is compared with:
   - the plain model is compared with records whose `dispersion` is `none` or unstated (`dispersion_unspecified` in the comparison);
@@ -69,14 +80,15 @@ To add a QoI: write the module, register it, and add its defaults to `TEST_DEFAU
 ### Reusing stretch/compress frames (`external_property_validation/existing_data.py`)
 
 - Stretch/compress frames are isotropic scalings of a target structure, so they are points on its E(V) curve. Nothing beyond B follows from them for C, so only `eos` reuses them.
-- **Link to the parent:** `create_initialization_atoms_list` stamps `parent_dft_input_digest` (`dft_input_digest` of the target) on each stretch frame. The orchestrator stamps the same digest on the target's DFT result without changing its geometry first, so the two match.
+- **Link to the parent:** stage 2 of initialisation (`initialize/stages.py` `create_derived_atoms_list`) builds each stretch frame on the target's stored DFT result and stamps the result's `dft_input_digest` on it as `parent_dft_input_digest`, so the two match.
   - Frames from older runs have no link. `same_structure_scaled` matches them geometrically: same symbols in order, same cell up to scale, fractional positions within 0.3 Å on the parent's cell (minimum image), which tolerates the parent's ionic relaxation.
   - A frame matching two parents is skipped (`external_property_validation_stretch_ambiguous`).
+- `pending_requests` takes `candidates` per QoI: `stretch_frames_by_parent` for `eos`, `surface_slabs_by_parent` (`init_surface` slabs linked by `parent_dft_input_digest`, at the evaluator's level of theory) for `surface_energy`.
 - `stretch_frames_by_parent` keeps only frames labelled at the evaluator's level of theory (`stored_identity_id`). The parent counts only on the same condition.
 - `eos.existing_points` keeps the parent and the frames whose V/V_parent lies in `volume_range`. With at least `MIN_REFERENCE_POINTS` (5) of them the request has no frames, so no DFT, and the fit uses them alone. With fewer, the offset grid is labelled and fitted together with them.
 - The reused frames' input digests are part of the `request_id`, so new stretch data makes a new reference. The DFT directory is named by a digest of the frames actually sent and the level of theory, so it is reused whatever else changes.
 - Records carry `n_frames` (newly labelled) and `n_existing_frames` (reused). Reused frames are never added to the database again.
-- If the parent's GO moved its atoms noticeably, the unrelaxed stretch frames sit slightly above its curve. For symmetric crystals nothing moves.
+- Stretch frames scale the parent's relaxed geometry, so they lie on its curve. Frames from runs before staged initialisation scaled the un-relaxed geometry: if the parent's GO moved its atoms noticeably, they sit slightly above the curve (for symmetric crystals nothing moves).
 
 ## Running it (`external_property_validation/runner.py`, `models.py`, `relaxation.py`, `dispersion.py`)
 

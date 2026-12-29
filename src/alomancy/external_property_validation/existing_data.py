@@ -16,6 +16,10 @@ minimum image; tolerates the parent's ionic relaxation). A frame matching
 more than one parent is left out (warning
 ``external_property_validation_stretch_ambiguous``).
 
+Surface slabs (``config_type: init_surface``, initialize/surfaces.py) are
+cut from a relaxed bulk and carry its digest the same way: the
+surface_energy reference reuses them (``surface_slabs_by_parent``).
+
 Only frames labelled at the evaluator's level of theory are kept: energies
 from another code or functional never enter a fit.
 """
@@ -34,6 +38,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 STRETCH_CONFIG_TYPE = "init_stretch_compress"
+SURFACE_CONFIG_TYPE = "init_surface"
 PARENT_DIGEST_KEY = "parent_dft_input_digest"
 _DFT_INPUT_DIGEST_KEY = "dft_input_digest"
 POSITION_TOLERANCE = 0.3  # Å
@@ -84,6 +89,34 @@ def stretch_frames_by_parent(
                 "data": {"frames": ambiguous},
             },
         )
+    return out
+
+
+def surface_slabs_by_parent(
+    db: "GlobalDatabase", parents: list[Atoms], *, level_id: str
+) -> dict[int, list[Atoms]]:
+    """{parent global_db_id: [the labelled init_surface slabs cut from it]}
+    for *parents* (DB structures), linked by parent_dft_input_digest. Slabs
+    not labelled at *level_id* or flagged as GO starting frames are left
+    out."""
+    by_digest: dict[str, int] = {}
+    for parent in parents:
+        digest = parent.info.get(_DFT_INPUT_DIGEST_KEY)
+        if digest:
+            by_digest[str(digest)] = _gid(parent)
+    if not by_digest:
+        return {}
+    out: dict[int, list[Atoms]] = {}
+    for slab in db.get_structures_by_config_type([SURFACE_CONFIG_TYPE]):
+        parent_id = by_digest.get(str(slab.info.get(PARENT_DIGEST_KEY)))
+        if (
+            parent_id is None
+            or "REF_energy" not in slab.info
+            or slab.info.get("geometry_initial", False)
+            or stored_identity_id(slab.info) != level_id
+        ):
+            continue
+        out.setdefault(parent_id, []).append(slab)
     return out
 
 

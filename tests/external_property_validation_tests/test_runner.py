@@ -458,3 +458,51 @@ def test_with_d3_adds_torch_dftd():
     atoms.calc = with_d3(EMT(), {"damping": "bj", "xc": "pbe", "cutoff": 21.167}, "cpu")
     assert atoms.get_potential_energy() < plain  # dispersion is attractive
     assert atoms.get_stress().shape == (6,)
+
+
+@pytest.mark.unit
+@pytest.mark.slow
+def test_surface_energy_is_compared_per_facet_and_plotted_with_its_reference(
+    tmp_path,
+):
+    """A model 1.2 x EMT against an EMT reference: every surface energy is
+    20 % high, the Wulff shape the same, and the Wulff figure is drawn."""
+    from ase.calculators.emt import EMT
+    from ase.filters import FrechetCellFilter
+    from ase.optimize import BFGS
+
+    from alomancy.external_property_validation.qoi import surface_energy
+
+    atoms = _pd()
+    atoms.calc = EMT()
+    BFGS(FrechetCellFilter(atoms), logfile=None).run(fmax=1e-4, steps=300)
+    atoms.calc = None
+    cfg = _cfg(config_types={"init_MP": ["surface_energy"]})
+    kwargs = cfg["config_types"]["init_MP"]["surface_energy"]
+    labelled = []
+    for frame in surface_energy.reference_frames(atoms, kwargs, seed=_SEED):
+        frame = frame.copy()
+        frame.calc = EMT()
+        target = FrechetCellFilter(frame) if frame.info.get("relax_cell") else frame
+        BFGS(target, logfile=None).run(fmax=0.01, steps=300)
+        frame.info["REF_energy"] = float(frame.get_potential_energy())
+        frame.calc = None
+        labelled.append(frame)
+    reference = surface_energy.fit_reference(labelled, kwargs)
+    atoms.info["qoi_surface_energy"] = [
+        make_record(reference, source="dft", level=_PBE)
+    ]
+
+    summary = _run(tmp_path, cfg, [atoms], results=_results(tmp_path, best="1.2"))
+    (comparison,) = summary["structures"]["Pd_init_MP_0"]["comparison"][
+        "surface_energy"
+    ]
+    keys = comparison["keys"]
+    facets = [k for k in keys if k.startswith("surface_energy_J_m2[")]
+    assert len(facets) == 3
+    for key in facets:
+        assert keys[key]["relative_error"] == pytest.approx(0.2, abs=0.01)
+    assert keys["n_wulff_facets"]["error"] == 0
+    assert (
+        tmp_path / "out" / "plots" / "best" / "surface_energy_wulff_Pd_init_MP_0.png"
+    ).is_file()

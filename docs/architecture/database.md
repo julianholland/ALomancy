@@ -4,7 +4,7 @@
 
 ## sage_lib storage
 
-A sage_lib `Partition` with `storage="hybrid"` (HDF5 + SQLite). It persists `atoms.info`, **not** `atoms.arrays`.
+A sage_lib `Partition` with `storage="hybrid"` (HDF5 + SQLite). It persists `atoms.info`, **not** `atoms.arrays`. Nor `pbc`: sage_lib guesses it from the cell (any cell: all periodic), so `_prepare_for_storage` stores it in the container metadata (`_PBC_KEY`) and `atoms_from_container` restores it. Entries written before that come back with sage_lib's guess, so a molecule or slab stored then reads back periodic.
 
 - Structures from DFT geometry optimisations carry `geometry_step` (BFGS step of the frame); the unrelaxed starting frames kept alongside them also carry `geometry_initial = True` (`high_accuracy_evaluation.md`). The report counts those separately (`initial_frames_this_loop`), not as new structures.
 - `REF_forces` round-trips natively via `AtomPositionManager.configure(total_force=...)` / `apm.forces`.

@@ -14,6 +14,10 @@ from alomancy.high_accuracy_evaluation.level_of_theory import (
     LevelOfTheory,
     functional_rung,
 )
+from alomancy.high_accuracy_evaluation.slab import (
+    needs_dipole_correction,
+    slab_centre,
+)
 from alomancy.high_accuracy_evaluation.spin import (
     hund_moment,
     is_isolated_atom,
@@ -194,6 +198,25 @@ def apply_spin_polarisation(atoms: Atoms, vasp_kwargs: dict, mode: str) -> None:
             vasp_kwargs["nupdown"] = moment
 
 
+# INCAR keys the dipole correction of a slab sets (any spelling of them in
+# vasp_kwargs is replaced).
+_DIPOLE_KEYS = ("ldipol", "idipol", "dipol")
+
+
+def apply_dipole_correction(atoms: Atoms, vasp_kwargs: dict) -> None:
+    """For a slab flagged dipole_correction (high_accuracy_evaluation/slab.py),
+    in place, after padding: LDIPOL, IDIPOL = 3 (along the third cell
+    vector; 4 would correct all three, for molecules) and DIPOL at the
+    slab's centre."""
+    if not needs_dipole_correction(atoms):
+        return
+    for key in [k for k in vasp_kwargs if k.lower() in _DIPOLE_KEYS]:
+        del vasp_kwargs[key]
+    vasp_kwargs.update(
+        {"ldipol": True, "idipol": 3, "dipol": [0.5, 0.5, slab_centre(atoms)]}
+    )
+
+
 def create_vasp_calc_object(
     atoms: Atoms,
     high_accuracy_eval_job_dict: dict,
@@ -223,6 +246,7 @@ def create_vasp_calc_object(
         atoms, vasp_kwargs, resolve_spin_polarisation(high_accuracy_eval_job_dict)
     )
     apply_symmetry_breaking(atoms, vasp_kwargs)
+    apply_dipole_correction(atoms, vasp_kwargs)
 
     # NCORE ~ sqrt(ranks_per_node) is a sensible default for band parallelism
     ncore = max(1, int(hpc["node_info"]["ranks_per_node"] ** 0.5))

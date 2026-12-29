@@ -162,24 +162,42 @@ IDENTITY_FIELDS = tuple(
 
 def stamp_level_of_theory(atoms_list: list, level: "LevelOfTheory") -> list:
     """Write *level* into each structure's info (LEVEL_OF_THEORY_KEY,
-    LEVEL_OF_THEORY_ID_KEY); returns the same list. A symmetry-broken
-    isolated atom (high_accuracy_evaluation/isolated_atom.py) records the
-    smearing it ran with, when the evaluator smears at all; smearing is a
-    precision field, so its id is the dataset's."""
+    LEVEL_OF_THEORY_ID_KEY); returns the same list. Two kinds of structure
+    record a setting of their own, in precision fields, so their id is the
+    dataset's:
+
+    - a symmetry-broken isolated atom (high_accuracy_evaluation/isolated_atom.py)
+      records the smearing it ran with, when the evaluator smears at all;
+    - a slab with a dipole correction (high_accuracy_evaluation/slab.py)
+      records it in numerical_settings["dipole_correction"]."""
     from alomancy.high_accuracy_evaluation.isolated_atom import (
         breaks_symmetry,
         smearing_record,
     )
-
-    text, identity = level.to_json(), level.identity_id()
-    atom_text = (
-        None
-        if level.smearing is None
-        else replace(level, smearing=smearing_record()).to_json()
+    from alomancy.high_accuracy_evaluation.slab import (
+        DIPOLE_DIRECTION,
+        needs_dipole_correction,
     )
+
+    identity = level.identity_id()
+    texts: dict[tuple[bool, bool], str] = {}
     for atoms in atoms_list:
-        broken = atom_text is not None and breaks_symmetry(atoms)
-        atoms.info[LEVEL_OF_THEORY_KEY] = atom_text if broken else text
+        broken = level.smearing is not None and breaks_symmetry(atoms)
+        dipole = needs_dipole_correction(atoms)
+        if (broken, dipole) not in texts:
+            own = level
+            if broken:
+                own = replace(own, smearing=smearing_record())
+            if dipole:
+                own = replace(
+                    own,
+                    numerical_settings={
+                        **own.numerical_settings,
+                        "dipole_correction": DIPOLE_DIRECTION,
+                    },
+                )
+            texts[(broken, dipole)] = own.to_json()
+        atoms.info[LEVEL_OF_THEORY_KEY] = texts[(broken, dipole)]
         atoms.info[LEVEL_OF_THEORY_ID_KEY] = identity
     return atoms_list
 

@@ -127,6 +127,18 @@ An open-shell atom (C, O, Si, transition metals) computed in a cubic box, with s
 
 Atoms without the flag (switched off, written before this, or from `start_from` files) run as before: a cubic box, symmetry on, the dataset's smearing. `break_symmetry: false` keeps a run's new atoms consistent with reference energies computed before; existing database atoms are never re-labelled. A new evaluator that uses symmetry or smearing applies `breaks_symmetry` in its calculator builder. The runners changed, so this needs `alomancy upgrade-hpc`.
 
+## Cell relaxation, constraints and slabs (`utils/dft_utils.py`, `slab.py`)
+
+- **Cell relaxation:** a structure with `atoms.info["relax_cell"]` (`RELAX_CELL_KEY`; set by initialisation on `init_MP`, `init_surface_bulk` and the `surface_energy` reference bulk) is relaxed by `_run_go` with BFGS on `FrechetCellFilter`, cell and ions. The stress comes from the code (QE `tstress`, on by default; VASP `ISIF`; FHI-aims analytical stress for periodic cells). Plane-wave codes need converged cutoffs for a reliable stress (Pulay stress).
+- **Constraints never reach the code:** `_run_go` and `_run_sp` wrap the calculator in `ConstraintFreeCalculator`, which computes on a constraint-free copy. BFGS still applies a `FixAtoms` (the frozen centre of a slab), but no code sees it in its input (ASE writes `FixAtoms` into QE's `if_pos`, which zeroes those forces), so frozen atoms keep their full forces as labels.
+- **Dipole correction** (`slab.py`): a structure flagged `dipole_correction` (`DIPOLE_CORRECTION_KEY`; surface initialisation's slabs, normal along z) gets it in each runner's calculator builder, after any padding:
+  - VASP: `LDIPOL`, `IDIPOL = 3`, `DIPOL` at the slab's centre (`slab_centre`); a user spelling of these keys is replaced;
+  - QE: `tefield`, `dipfield`, `edir = 3`, `eamp = 0`, with `emaxpos`/`eopreg` in the middle of the vacuum (`qe_dipole_window`; raises with less than `MIN_DIPOLE_VACUUM`, 5 Å);
+  - FHI-aims: `use_dipole_correction` (`apply_dipole_correction`). Not yet checked against a real FHI-aims run;
+  - ORCA: never sees a slab (periodic structures raise).
+- `stamp_level_of_theory` records `numerical_settings["dipole_correction"] = "z"` on a flagged slab, a precision field: the level-of-theory id is the dataset's.
+- These run remotely: changing them needs `alomancy upgrade-hpc`.
+
 ## k-points (`utils/dft_utils.py`)
 
 `kpoint_grid(atoms, k_spacing)` builds every backend's grid (QE, VASP, FHI-aims): `ceil(2π / (|a_i| · k_spacing))` along each periodic axis (the former `generate_kpts` formula), **1 along each non-periodic axis**. It is called on the structure's own pbc, **before** padding: a slab (`T T F`) gets `n × m × 1`, a molecule or isolated atom Γ only (VASP's padded 20 Å atom box used to get 3×3×3).

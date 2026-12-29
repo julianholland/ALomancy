@@ -1,0 +1,976 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html">
+        <link rel="prefetch" href="../../../../_static/alomancy_logo.png" as="image">
+
+    <!-- Generated with Sphinx 9.0.4 and Furo 2025.12.19 -->
+        <title>alomancy.mlip.mace.trainer - ALomancy 1.5.0.post13</title>
+      <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../../../index.html"><div class="brand">ALomancy 1.5.0.post13</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../../../../_static/alomancy_logo.png" alt="Logo"/>
+  </div>
+  
+  
+</a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/first_run.html">Run your first active-learning loop</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/install.html">Install ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/set_up_an_hpc.html">Set up an HPC system</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/swap_modules.html">Swap any stage of the workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/start_from_existing_data.html">Start a run from existing data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/monitor_and_stop_a_run.html">Monitor and stop a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/fix_common_errors.html">Fix common start-up errors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/label_with_vasp.html">Label structures with VASP</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/label_with_fhi_aims.html">Label structures with FHI-aims</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/label_with_orca.html">Label structures with ORCA</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/filter_training_data.html">Filter the training and test sets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/read_model_predictions.html">Read model predictions from the database</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/customise_report_suggestions.html">Customise report suggestions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/write_a_workflow.html">Write a workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../how-to/add_an_mlip_trainer.html">Add an MLIP trainer</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../../reference/configuration/index.html">Configuration reference</a><input aria-label="Toggle navigation of Configuration reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/general.html">General settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/initialization.html">Initialization settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/training.html">Training settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/structure_generation.html">Structure generation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/high_accuracy_evaluation.html">High-accuracy evaluation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/configuration/external_property_validation.html">External property validation settings</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/cli.html">Command-line reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/modules.html">Modules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/reports.html">Loop reports</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/glossary.html">Glossary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/deprecations.html">Deprecations and planned breaking changes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../reference/changelog.html">Changelog</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../../reference/api/index.html">API reference</a><input aria-label="Toggle navigation of API reference" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/core.html">Core workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/mlip.html">MLIP trainers and engines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/structure_generation.html">Structure generation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/high_accuracy_evaluation.html">High-accuracy evaluation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/database.html">Database</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/configs.html">Configuration loading</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/remote_submission.html">Remote submission</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/external_property_validation.html">External property validation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../reference/api/utils.html">Utilities</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../explanation/how_alomancy_works.html">How ALomancy works</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../explanation/train_test_split.html">Starting data and the train/test split</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Contributing</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../contributing/index.html">Contribute to ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../contributing/writing_docs.html">Write documentation</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for alomancy.mlip.mace.trainer</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""MaceTrainer: the MACE backend of ALomancyTrainer (mlip/base.py).</span>
+
+<span class="sd">Only MACE-specific work lives here: building MACE's arguments from</span>
+<span class="sd">``training.mace_kwargs``, the E0s format, stage-two (SWA) timing, stress</span>
+<span class="sd">training defaults, and which of MACE's output files is which. The standard</span>
+<span class="sd">``train`` entry point, isolated-atom-energy resolution, evaluation,</span>
+<span class="sd">restart checks and clean-up are inherited.</span>
+
+<span class="sd">MACE writes two models per fit: ``&lt;name&gt;_stagetwo.model`` (uncompiled, used</span>
+<span class="sd">for evaluation, parity plots, MD and prediction -- the TorchScript-compiled</span>
+<span class="sd">model's forces failed for every multi-atom structure on one production</span>
+<span class="sd">GPU/CUDA/PyTorch combination) and ``&lt;name&gt;_stagetwo_compiled.model``</span>
+<span class="sd">(copied to results/best_model/). MACE writes the compiled one inside a bare</span>
+<span class="sd">``except Exception: pass``, so it can be missing even after a successful fit.</span>
+<span class="sd">MACE also writes stage-one ``&lt;name&gt;.model``/``&lt;name&gt;_compiled.model``; no</span>
+<span class="sd">code reads them, so they are cleaned up with ``checkpoints/``.</span>
+
+<span class="sd">Fine-tuning a foundation model (``mace_kwargs.foundation_model``) is naive</span>
+<span class="sd">by default: one head, every weight trainable, no replay data. Its defaults</span>
+<span class="sd">(``_MACE_NAIVE_FINETUNE_DEFAULTS``) follow the naive-fine-tuning</span>
+<span class="sd">recommendations of</span>
+
+<span class="sd">    T. L. Tompa, E. Varga-Umbrich, I. Batatia, A. M. Elena, N. Bernstein and</span>
+<span class="sd">    G. Csányi, "Fine-tuning MLIP foundation models: strategies for accuracy</span>
+<span class="sd">    and transferability", arXiv:2606.12704 (2026),</span>
+<span class="sd">    https://doi.org/10.48550/arXiv.2606.12704</span>
+
+<span class="sd">as summarised in MACE's fine-tuning guidance</span>
+<span class="sd">(https://mace-docs.readthedocs.io/en/latest/guide/finetuning_guidance.html):</span>
+<span class="sd">learning rate 1e-3, EMA with decay 0.999, gradient clipping at 1.0, no</span>
+<span class="sd">weight decay (it pulls parameters away from the pretrained solution), and</span>
+<span class="sd">constant loss weights (energy 10, forces 10) throughout, since a two-stage</span>
+<span class="sd">force-then-energy schedule can destabilise fine-tuning. Stage two still</span>
+<span class="sd">runs, so MACE writes the ``_stagetwo`` models ALomancy reads, but with the</span>
+<span class="sd">stage-one weights and learning rate. The epoch count (dynamic, as from</span>
+<span class="sd">scratch) and the E0s (isolated-atom DFT) are ALomancy's own choices, not</span>
+<span class="sd">the study's. Multihead (replay) fine-tuning is opt-in</span>
+<span class="sd">(``multiheads_finetuning: true`` or a ``pt_train_file``).</span>
+<span class="sd">"""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">importlib.util</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ase.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">read</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.mlip.base</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">ALomancyTrainer</span><span class="p">,</span>
+    <span class="n">TrainingHistory</span><span class="p">,</span>
+    <span class="n">isolated_atom_reference_energies_by_z</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.utils.training_schedule</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_epochs</span>
+
+<span class="c1"># MACE is imported only where it is used, so the schema, the registry and</span>
+<span class="c1"># get_trainer work in an install without MACE (alomancy[sevennet]). These</span>
+<span class="c1"># three are its entry points here (patched in the trainer tests).</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_mace_calculator</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">mace.calculators</span><span class="w"> </span><span class="kn">import</span> <span class="n">MACECalculator</span>
+
+    <span class="k">return</span> <span class="n">MACECalculator</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_mace_arg_parser</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">mace</span><span class="w"> </span><span class="kn">import</span> <span class="n">tools</span>
+
+    <span class="k">return</span> <span class="n">tools</span><span class="o">.</span><span class="n">build_default_arg_parser</span><span class="p">()</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_mace_run</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">mace.cli.run_train</span><span class="w"> </span><span class="kn">import</span> <span class="n">run</span>
+
+    <span class="n">run</span><span class="p">(</span><span class="n">args</span><span class="p">)</span>
+
+
+<span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+
+<span class="c1"># Defaults for training.mace_kwargs, merged under the user's settings. Also</span>
+<span class="c1"># shown, fully resolved, by the workflow's config summary.</span>
+<span class="c1"># max_num_epochs: "dynamic" (utils/training_schedule.py) rather than MACE's</span>
+<span class="c1"># own 2048, which assumes separately tuned early stopping. E0s has no entry:</span>
+<span class="c1"># it defaults to the database's IsolatedAtom energies at train time.</span>
+<span class="n">_MACE_KWARGS_DEFAULTS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"energy_key"</span><span class="p">:</span> <span class="s2">"REF_energy"</span><span class="p">,</span>
+    <span class="s2">"forces_key"</span><span class="p">:</span> <span class="s2">"REF_forces"</span><span class="p">,</span>
+    <span class="s2">"max_num_epochs"</span><span class="p">:</span> <span class="s2">"dynamic"</span><span class="p">,</span>
+    <span class="s2">"compute_stress"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="s2">"model"</span><span class="p">:</span> <span class="s2">"MACE"</span><span class="p">,</span>
+    <span class="s2">"correlation"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span>
+    <span class="s2">"device"</span><span class="p">:</span> <span class="s2">"cuda"</span><span class="p">,</span>
+    <span class="s2">"ema"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="s2">"energy_weight"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="s2">"forces_weight"</span><span class="p">:</span> <span class="mi">10</span><span class="p">,</span>
+    <span class="s2">"error_table"</span><span class="p">:</span> <span class="s2">"PerAtomMAE"</span><span class="p">,</span>
+    <span class="s2">"eval_interval"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="s2">"max_L"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
+    <span class="s2">"num_channels"</span><span class="p">:</span> <span class="mi">128</span><span class="p">,</span>
+    <span class="s2">"num_interactions"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
+    <span class="s2">"patience"</span><span class="p">:</span> <span class="mi">30</span><span class="p">,</span>
+    <span class="s2">"r_max"</span><span class="p">:</span> <span class="mf">5.0</span><span class="p">,</span>
+    <span class="s2">"restart_latest"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="s2">"save_cpu"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="s2">"scheduler_patience"</span><span class="p">:</span> <span class="mi">15</span><span class="p">,</span>
+    <span class="s2">"swa"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="s2">"batch_size"</span><span class="p">:</span> <span class="mi">16</span><span class="p">,</span>
+    <span class="s2">"valid_batch_size"</span><span class="p">:</span> <span class="mi">16</span><span class="p">,</span>
+    <span class="s2">"distributed"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="c1"># Merged between _MACE_KWARGS_DEFAULTS and the user's mace_kwargs for a naive</span>
+<span class="c1"># fine-tune of a foundation model (_is_naive_finetune): Tompa et al. 2026,</span>
+<span class="c1"># arXiv:2606.12704, naive row of MACE's fine-tuning guidance (module</span>
+<span class="c1"># docstring). amsgrad, rms_forces_scaling and float64 are MACE's own</span>
+<span class="c1"># defaults already.</span>
+<span class="n">_MACE_NAIVE_FINETUNE_DEFAULTS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"multiheads_finetuning"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="s2">"lr"</span><span class="p">:</span> <span class="mf">1e-3</span><span class="p">,</span>
+    <span class="s2">"ema"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="s2">"ema_decay"</span><span class="p">:</span> <span class="mf">0.999</span><span class="p">,</span>
+    <span class="s2">"clip_grad"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span>
+    <span class="s2">"weight_decay"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span>
+    <span class="s2">"energy_weight"</span><span class="p">:</span> <span class="mi">10</span><span class="p">,</span>
+    <span class="s2">"forces_weight"</span><span class="p">:</span> <span class="mi">10</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="c1"># Stage-two settings a naive fine-tune keeps equal to stage one (constant</span>
+<span class="c1"># loss weights and learning rate), unless set in mace_kwargs. Values are</span>
+<span class="c1"># (stage-one key, MACE's default for it).</span>
+<span class="n">_STAGE_TWO_MIRRORS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"swa_energy_weight"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"energy_weight"</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span>
+    <span class="s2">"swa_forces_weight"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"forces_weight"</span><span class="p">,</span> <span class="mf">100.0</span><span class="p">),</span>
+    <span class="s2">"swa_stress_weight"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"stress_weight"</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span>
+    <span class="s2">"swa_lr"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"lr"</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">),</span>
+<span class="p">}</span>
+
+<span class="c1"># Stage two (SWA) starts at this fraction of the epochs.</span>
+<span class="n">_STAGE_TWO_FRACTION</span> <span class="o">=</span> <span class="mf">0.8</span>
+
+<span class="n">_TRITON_WARNED</span> <span class="o">=</span> <span class="kc">False</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_warn_triton_cache_once</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Warn, once per process and only when MACE is used, that triton</span>
+<span class="sd">    kernels need TRITON_CACHE_DIR on nodes without python3-dev."""</span>
+    <span class="k">global</span> <span class="n">_TRITON_WARNED</span>
+    <span class="k">if</span> <span class="n">_TRITON_WARNED</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="n">_TRITON_WARNED</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="n">importlib</span><span class="o">.</span><span class="n">util</span><span class="o">.</span><span class="n">find_spec</span><span class="p">(</span><span class="s2">"torch._native"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="ow">and</span> <span class="s2">"TRITON_CACHE_DIR"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span>
+    <span class="p">):</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"This PyTorch version uses triton for native GPU ops (torch._native). "</span>
+            <span class="s2">"On HPC nodes without python3-dev headers, triton kernel compilation "</span>
+            <span class="s2">"will fail at training time. Set TRITON_CACHE_DIR to a persistent path "</span>
+            <span class="s2">"and pre-warm the cache in an interactive GPU job; see "</span>
+            <span class="s2">"docs/architecture/mlip.md (triton)."</span>
+        <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_write_resolved_mace_epochs</span><span class="p">(</span>
+    <span class="n">fit_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">mace_fit_params</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">replay</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Save the resolved max_num_epochs/start_swa to resolved_mace_epochs.json,</span>
+<span class="sd">    fixed or dynamic alike, so the training-curve plots (mlip_plots.py) can</span>
+<span class="sd">    mark the real stage-two epoch without re-deriving it. A multihead fit</span>
+<span class="sd">    also records the epoch size it was resolved from (_replay_epoch_size)."""</span>
+    <span class="n">payload</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"max_num_epochs"</span><span class="p">:</span> <span class="n">mace_fit_params</span><span class="p">[</span><span class="s2">"max_num_epochs"</span><span class="p">],</span>
+        <span class="s2">"start_swa"</span><span class="p">:</span> <span class="n">mace_fit_params</span><span class="p">[</span><span class="s2">"start_swa"</span><span class="p">],</span>
+    <span class="p">}</span>
+    <span class="k">if</span> <span class="n">replay</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">replay</span><span class="p">)</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">fit_dir</span> <span class="o">/</span> <span class="s2">"resolved_mace_epochs.json"</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">)</span> <span class="k">as</span> <span class="n">fh</span><span class="p">:</span>
+        <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">payload</span><span class="p">,</span> <span class="n">fh</span><span class="p">)</span>
+
+
+<span class="c1"># MACE 0.3.16's own defaults for the multihead settings read below</span>
+<span class="c1"># (mace/tools/arg_parser.py); a value in mace_kwargs overrides each.</span>
+<span class="n">_MACE_MULTIHEAD_DEFAULTS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"multiheads_finetuning"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="s2">"num_samples_pt"</span><span class="p">:</span> <span class="mi">10000</span><span class="p">,</span>
+    <span class="s2">"valid_fraction"</span><span class="p">:</span> <span class="mf">0.1</span><span class="p">,</span>
+    <span class="s2">"real_pt_data_ratio_threshold"</span><span class="p">:</span> <span class="mf">0.1</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="c1"># Foundation models MACE fine-tunes with Materials Project replay data</span>
+<span class="c1"># without a pt_train_file (run_train.py), and the pt_train_file keywords it</span>
+<span class="c1"># downloads and subsamples itself (multihead_tools.prepare_pt_head).</span>
+<span class="n">_MP_FOUNDATION_MODELS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"small"</span><span class="p">,</span> <span class="s2">"medium"</span><span class="p">,</span> <span class="s2">"large"</span><span class="p">)</span>
+<span class="n">_REPLAY_KEYWORDS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"mp"</span><span class="p">,</span> <span class="s2">"omat"</span><span class="p">,</span> <span class="s2">"matpes_pbe"</span><span class="p">,</span> <span class="s2">"matpes_r2scan"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_mace_setting</span><span class="p">(</span><span class="n">mace_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">mace_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">_MACE_MULTIHEAD_DEFAULTS</span><span class="p">[</span><span class="n">key</span><span class="p">])</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_truthy</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""MACE parses its booleans with str2bool; a YAML string "False" would</span>
+<span class="sd">    otherwise be truthy once set directly on its namespace."""</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"false"</span><span class="p">,</span> <span class="s2">"no"</span><span class="p">,</span> <span class="s2">"0"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_naive_finetune</span><span class="p">(</span><span class="n">user_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A foundation model fine-tuned without replay: the user set</span>
+<span class="sd">    foundation_model, and neither multiheads_finetuning: true nor a</span>
+<span class="sd">    pt_train_file (which only means something for multihead)."""</span>
+    <span class="k">if</span> <span class="n">user_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"foundation_model"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="n">user_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"pt_train_file"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="n">multihead</span> <span class="o">=</span> <span class="n">user_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"multiheads_finetuning"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">multihead</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">_truthy</span><span class="p">(</span><span class="n">multihead</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_multihead_replay</span><span class="p">(</span><span class="n">mace_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The replay data MACE will fine-tune with (a keyword or a file path),</span>
+<span class="sd">    or None when it trains a single head. Mirrors run_train.py: with a</span>
+<span class="sd">    foundation model, multihead mode is on by default, but MACE silently</span>
+<span class="sd">    turns it off for a foundation model outside small/medium/large unless</span>
+<span class="sd">    pt_train_file is given -- logged here, since that's easy to miss.</span>
+<span class="sd">    A user ``heads`` dict is left to MACE (returns None)."""</span>
+    <span class="n">foundation</span> <span class="o">=</span> <span class="n">mace_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"foundation_model"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">foundation</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="s2">"heads"</span> <span class="ow">in</span> <span class="n">mace_kwargs</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">_truthy</span><span class="p">(</span><span class="n">_mace_setting</span><span class="p">(</span><span class="n">mace_kwargs</span><span class="p">,</span> <span class="s2">"multiheads_finetuning"</span><span class="p">)):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">pt_train_file</span> <span class="o">=</span> <span class="n">mace_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"pt_train_file"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">pt_train_file</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">foundation</span> <span class="ow">in</span> <span class="n">_MP_FOUNDATION_MODELS</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s2">"mp"</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"foundation_model </span><span class="si">%s</span><span class="s2"> is not a Materials Project model and "</span>
+            <span class="s2">"mace_kwargs.pt_train_file is unset, so MACE turns multihead "</span>
+            <span class="s2">"fine-tuning off and fine-tunes every weight on this data alone. "</span>
+            <span class="s1">'Set pt_train_file (e.g. "mp" or a replay .xyz) for replay '</span>
+            <span class="s2">"fine-tuning."</span><span class="p">,</span>
+            <span class="n">foundation</span><span class="p">,</span>
+            <span class="n">extra</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"multihead_finetuning_disabled"</span><span class="p">,</span>
+                <span class="s2">"data"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"foundation_model"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">foundation</span><span class="p">)},</span>
+            <span class="p">},</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">pt_train_file</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_atomic_numbers_arg</span><span class="p">(</span><span class="n">mace_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">elements</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Set MACE's atomic_numbers from general.elements, in place, for a</span>
+<span class="sd">    multihead fit: MACE filters its replay data by these elements only</span>
+<span class="sd">    (assemble_replay_data passes args.atomic_numbers), and any</span>
+<span class="sd">    filter_type_pt but "none" raises without them. A user value wins; one</span>
+<span class="sd">    missing an element of general.elements is warned about."""</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">ast</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">ase.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">atomic_numbers</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">elements</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="n">wanted</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">({</span><span class="n">atomic_numbers</span><span class="p">[</span><span class="n">el</span><span class="p">]</span> <span class="k">for</span> <span class="n">el</span> <span class="ow">in</span> <span class="n">elements</span><span class="p">})</span>
+    <span class="n">given</span> <span class="o">=</span> <span class="n">mace_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"atomic_numbers"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">given</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">mace_kwargs</span><span class="p">[</span><span class="s2">"atomic_numbers"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">wanted</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="n">given_z</span> <span class="o">=</span> <span class="n">ast</span><span class="o">.</span><span class="n">literal_eval</span><span class="p">(</span><span class="n">given</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">given</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="n">given</span>
+    <span class="n">missing</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">wanted</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">given_z</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"mace_kwargs.atomic_numbers </span><span class="si">%s</span><span class="s2"> misses </span><span class="si">%s</span><span class="s2"> from general.elements </span><span class="si">%s</span><span class="s2">: "</span>
+            <span class="s2">"MACE's replay data won't cover them."</span><span class="p">,</span>
+            <span class="n">given</span><span class="p">,</span>
+            <span class="n">missing</span><span class="p">,</span>
+            <span class="n">elements</span><span class="p">,</span>
+        <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_replay_structures</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">fit_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">mace_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""How many replay structures MACE trains the pretraining head on,</span>
+<span class="sd">    before its validation split. A keyword source is subsampled to</span>
+<span class="sd">    num_samples_pt: padded up to it by default, and without padding either</span>
+<span class="sd">    cut to exactly it or MACE raises, so the number is exact whenever</span>
+<span class="sd">    training runs. A file source is used whole (MACE resolves it from the</span>
+<span class="sd">    fit directory)."""</span>
+    <span class="k">if</span> <span class="n">source</span> <span class="ow">in</span> <span class="n">_REPLAY_KEYWORDS</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">_mace_setting</span><span class="p">(</span><span class="n">mace_kwargs</span><span class="p">,</span> <span class="s2">"num_samples_pt"</span><span class="p">))</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">ase.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">iread</span>
+
+    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">is_absolute</span><span class="p">():</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="n">fit_dir</span> <span class="o">/</span> <span class="n">path</span>
+    <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">iread</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="s2">":"</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_replay_epoch_size</span><span class="p">(</span>
+    <span class="n">mace_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">n_train</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">fit_dir</span><span class="p">:</span> <span class="n">Path</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The structures one MACE multihead epoch goes through, by head,</span>
+<span class="sd">    mirroring MACE 0.3.16:</span>
+<span class="sd">    - replay train split: MACE keeps valid_fraction of the replay data for</span>
+<span class="sd">      validation unless pt_valid_file is given</span>
+<span class="sd">      (data.utils.random_train_valid_split:</span>
+<span class="sd">      min(n - int(valid_fraction * n), n - 1));</span>
+<span class="sd">    - fine-tuning copies: when this data is under real_pt_data_ratio_threshold</span>
+<span class="sd">      of the replay train split, MACE adds int(threshold / ratio) copies of</span>
+<span class="sd">      it (run_train.py, "increasing the number of configurations in the</span>
+<span class="sd">      fine-tuning heads")."""</span>
+    <span class="n">n_replay</span> <span class="o">=</span> <span class="n">_replay_structures</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">fit_dir</span><span class="p">,</span> <span class="n">mace_kwargs</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">mace_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"pt_valid_file"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">n_replay</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="n">n_replay_train</span> <span class="o">=</span> <span class="n">n_replay</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">valid_fraction</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">_mace_setting</span><span class="p">(</span><span class="n">mace_kwargs</span><span class="p">,</span> <span class="s2">"valid_fraction"</span><span class="p">))</span>
+        <span class="n">n_replay_train</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">n_replay</span> <span class="o">-</span> <span class="nb">int</span><span class="p">(</span><span class="n">valid_fraction</span> <span class="o">*</span> <span class="n">n_replay</span><span class="p">),</span> <span class="n">n_replay</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">copies</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">if</span> <span class="n">n_replay_train</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">threshold</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">_mace_setting</span><span class="p">(</span><span class="n">mace_kwargs</span><span class="p">,</span> <span class="s2">"real_pt_data_ratio_threshold"</span><span class="p">))</span>
+        <span class="n">ratio</span> <span class="o">=</span> <span class="n">n_train</span> <span class="o">/</span> <span class="n">n_replay_train</span>
+        <span class="k">if</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">ratio</span> <span class="o">&lt;</span> <span class="n">threshold</span><span class="p">:</span>
+            <span class="n">copies</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">threshold</span> <span class="o">/</span> <span class="n">ratio</span><span class="p">)</span>
+    <span class="n">n_fine_tuning</span> <span class="o">=</span> <span class="n">n_train</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">copies</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"replay_structures"</span><span class="p">:</span> <span class="n">n_replay</span><span class="p">,</span>
+        <span class="s2">"replay_train_structures"</span><span class="p">:</span> <span class="n">n_replay_train</span><span class="p">,</span>
+        <span class="s2">"fine_tuning_copies"</span><span class="p">:</span> <span class="n">copies</span><span class="p">,</span>
+        <span class="s2">"fine_tuning_train_structures"</span><span class="p">:</span> <span class="n">n_fine_tuning</span><span class="p">,</span>
+        <span class="s2">"epoch_train_structures"</span><span class="p">:</span> <span class="n">n_replay_train</span> <span class="o">+</span> <span class="n">n_fine_tuning</span><span class="p">,</span>
+    <span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_apply_compute_stress_defaults</span><span class="p">(</span><span class="n">mace_fit_params</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">compute_stress</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Enable stress training when requested, in place.</span>
+
+<span class="sd">    setdefault, so a user's own loss/stress_key (e.g. "huber", "universal")</span>
+<span class="sd">    wins. A bare stress_key does nothing on its own: MACE only trains on</span>
+<span class="sd">    stress when loss is "stress"/"huber"/"universal".</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">compute_stress</span><span class="p">:</span>
+        <span class="n">mace_fit_params</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"stress_key"</span><span class="p">,</span> <span class="s2">"REF_stresses"</span><span class="p">)</span>
+        <span class="n">mace_fit_params</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"loss"</span><span class="p">,</span> <span class="s2">"stress"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_mace_e0s_arg</span><span class="p">(</span><span class="n">e0s</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""{element symbol or atomic number: energy (eV)} -&gt; the string MACE's</span>
+<span class="sd">    E0s argument expects: a dict literal keyed by atomic number, e.g.</span>
+<span class="sd">    ``"{1: -13.6, 8: -432.1}"``."""</span>
+    <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">isolated_atom_reference_energies_by_z</span><span class="p">(</span><span class="n">e0s</span><span class="p">,</span> <span class="s2">"mace_kwargs.E0s"</span><span class="p">))</span>
+
+
+<div class="viewcode-block" id="MaceTrainer">
+<a class="viewcode-back" href="../../../../reference/api/mlip.html#alomancy.mlip.mace.trainer.MaceTrainer">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">MaceTrainer</span><span class="p">(</span><span class="n">ALomancyTrainer</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""MACE backend (training.trainer: mace, settings in training.mace_kwargs)."""</span>
+
+    <span class="n">NAME</span> <span class="o">=</span> <span class="s2">"mace"</span>
+    <span class="n">REQUIRES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"mace"</span><span class="p">,)</span>
+    <span class="n">INSTALL_EXTRA</span> <span class="o">=</span> <span class="s2">"mace"</span>
+    <span class="n">KWARGS_KEY</span> <span class="o">=</span> <span class="s2">"mace_kwargs"</span>
+    <span class="n">KWARGS_DEFAULTS</span> <span class="o">=</span> <span class="n">_MACE_KWARGS_DEFAULTS</span>
+    <span class="n">ISOLATED_ATOM_ENERGIES_KWARG</span> <span class="o">=</span> <span class="s2">"E0s"</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"training"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""As ALomancyTrainer, plus the naive fine-tuning defaults merged</span>
+<span class="sd">        between the MACE defaults and the user's mace_kwargs when a</span>
+<span class="sd">        foundation model is fine-tuned without replay (module docstring)."""</span>
+        <span class="n">_warn_triton_cache_once</span><span class="p">()</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_user_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">KWARGS_KEY</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">naive_finetune</span> <span class="o">=</span> <span class="n">_is_naive_finetune</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_user_kwargs</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">naive_finetune</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">kwargs</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">KWARGS_DEFAULTS</span><span class="p">,</span>
+                <span class="o">**</span><span class="n">_MACE_NAIVE_FINETUNE_DEFAULTS</span><span class="p">,</span>
+                <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_user_kwargs</span><span class="p">,</span>
+            <span class="p">}</span>
+
+<div class="viewcode-block" id="MaceTrainer.model_path">
+<a class="viewcode-back" href="../../../../reference/api/mlip.html#alomancy.mlip.mace.trainer.MaceTrainer.model_path">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">model_path</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fit_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">Path</span><span class="p">(</span><span class="n">fit_dir</span><span class="p">)</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">_stagetwo.model"</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">compiled_model_path</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fit_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">Path</span><span class="p">(</span><span class="n">fit_dir</span><span class="p">)</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">_stagetwo_compiled.model"</span>
+
+<div class="viewcode-block" id="MaceTrainer.deployable_model_path">
+<a class="viewcode-back" href="../../../../reference/api/mlip.html#alomancy.mlip.mace.trainer.MaceTrainer.deployable_model_path">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">deployable_model_path</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fit_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The compiled model, or None (best_model/ is then left as it was)."""</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">compiled_model_path</span><span class="p">(</span><span class="n">fit_dir</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">path</span> <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="MaceTrainer.cleanup_paths">
+<a class="viewcode-back" href="../../../../reference/api/mlip.html#alomancy.mlip.mace.trainer.MaceTrainer.cleanup_paths">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">cleanup_paths</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fit_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Once the compiled model exists: checkpoints/ (MACE only needs it to</span>
+<span class="sd">        restore its best state before writing that model) and the stage-one</span>
+<span class="sd">        models &lt;name&gt;.model / &lt;name&gt;_compiled.model (about 88 MB each),</span>
+<span class="sd">        which nothing reads -- evaluation, MD and prediction use the</span>
+<span class="sd">        uncompiled stage-two model, results/best_model/ the compiled one."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">compiled_model_path</span><span class="p">(</span><span class="n">fit_dir</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="k">return</span> <span class="p">[]</span>
+        <span class="n">fit_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">fit_dir</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="n">fit_dir</span> <span class="o">/</span> <span class="s2">"checkpoints"</span><span class="p">,</span>
+            <span class="n">fit_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">.model"</span><span class="p">,</span>
+            <span class="n">fit_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">_compiled.model"</span><span class="p">,</span>
+        <span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="MaceTrainer.format_isolated_atom_energies">
+<a class="viewcode-back" href="../../../../reference/api/mlip.html#alomancy.mlip.mace.trainer.MaceTrainer.format_isolated_atom_energies">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">format_isolated_atom_energies</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">energies</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_mace_e0s_arg</span><span class="p">(</span><span class="n">energies</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="MaceTrainer.get_calculator">
+<a class="viewcode-back" href="../../../../reference/api/mlip.html#alomancy.mlip.mace.trainer.MaceTrainer.get_calculator">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_calculator</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">model_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">device</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+
+        <span class="n">device</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">device</span>
+            <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"device"</span><span class="p">)</span>
+            <span class="ow">or</span> <span class="p">(</span><span class="s2">"cuda"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span> <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">_mace_calculator</span><span class="p">(</span>
+            <span class="n">model_paths</span><span class="o">=</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">model_path</span><span class="p">)],</span>
+            <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span>
+            <span class="n">default_dtype</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"default_dtype"</span><span class="p">,</span> <span class="s2">"float64"</span><span class="p">),</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="MaceTrainer.get_torchsim_model">
+<a class="viewcode-back" href="../../../../reference/api/mlip.html#alomancy.mlip.mace.trainer.MaceTrainer.get_torchsim_model">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_torchsim_model</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">model_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">device</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">dtype</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">compute_stress</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""MACE's own torch-sim wrapper (mace.calculators.mace_torchsim) on</span>
+<span class="sd">        the uncompiled stage-two model, as get_calculator. Building a MACE</span>
+<span class="sd">        model can change torch's global default dtype; it is restored."""</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">mace.calculators.mace_torchsim</span><span class="w"> </span><span class="kn">import</span> <span class="n">MaceTorchSimModel</span>
+
+        <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.mlip.torchsim_engine</span><span class="w"> </span><span class="kn">import</span> <span class="n">torch_device</span><span class="p">,</span> <span class="n">torch_dtype</span>
+
+        <span class="n">default_dtype</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">get_default_dtype</span><span class="p">()</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">MaceTorchSimModel</span><span class="p">(</span>
+                <span class="nb">str</span><span class="p">(</span><span class="n">model_path</span><span class="p">),</span>
+                <span class="n">device</span><span class="o">=</span><span class="n">torch_device</span><span class="p">(</span><span class="n">device</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"device"</span><span class="p">)),</span>
+                <span class="n">dtype</span><span class="o">=</span><span class="n">torch_dtype</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"default_dtype"</span><span class="p">,</span> <span class="s2">"float64"</span><span class="p">)),</span>
+                <span class="n">compute_forces</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                <span class="n">compute_stress</span><span class="o">=</span><span class="n">compute_stress</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">torch</span><span class="o">.</span><span class="n">set_default_dtype</span><span class="p">(</span><span class="n">default_dtype</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="MaceTrainer.get_lammps_mliap_model">
+<a class="viewcode-back" href="../../../../reference/api/mlip.html#alomancy.mlip.mace.trainer.MaceTrainer.get_lammps_mliap_model">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_lammps_mliap_model</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">model_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">cueq</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""MACE's own ML-IAP model (``LAMMPS_MLIAP_MACE``) on the uncompiled</span>
+<span class="sd">        stage-two model, as ``mace create_lammps_model --format mliap`` builds</span>
+<span class="sd">        it, in memory: in default_dtype, converted to cuEquivariance when</span>
+<span class="sd">        *cueq*, with ``lammps_mliap`` on. It moves itself to the GPU LAMMPS</span>
+<span class="sd">        hands it data on (KOKKOS); on a CPU-only KOKKOS build MACE wants</span>
+<span class="sd">        MACE_ALLOW_CPU=true, which the LAMMPS MD worker sets."""</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
+
+        <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">mace.calculators.lammps_mliap_mace</span><span class="w"> </span><span class="kn">import</span> <span class="n">LAMMPS_MLIAP_MACE</span>
+
+        <span class="n">default_dtype</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">get_default_dtype</span><span class="p">()</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">model</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">model_path</span><span class="p">),</span> <span class="n">map_location</span><span class="o">=</span><span class="s2">"cpu"</span><span class="p">,</span> <span class="n">weights_only</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"default_dtype"</span><span class="p">,</span> <span class="s2">"float64"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"float32"</span><span class="p">:</span>
+                <span class="n">model</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">float</span><span class="p">()</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">model</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">double</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">cueq</span><span class="p">:</span>
+                <span class="kn">from</span><span class="w"> </span><span class="nn">mace.cli.convert_e3nn_cueq</span><span class="w"> </span><span class="kn">import</span> <span class="n">run</span> <span class="k">as</span> <span class="n">e3nn_to_cueq</span>
+
+                <span class="n">model</span> <span class="o">=</span> <span class="n">e3nn_to_cueq</span><span class="p">(</span><span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">model</span><span class="p">))</span>
+            <span class="n">model</span><span class="o">.</span><span class="n">lammps_mliap</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="k">return</span> <span class="n">LAMMPS_MLIAP_MACE</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">torch</span><span class="o">.</span><span class="n">set_default_dtype</span><span class="p">(</span><span class="n">default_dtype</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="MaceTrainer.report_section">
+<a class="viewcode-back" href="../../../../reference/api/mlip.html#alomancy.mlip.mace.trainer.MaceTrainer.report_section">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">report_section</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">stats</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.analysis.report.sections</span><span class="w"> </span><span class="kn">import</span> <span class="n">trainer_section</span>
+
+        <span class="k">return</span> <span class="n">trainer_section</span><span class="p">(</span><span class="n">stats</span><span class="p">,</span> <span class="n">trainer</span><span class="o">=</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="MaceTrainer.training_history">
+<a class="viewcode-back" href="../../../../reference/api/mlip.html#alomancy.mlip.mace.trainer.MaceTrainer.training_history">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">training_history</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fit_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TrainingHistory</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""MACE's per-epoch validation records (``results/*_train.txt``), the</span>
+<span class="sd">        stage-two start (resolved_mace_epochs.json) and the epoch MACE</span>
+<span class="sd">        restored its stage-two model from (``logs/*.log``)."""</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">alomancy.analysis.mlip_plots</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+            <span class="n">_parse_training_jsonl</span><span class="p">,</span>
+            <span class="n">_parse_used_epoch</span><span class="p">,</span>
+        <span class="p">)</span>
+
+        <span class="n">fit_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">fit_dir</span><span class="p">)</span>
+        <span class="n">frame</span> <span class="o">=</span> <span class="n">_parse_training_jsonl</span><span class="p">(</span><span class="n">fit_dir</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">seed</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">frame</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">stage_two</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">sidecar</span> <span class="o">=</span> <span class="n">fit_dir</span> <span class="o">/</span> <span class="s2">"resolved_mace_epochs.json"</span>
+        <span class="k">if</span> <span class="n">sidecar</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">stage_two</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">sidecar</span><span class="o">.</span><span class="n">read_text</span><span class="p">())[</span><span class="s2">"start_swa"</span><span class="p">])</span>
+            <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Could not read </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">sidecar</span><span class="p">,</span> <span class="n">exc</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">TrainingHistory</span><span class="p">(</span>
+            <span class="n">frame</span><span class="o">=</span><span class="n">frame</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span><span class="n">split</span><span class="o">=</span><span class="n">pl</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="s2">"valid"</span><span class="p">)),</span>
+            <span class="n">stage_two_epoch</span><span class="o">=</span><span class="n">stage_two</span><span class="p">,</span>
+            <span class="n">selected_epoch</span><span class="o">=</span><span class="n">_parse_used_epoch</span><span class="p">(</span><span class="n">fit_dir</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">seed</span><span class="p">),</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="MaceTrainer.fit">
+<a class="viewcode-back" href="../../../../reference/api/mlip.html#alomancy.mlip.mace.trainer.MaceTrainer.fit">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">fit</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">train_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
+        <span class="n">valid_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">test_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
+        <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+        <span class="n">fit_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">isolated_atom_energies</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+        <span class="n">elements</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Run MACE's own training in *fit_dir*; return the uncompiled model.</span>
+<span class="sd">        In multihead fine-tuning, *elements* (general.elements) become</span>
+<span class="sd">        MACE's atomic_numbers and the replay data counts toward the dynamic</span>
+<span class="sd">        epoch size."""</span>
+        <span class="n">mace_kwargs</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="k">if</span> <span class="s2">"seed"</span> <span class="ow">in</span> <span class="n">mace_kwargs</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"mace_kwargs must not set 'seed' -- it is derived and passed "</span>
+                <span class="s2">"separately (general.seed + fit index)."</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">isolated_atom_energies</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">mace_kwargs</span><span class="p">[</span><span class="s2">"E0s"</span><span class="p">]</span> <span class="o">=</span> <span class="n">isolated_atom_energies</span>
+
+        <span class="n">n_train</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">read</span><span class="p">(</span><span class="n">train_path</span><span class="p">,</span> <span class="s2">":"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"extxyz"</span><span class="p">))</span>
+        <span class="n">n_valid</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">read</span><span class="p">(</span><span class="n">valid_path</span><span class="p">,</span> <span class="s2">":"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"extxyz"</span><span class="p">))</span> <span class="k">if</span> <span class="n">valid_path</span> <span class="k">else</span> <span class="mi">0</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="s2">"Read </span><span class="si">%d</span><span class="s2"> training structure(s), </span><span class="si">%d</span><span class="s2"> validation structure(s)."</span><span class="p">,</span>
+            <span class="n">n_train</span><span class="p">,</span>
+            <span class="n">n_valid</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="c1"># Epochs count train + valid, the pool this loop trains from, plus in</span>
+        <span class="c1"># multihead fine-tuning what MACE adds to every epoch: the replay</span>
+        <span class="c1"># train split and its extra copies of this data.</span>
+        <span class="n">n_epoch</span> <span class="o">=</span> <span class="n">n_train</span> <span class="o">+</span> <span class="n">n_valid</span>
+        <span class="n">replay</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">source</span> <span class="o">=</span> <span class="n">_multihead_replay</span><span class="p">(</span><span class="n">mace_kwargs</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">source</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">_atomic_numbers_arg</span><span class="p">(</span><span class="n">mace_kwargs</span><span class="p">,</span> <span class="n">elements</span><span class="p">)</span>
+            <span class="n">replay</span> <span class="o">=</span> <span class="n">_replay_epoch_size</span><span class="p">(</span><span class="n">mace_kwargs</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">n_train</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="n">fit_dir</span><span class="p">))</span>
+            <span class="n">n_epoch</span> <span class="o">=</span> <span class="n">replay</span><span class="p">[</span><span class="s2">"epoch_train_structures"</span><span class="p">]</span> <span class="o">+</span> <span class="n">n_valid</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                <span class="s2">"Multihead fine-tuning with replay data </span><span class="si">%s</span><span class="s2">: </span><span class="si">%d</span><span class="s2"> replay "</span>
+                <span class="s2">"structure(s), </span><span class="si">%d</span><span class="s2"> in its train split; this data x</span><span class="si">%d</span><span class="s2"> (MACE's "</span>
+                <span class="s2">"copies for a small fine-tuning set); </span><span class="si">%d</span><span class="s2"> structure(s) per epoch."</span><span class="p">,</span>
+                <span class="n">source</span><span class="p">,</span>
+                <span class="n">replay</span><span class="p">[</span><span class="s2">"replay_structures"</span><span class="p">],</span>
+                <span class="n">replay</span><span class="p">[</span><span class="s2">"replay_train_structures"</span><span class="p">],</span>
+                <span class="mi">1</span> <span class="o">+</span> <span class="n">replay</span><span class="p">[</span><span class="s2">"fine_tuning_copies"</span><span class="p">],</span>
+                <span class="n">n_epoch</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="c1"># Control values, not MACE arguments: popped so they never reach MACE.</span>
+        <span class="n">epochs</span> <span class="o">=</span> <span class="n">resolve_epochs</span><span class="p">(</span>
+            <span class="n">mace_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"max_num_epochs"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>
+            <span class="n">mace_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"batch_size"</span><span class="p">,</span> <span class="mi">16</span><span class="p">),</span>
+            <span class="n">n_epoch</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">compute_stress</span> <span class="o">=</span> <span class="n">mace_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"compute_stress"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+
+        <span class="n">mace_fit_params</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="o">**</span><span class="n">mace_kwargs</span><span class="p">,</span>
+            <span class="s2">"train_file"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">train_path</span><span class="p">),</span>
+            <span class="s2">"test_file"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">test_path</span><span class="p">),</span>
+            <span class="s2">"name"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+            <span class="s2">"max_num_epochs"</span><span class="p">:</span> <span class="n">epochs</span><span class="p">,</span>
+            <span class="s2">"start_swa"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="n">epochs</span> <span class="o">*</span> <span class="n">_STAGE_TWO_FRACTION</span><span class="p">)),</span>
+            <span class="s2">"seed"</span><span class="p">:</span> <span class="n">seed</span><span class="p">,</span>
+        <span class="p">}</span>
+        <span class="k">if</span> <span class="s2">"start_swa"</span> <span class="ow">in</span> <span class="n">mace_kwargs</span><span class="p">:</span>
+            <span class="n">mace_fit_params</span><span class="p">[</span><span class="s2">"start_swa"</span><span class="p">]</span> <span class="o">=</span> <span class="n">mace_kwargs</span><span class="p">[</span><span class="s2">"start_swa"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">naive_finetune</span><span class="p">:</span>
+            <span class="c1"># Constant loss weights and learning rate through stage two.</span>
+            <span class="k">for</span> <span class="n">swa_key</span><span class="p">,</span> <span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">mace_default</span><span class="p">)</span> <span class="ow">in</span> <span class="n">_STAGE_TWO_MIRRORS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="k">if</span> <span class="n">swa_key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_user_kwargs</span><span class="p">:</span>
+                    <span class="n">mace_fit_params</span><span class="p">[</span><span class="n">swa_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">mace_fit_params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">mace_default</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">valid_path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">mace_fit_params</span><span class="p">[</span><span class="s2">"valid_file"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">valid_path</span><span class="p">)</span>
+        <span class="n">_apply_compute_stress_defaults</span><span class="p">(</span><span class="n">mace_fit_params</span><span class="p">,</span> <span class="n">compute_stress</span><span class="p">)</span>
+        <span class="n">_write_resolved_mace_epochs</span><span class="p">(</span><span class="n">fit_dir</span><span class="p">,</span> <span class="n">mace_fit_params</span><span class="p">,</span> <span class="n">replay</span><span class="p">)</span>
+
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"MACE fit parameters:"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">mace_fit_params</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"  </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+
+        <span class="n">parser</span> <span class="o">=</span> <span class="n">_mace_arg_parser</span><span class="p">()</span>
+        <span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">([</span><span class="s2">"--name"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">])</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">mace_fit_params</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="nb">setattr</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+
+        <span class="n">orig_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">()</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">chdir</span><span class="p">(</span><span class="n">fit_dir</span><span class="p">)</span>
+            <span class="n">_mace_run</span><span class="p">(</span><span class="n">args</span><span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">chdir</span><span class="p">(</span><span class="n">orig_dir</span><span class="p">)</span>
+        <span class="n">model</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_path</span><span class="p">(</span><span class="n">fit_dir</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">model</span> <span class="k">if</span> <span class="n">model</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="kc">None</span></div>
+</div>
+
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2025-2026, Julian Holland
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../../../_static/documentation_options.js?v=8eb7e310"></script>
+    <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../../_static/copybutton.js?v=fd10adb8"></script>
+    </body>
+</html>

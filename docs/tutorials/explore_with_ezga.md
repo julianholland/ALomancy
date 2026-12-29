@@ -79,7 +79,7 @@ structure_generation:
   hpc: "my_gpu_hpc"                  # EZGA relaxes with the model: use a GPU
   structure_selection_kwargs:        # which training structures may seed EZGA
     selectable_configs: ["init_MP", "init_amorphous"]  # (+ every earlier loop's picks)
-  ezga_kwargs:                       # EZGA's own config, plus ALomancy's two keys
+  ezga_kwargs:                       # EZGA's own config, plus ALomancy's keys
     structure_selection_kwargs:
       num_of_seeds: 8                # diverse training structures to start from
     hise:
@@ -128,7 +128,10 @@ initialization could become seeds.
 `ezga_kwargs.structure_selection_kwargs.num_of_seeds` (default 8) caps how many of
 them start the search. They are chosen for diversity with `general.seed`, so a
 restart picks the same ones. Set `enforce_chemical_diversity: true` to prefer
-distinct formulas.
+distinct formulas. `min_cell_width` (Å, off by default) repeats each seed along its
+periodic cell vectors until it is at least that wide, so that molecules fit on a
+slab cut in its smallest cell (see
+[Put molecules on the surfaces with EZGA](../how-to/add_surfaces.md#put-molecules-on-the-surfaces-with-ezga)).
 
 ## Configure EZGA through `ezga_kwargs`
 
@@ -139,9 +142,10 @@ distinct formulas.
 when the workflow is built, so a typo or an unknown mutation fails at startup,
 not hours into the run.
 
-ALomancy adds two keys of its own, removed before EZGA sees the config:
-`structure_selection_kwargs` (see [Choose the seeds](#choose-the-seeds)) and
-`local`. `local: true` runs EZGA in the driver process instead of as a job, for
+ALomancy adds keys of its own, removed before EZGA sees the config:
+`structure_selection_kwargs` (see [Choose the seeds](#choose-the-seeds)),
+`local`, and `atom_mutation_elements`, `atom_mutation_constraints` and
+`extra_mutation_funcs` (see [Set the mutations](#set-the-mutations)). `local: true` runs EZGA in the driver process instead of as a job, for
 tests and small runs.
 
 ALomancy sets these itself, and setting them raises an error:
@@ -202,10 +206,28 @@ import path) and its arguments. ALomancy's own factories, all in
 `alomancy.structure_generation.ezga.generate_structures`, are:
 
 - `bounded_mutation_add` (`species`, `max_atoms`, `bound`, `slab`,
-  `collision_tolerance`)
-- `bounded_mutation_remove` (`species`, `min_atoms`)
-- `bounded_mutation_remove_molecule` (`molecule`, `min_atoms`): removes one whole
-  molecule
+  `collision_tolerance`, `constraints`): adds atoms. With a molecule it rarely finds
+  a place (methane on Pd(111) never did), so add molecules with
+  `mutation_add_adsorbate`
+- `bounded_mutation_remove` (`species`, `min_atoms`, `constraints`)
+- `mutation_add_adsorbate` (`molecule`, `orientation`, `height`,
+  `surface_elements`, `max_atoms`, `max_molecules`, `collision_tolerance`,
+  `min_vacuum`, `max_tries`): puts one whole molecule, or with an element symbol one adatom, on
+  top of a slab
+  (see [Explore molecules on a metal surface with EZGA](molecules_on_surfaces.md))
+- `bounded_mutation_remove_molecule` (`molecule`, `min_atoms`, `constraints`,
+  `fragments`): removes one whole molecule, or with `fragments: true` a piece of a
+  dissociated one
+
+`constraints` is a list of EZGA constraints: an atom is a candidate for the
+mutation only if every one of them holds. EZGA's own are in
+`ezga.variation.mutation` (`component_is_in_range`, `species_is`, ...).
+`alomancy.structure_generation.ezga.constraints.slab_layers` selects the top,
+bottom, outer or central layers of a slab, unaffected by molecules on top (see
+[Change the top layer of the slab, not its centre](../how-to/add_surfaces.md#change-the-top-layer-of-the-slab-not-its-centre)).
+`atom_mutation_constraints` puts constraints on the default rattle, add, remove and
+swap mutations, and `simulator.calculator.constraints` freezes the atoms they select
+while the model relaxes.
 
 ### No molecules: the automatic mutations
 
@@ -253,10 +275,9 @@ structure_generation:
     local: true
     atom_mutation_elements: ["Pd"]
     extra_mutation_funcs:
-      - type: "alomancy.structure_generation.ezga.generate_structures.bounded_mutation_add"
-        species: ["smiles-C"]      # CH4
-        bound: ["Pd"]              # placed next to Pd atoms
-        slab: true                 # on the surface side of a slab
+      - type: "alomancy.structure_generation.ezga.generate_structures.mutation_add_adsorbate"
+        molecule: "smiles-C"       # CH4
+        surface_elements: ["Pd"]   # on the Pd surface of a slab
         max_atoms: 60
       - type: "alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove_molecule"
         molecule: "smiles-C"
@@ -282,7 +303,7 @@ structure_generation:
       - {type: "ezga.variation.mutation.mutation_random_strain", max_strain: 0.02}
       - {type: "alomancy.structure_generation.ezga.generate_structures.bounded_mutation_add", species: ["Pd"], max_atoms: 60}
       - {type: "alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove", species: "Pd", min_atoms: 20}
-      - {type: "alomancy.structure_generation.ezga.generate_structures.bounded_mutation_add", species: ["smiles-C"], bound: ["Pd"], slab: true, max_atoms: 60}
+      - {type: "alomancy.structure_generation.ezga.generate_structures.mutation_add_adsorbate", molecule: "smiles-C", surface_elements: ["Pd"], max_atoms: 60}
       - {type: "alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove_molecule", molecule: "smiles-C", min_atoms: 20}
 ```
 

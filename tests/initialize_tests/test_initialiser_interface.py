@@ -200,17 +200,9 @@ class TestGenerate:
         assert call_kwargs["num_of_amorphous_structures"] == 20
 
     @pytest.mark.unit
-    def test_stretch_compress_targets_kwargs_is_a_top_level_namespace(
-        self, tmp_path, monkeypatch
-    ):
+    def test_mp_max_num_of_atoms_passed_through(self, tmp_path, monkeypatch):
         monkeypatch.chdir(tmp_path)
-        config = self._config(
-            mp_kwargs={"max_num_of_atoms": 30},
-            stretch_compress_targets_kwargs={
-                "num_of_stretch_compress_per_target": 7,
-                "max_lattice_deformation": 0.5,
-            },
-        )
+        config = self._config(mp_kwargs={"max_num_of_atoms": 30})
         with patch(f"{_MODULE}.create_initialization_atoms_list") as mock_create:
             mock_create.return_value = []
             generate(
@@ -224,117 +216,8 @@ class TestGenerate:
 
         call_kwargs = mock_create.call_args.kwargs
         assert call_kwargs["max_num_of_atoms"] == 30
-        assert call_kwargs["num_of_stretch_compress_per_target"] == 7
-        assert call_kwargs["max_lattice_deformation"] == 0.5
-
-    @pytest.mark.unit
-    def test_stretch_compress_targets_disabled_forces_count_to_zero(
-        self, tmp_path, monkeypatch
-    ):
-        monkeypatch.chdir(tmp_path)
-        config = self._config(
-            stretch_compress_targets_kwargs={
-                "enabled": False,
-                "num_of_stretch_compress_per_target": 7,
-            },
-        )
-        with patch(f"{_MODULE}.create_initialization_atoms_list") as mock_create:
-            mock_create.return_value = []
-            generate(
-                config,
-                base_name="al_loop_0",
-                name="initialization",
-                elements=["H"],
-                hpc={},
-                max_time="1H",
-            )
-
-        assert mock_create.call_args.kwargs["num_of_stretch_compress_per_target"] == 0
-
-    @pytest.mark.unit
-    def test_target_config_types_and_seed_passed_through(self, tmp_path, monkeypatch):
-        monkeypatch.chdir(tmp_path)
-        with patch(f"{_MODULE}.create_initialization_atoms_list") as mock_create:
-            mock_create.return_value = []
-            generate(
-                self._config(),
-                base_name="al_loop_0",
-                name="initialization",
-                elements=["H"],
-                hpc={},
-                max_time="1H",
-                target_config_types=["init_MP", "init_amorphous"],
-                seed=42,
-            )
-
-        call_kwargs = mock_create.call_args.kwargs
-        assert call_kwargs["target_config_types"] == ["init_MP", "init_amorphous"]
-        assert call_kwargs["rattle_seed"] == 42
-
-    @pytest.mark.unit
-    def test_rattle_disabled_by_default(self, tmp_path, monkeypatch):
-        monkeypatch.chdir(tmp_path)
-        with patch(f"{_MODULE}.create_initialization_atoms_list") as mock_create:
-            mock_create.return_value = []
-            generate(
-                self._config(),
-                base_name="al_loop_0",
-                name="initialization",
-                elements=["H"],
-                hpc={},
-                max_time="1H",
-            )
-
-        call_kwargs = mock_create.call_args.kwargs
-        assert call_kwargs["num_of_rattled_per_target"] == 0
-        assert call_kwargs["rattle_standard_deviation"] is None
-
-    @pytest.mark.unit
-    def test_rattle_enabled_reads_its_own_namespace(self, tmp_path, monkeypatch):
-        monkeypatch.chdir(tmp_path)
-        config = self._config(
-            rattle_target_structures={
-                "enabled": True,
-                "num_of_rattled_per_target": 9,
-                "rattle_standard_deviation": 0.03,
-            },
-        )
-        with patch(f"{_MODULE}.create_initialization_atoms_list") as mock_create:
-            mock_create.return_value = []
-            generate(
-                config,
-                base_name="al_loop_0",
-                name="initialization",
-                elements=["H"],
-                hpc={},
-                max_time="1H",
-            )
-
-        call_kwargs = mock_create.call_args.kwargs
-        assert call_kwargs["num_of_rattled_per_target"] == 9
-        assert call_kwargs["rattle_standard_deviation"] == 0.03
-
-    @pytest.mark.unit
-    def test_rattle_enabled_without_standard_deviation_uses_the_default(
-        self, tmp_path, monkeypatch
-    ):
-        """No rattle_standard_deviation: None is passed on, and the rattle
-        uses 3% of each structure's nearest-neighbour distance
-        (initialize/rattle.py, tested there)."""
-        monkeypatch.chdir(tmp_path)
-        config = self._config(
-            rattle_target_structures={"enabled": True},
-        )
-        with patch(f"{_MODULE}.create_initialization_atoms_list") as create:
-            generate(
-                config,
-                base_name="al_loop_0",
-                name="initialization",
-                elements=["H"],
-                hpc={},
-                max_time="1H",
-            )
-        assert create.call_args.kwargs["rattle_standard_deviation"] is None
+        # Stretch/compress and rattle are a later stage (test_stages.py).
+        assert "num_of_stretch_compress_per_target" not in call_kwargs
 
     @pytest.mark.unit
     def test_partial_generation_when_needs_given(self, tmp_path, monkeypatch):

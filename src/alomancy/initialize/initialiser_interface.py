@@ -19,8 +19,8 @@ all passed as explicit keyword arguments by the skeleton rather than read
 from `config` (matching how `name`/`hpc`/`max_time` already are):
 `elements` (general.elements, a list of atomic symbols e.g. ["C", "O"]);
 `target_config_types` (general.committee_uncertainty_kwargs.
-target_config_types -- which of this call's freshly-generated structures
-count as "target" structures for stretch_compress_targets_kwargs/
+target_config_types -- which initialisation structures count as
+"target" structures for stretch_compress_targets_kwargs/
 rattle_target_structures below, reusing the same list already used
 elsewhere to pick out the scientifically-significant structures from
 purely-auxiliary ones like dimers/trimers); and `seed` (general.seed,
@@ -54,10 +54,12 @@ create_initialization_atoms_list, without touching any other namespace.
 `num_of_stretch_compress_per_target`) and `rattle_target_structures`
 (`rattle_standard_deviation`, `num_of_rattled_per_target`) are each a
 sibling of `mp_kwargs`, not nested inside it -- both apply to *every*
-freshly-generated structure this call produces whose config_type is
-listed in `target_config_types` (see above), not just Materials Project
-ones, so e.g. setting `target_config_types: ["init_MP", "init_amorphous"]`
-makes amorphous structures subject to both too. `rattle_target_structures
+initialisation structure whose config_type is listed in
+`target_config_types` (see above), not just Materials Project ones, so
+e.g. setting `target_config_types: ["init_MP", "init_amorphous"]` makes
+amorphous structures subject to both too. They run in a later stage, on
+the targets' DFT-relaxed geometries from the database
+(initialize/stages.py; compute_needs/generate take the stage). `rattle_target_structures
 .enabled` defaults to `False` (unlike every other namespace here) since
 it's a new capability with no prior default behavior to preserve.
 `rattle_standard_deviation` (Angstrom) defaults to 3% of each structure's
@@ -70,11 +72,33 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ase import Atoms
-from ase.io import read
+from ase.io import read, write
 
 from alomancy.initialize.initialization_structure_list import (
     compute_initialization_needs,
     create_initialization_atoms_list,
+)
+from alomancy.initialize.stages import (
+    DERIVED_CONFIG_TYPES,
+    SURFACE_STAGE,
+    create_derived_atoms_list,
+    derived_needs,
+    parent_structures,
+    projected_derived_counts,
+)
+from alomancy.initialize.stages import (
+    last_stage as _last_stage,
+)
+from alomancy.initialize.surfaces import (
+    SURFACE_CONFIG_TYPE,
+    SURFACE_KWARGS_DEFAULTS,
+    build_slabs,
+    candidate_bulks,
+    create_surface_bulk_atoms_list,
+    resolve_surface_kwargs,
+    slab_needs,
+    surface_bulk_needs,
+    validate_surface_kwargs,
 )
 
 if TYPE_CHECKING:
@@ -173,6 +197,9 @@ _CREATION_KWARGS_DEFAULTS: dict[str, dict[str, Any]] = {
         "lattice_constants": {},
         "volume_per_atom": {},
     },
+    # Slabs of the relaxed bulk structures (initialize/surfaces.py, config_type
+    # init_surface): off by default.
+    "surface_kwargs": dict(SURFACE_KWARGS_DEFAULTS),
 }
 
 # With an evaluator that has no periodic boundary conditions (registry
@@ -196,6 +223,7 @@ _PERIODIC_ONLY_BLOCKS: dict[str, str | None] = {
     "molecules_in_box_kwargs": "molecule_cluster_kwargs",
     "mp_kwargs": None,
     "crystal_structures_kwargs": None,
+    "surface_kwargs": None,
 }
 
 # The keys of one molecules_in_box_kwargs.box_compositions (or
@@ -254,6 +282,10 @@ def _resolve_kwargs(
         densities = [float(d) for d in user["densities_list"]]
         resolved["density_range"] = [min(densities), max(densities)]
     resolved.pop("densities_list", None)
+    if namespace == "surface_kwargs":
+        resolved = resolve_surface_kwargs(user)
+        if not evaluator_supports_periodic and "enabled" not in user:
+            resolved["enabled"] = False
     if namespace == "amorphous_kwargs":
         resolved.pop("seed", None)  # deprecated: general.seed is used
     return resolved
@@ -365,6 +397,10 @@ def validate_kwargs(
             )
     _validate_crystal_structures(
         _resolve_kwargs(config, "crystal_structures_kwargs", periodic), elements
+    )
+    validate_surface_kwargs(
+        _resolve_kwargs(config, "surface_kwargs", periodic),
+        mp_enabled=_resolve_kwargs(config, "mp_kwargs", periodic)["enabled"],
     )
     clusters = _resolve_kwargs(config, "amorphous_cluster_kwargs", periodic)
     if clusters["enabled"]:
@@ -892,20 +928,106 @@ def _cluster_compositions(resolved: dict[str, dict]) -> list[dict] | None:
     return clusters["cluster_compositions"] or None
 
 
+def _derived_counts(resolved: dict[str, dict]) -> tuple[int, int]:
+    """(stretch/compress copies, rattled copies) per target; 0 when off."""
+    stretch = resolved["stretch_compress_targets_kwargs"]
+    rattle = resolved["rattle_target_structures"]
+    return (
+        stretch["num_of_stretch_compress_per_target"] if stretch["enabled"] else 0,
+        rattle["num_of_rattled_per_target"] if rattle["enabled"] else 0,
+    )
+
+
+def last_stage(
+    config: dict,
+    target_config_types: list[str] | None,
+    *,
+    evaluator_supports_periodic: bool = True,
+) -> int:
+    """The last initialisation stage *config* can need
+    (initialize/stages.py): 1, or 2 when stretch/compress or rattle is on
+    for a target made in stage 1."""
+    resolved = _resolve_all(config, evaluator_supports_periodic)
+    return _last_stage(
+        target_config_types,
+        any(_derived_counts(resolved)),
+        surfaces_enabled=resolved["surface_kwargs"]["enabled"],
+    )
+
+
+def projected_test_counts(
+    config: dict,
+    generated: list[Atoms],
+    target_config_types: list[str] | None,
+    *,
+    evaluator_supports_periodic: bool = True,
+) -> dict[str, int]:
+    """The structures later stages will make from *generated* (about to go
+    to DFT), by config_type: the test-set check counts them before any DFT
+    runs. Slabs are projected from the bulks before relaxation
+    (surfaces.candidate_bulks), and their copies from those slabs."""
+    resolved = _resolve_all(config, evaluator_supports_periodic)
+    n_stretch, n_rattle = _derived_counts(resolved)
+    slabs = [
+        slab
+        for bulk in candidate_bulks(generated, resolved["surface_kwargs"])
+        for slab in build_slabs(bulk, resolved["surface_kwargs"], warn=False)
+    ]
+    # Derived structures are never parents themselves.
+    targets = set(target_config_types or []) - set(DERIVED_CONFIG_TYPES)
+    parents = [a for a in generated + slabs if a.info.get("config_type") in targets]
+    counts = projected_derived_counts(
+        parents,
+        num_of_stretch_compress_per_target=n_stretch,
+        max_lattice_deformation=resolved["stretch_compress_targets_kwargs"][
+            "max_lattice_deformation"
+        ],
+        num_of_rattled_per_target=n_rattle,
+    )
+    if slabs:
+        counts[SURFACE_CONFIG_TYPE] = len(slabs)
+    return counts
+
+
 def compute_needs(
     db: "GlobalDatabase",
     config: dict,
     elements: list[str],
     *,
     evaluator_supports_periodic: bool = True,
+    stage: int = 1,
+    target_config_types: list[str] | None = None,
 ) -> dict:
     """Compare DB contents against initialization targets (config's
     structure-type namespaces, plus the shared workflow.elements list) and
-    return what still needs to be generated -- see
-    compute_initialization_needs for the returned dict's shape. The
-    defaults depend on *evaluator_supports_periodic* (kwargs_defaults).
+    return what still needs to be generated in *stage*
+    (initialize/stages.py) -- see compute_initialization_needs for the
+    shape of stage 1's dict. A later stage's dict holds ``derived``
+    (stages.derived_needs: the stretch/compress and rattled copies still
+    missing per relaxed target structure). The defaults depend on
+    *evaluator_supports_periodic* (kwargs_defaults).
     """
     resolved = _resolve_all(config, evaluator_supports_periodic)
+    if stage > 1:
+        n_stretch, n_rattle = _derived_counts(resolved)
+        return {
+            "surfaces": (
+                slab_needs(db, resolved["surface_kwargs"])
+                if stage == SURFACE_STAGE
+                else []
+            ),
+            "derived": derived_needs(
+                db,
+                parent_structures(db, target_config_types, stage),
+                num_of_stretch_compress_per_target=n_stretch,
+                max_lattice_deformation=resolved["stretch_compress_targets_kwargs"][
+                    "max_lattice_deformation"
+                ],
+                num_of_rattled_per_target=n_rattle,
+            )
+            if n_stretch or n_rattle
+            else [],
+        }
     isolated_atom_kwargs = resolved["isolated_atom_kwargs"]
     dimer_kwargs = resolved["dimer_kwargs"]
     trimer_kwargs = resolved["trimer_kwargs"]
@@ -913,7 +1035,7 @@ def compute_needs(
     mp_kwargs = resolved["mp_kwargs"]
     molecule_kwargs = resolved["molecule_kwargs"]
     box_kwargs = resolved["molecules_in_box_kwargs"]
-    return compute_initialization_needs(
+    needs = compute_initialization_needs(
         db=db,
         elements=elements,
         molecules=molecule_kwargs["molecules"] if molecule_kwargs["enabled"] else None,
@@ -939,6 +1061,8 @@ def compute_needs(
             resolved["crystal_structures_kwargs"], elements
         ),
     )
+    needs["surface_bulks"] = surface_bulk_needs(db, resolved["surface_kwargs"])
+    return needs
 
 
 def _generated_structures_path(base_name: str) -> Path:
@@ -967,9 +1091,10 @@ def generate(
     hpc: dict | None = None,  # noqa: ARG001 -- unused (no remote submission); uniform across module categories
     max_time: str | None = None,  # noqa: ARG001 -- unused (no remote submission); uniform across module categories
     needs: dict | None = None,
-    target_config_types: list[str] | None = None,
+    target_config_types: list[str] | None = None,  # noqa: ARG001 -- parents are chosen in compute_needs
     seed: int = 803,
     evaluator_supports_periodic: bool = True,
+    stage: int = 1,
 ) -> list[Atoms]:
     """Generate bootstrap structures (dimers/trimers/amorphous/MP/isolated
     atoms), reading targets from config's structure-type namespaces plus
@@ -982,23 +1107,48 @@ def generate(
     interface uniformity across module categories but unused: initialisation
     runs entirely in the local driver process (the Materials Project fetch
     is a plain network call, not an ExPyRe remote job).
+
+    A *stage* after the first makes the stretch/compress and rattled copies
+    of the relaxed target structures its `needs` (compute_needs with the
+    same stage, required) lists; *base_name* is then that stage's
+    directory (stages.stage_name).
     """
     work_dir = Path("results", base_name)
     work_dir.mkdir(exist_ok=True, parents=True)
     resolved = _resolve_all(config, evaluator_supports_periodic)
+    if stage > 1:
+        if needs is None:
+            raise ValueError(
+                f"Initialisation stage {stage} needs compute_needs' result."
+            )
+        stretch_kwargs = resolved["stretch_compress_targets_kwargs"]
+        rattle_kwargs = resolved["rattle_target_structures"]
+        n_stretch, _ = _derived_counts(resolved)
+        atoms_list = list(needs.get("surfaces") or [])
+        atoms_list += create_derived_atoms_list(
+            needs.get("derived") or [],
+            num_of_stretch_compress_per_target=n_stretch,
+            max_lattice_deformation=stretch_kwargs["max_lattice_deformation"],
+            # None: 3% of each structure's nearest-neighbour distance
+            # (rattle.DEFAULT_RATTLE_FRACTION).
+            rattle_standard_deviation=rattle_kwargs.get("rattle_standard_deviation"),
+            seed=seed,
+        )
+        out_path = _generated_structures_path(base_name)
+        write(out_path, atoms_list, format="extxyz")
+        logger.info("Saved stage %d structures to %s.", stage, out_path)
+        return atoms_list
     isolated_atom_kwargs = resolved["isolated_atom_kwargs"]
     dimer_kwargs = resolved["dimer_kwargs"]
     trimer_kwargs = resolved["trimer_kwargs"]
     amorphous_kwargs = resolved["amorphous_kwargs"]
     mp_kwargs = resolved["mp_kwargs"]
-    stretch_compress_targets_kwargs = resolved["stretch_compress_targets_kwargs"]
-    rattle_kwargs = resolved["rattle_target_structures"]
     molecule_kwargs = resolved["molecule_kwargs"]
     box_kwargs = resolved["molecules_in_box_kwargs"]
     amorphous_cluster_kwargs = resolved["amorphous_cluster_kwargs"]
     molecule_cluster_kwargs = resolved["molecule_cluster_kwargs"]
 
-    return create_initialization_atoms_list(
+    atoms_list = create_initialization_atoms_list(
         work_dir=str(work_dir),
         elements=elements,
         mp_structures=(
@@ -1023,34 +1173,12 @@ def generate(
             if amorphous_kwargs["enabled"]
             else 0
         ),
-        num_of_stretch_compress_per_target=(
-            stretch_compress_targets_kwargs["num_of_stretch_compress_per_target"]
-            if stretch_compress_targets_kwargs["enabled"]
-            else 0
-        ),
         density_range=amorphous_kwargs["density_range"],
-        max_lattice_deformation=stretch_compress_targets_kwargs[
-            "max_lattice_deformation"
-        ],
         max_num_of_atoms=mp_kwargs["max_num_of_atoms"],
         num_of_atoms_per_amorphous=amorphous_kwargs["num_of_atoms_per_amorphous"],
         mp_max_energy_above_hull=mp_kwargs["mp_max_energy_above_hull"],
         composition_list=amorphous_kwargs["composition_list"],
         seed=seed,
-        target_config_types=target_config_types,
-        num_of_rattled_per_target=(
-            rattle_kwargs["num_of_rattled_per_target"]
-            if rattle_kwargs["enabled"]
-            else 0
-        ),
-        # None: 3% of each structure's nearest-neighbour distance
-        # (rattle.DEFAULT_RATTLE_FRACTION).
-        rattle_standard_deviation=(
-            rattle_kwargs.get("rattle_standard_deviation")
-            if rattle_kwargs["enabled"]
-            else None
-        ),
-        rattle_seed=seed,
         isolated_atoms_override=(
             (needs["isolated_atoms"] or None) if needs is not None else None
         ),
@@ -1097,3 +1225,10 @@ def generate(
         ],
         crystal_override=needs.get("crystal_override") if needs is not None else None,
     )
+    surface_bulks = create_surface_bulk_atoms_list(
+        (needs or {}).get("surface_bulks") or []
+    )
+    if surface_bulks:
+        atoms_list += surface_bulks
+        write(_generated_structures_path(base_name), atoms_list, format="extxyz")
+    return atoms_list

@@ -145,6 +145,7 @@ def run_external_property_validation(
         "structures": {},
     }
     missing: list[str] = []
+    references = _combined_references(cfg, by_name, tests_by_structure)
     for name, test_names in tests_by_structure.items():
         atoms = by_name[name]
         entry = {
@@ -163,7 +164,9 @@ def run_external_property_validation(
         for variant in variants:
             entry["aggregate"][variant] = _aggregate(per_model, name, variant)
         for test_name in test_names:
-            comparisons = _compare_test(atoms, test_name, entry, variants)
+            comparisons = _compare_test(
+                references[name][test_name], test_name, entry, variants
+            )
             entry["comparison"][test_name] = comparisons
             if not comparisons:
                 missing.append(f"{name}:{test_name}")
@@ -186,7 +189,12 @@ def run_external_property_validation(
     table.write_csv(out_dir / COMPARISON_FILE)
     if plots:
         for variant in {_BEST, f"{_BEST}{D3_SUFFIX}"} & set(per_model):
-            _plot(per_model[variant], out_dir / "plots" / variant.replace("+", "_"))
+            _plot(
+                per_model[variant],
+                out_dir / "plots" / variant.replace("+", "_"),
+                references,
+                with_dispersion=variant.endswith(D3_SUFFIX),
+            )
         try:
             plot_errors(table, out_dir / "plots" / "errors")
         except Exception as exc:
@@ -400,13 +408,103 @@ def _validate_with(
                 entry["tests"][test_name] = {"error": str(exc)}
             entry["seconds"][test_name] = time.perf_counter() - start
         results[name] = entry
+    for test_name in {t for tests in tests_by_structure.values() for t in tests}:
+        _combine_model(results, test_name, structures, cfg)
     return results
+
+
+def _combine_model(
+    results: dict[str, dict], test_name: str, structures: dict[str, Atoms], cfg: dict
+) -> None:
+    """Run the QoI's ``combine`` (results that need other structures'
+    results, e.g. surface_energy's elemental bulks) over one model's
+    successful *test_name* results, in place."""
+    combine = getattr(resolve("external_property_qoi", test_name), "combine", None)
+    if combine is None:
+        return
+    done = {
+        name: entry["tests"][test_name]
+        for name, entry in results.items()
+        if "error" not in entry["tests"].get(test_name, {"error": None})
+    }
+    if not done:
+        return
+    try:
+        combined = combine(
+            done, {name: _settings(cfg, structures[name], test_name) for name in done}
+        )
+    except Exception as exc:
+        _combine_failed(test_name, exc)
+        return
+    for name, result in combined.items():
+        results[name]["tests"][test_name] = result
+
+
+def _combine_failed(test_name: str, exc: Exception) -> None:
+    logger.warning(
+        "external property validation: combining the %s results failed: %s",
+        test_name,
+        exc,
+        extra={
+            "event": "external_property_validation_test_failed",
+            "data": {"test": test_name, "stage": "combine"},
+        },
+    )
+
+
+def _combined_references(
+    cfg: dict, by_name: dict[str, Atoms], tests_by_structure: dict[str, list[str]]
+) -> dict[str, dict[str, list[dict]]]:
+    """{structure name: {test: reference records}}, the records of a QoI
+    with ``combine`` combined across the structures, per source and level of
+    theory (a binary's surface energies need the elemental bulks' records
+    of the same level)."""
+    records = {
+        name: {test: reference_records(by_name[name], test) for test in tests}
+        for name, tests in tests_by_structure.items()
+    }
+    for test_name in {t for tests in tests_by_structure.values() for t in tests}:
+        combine = getattr(resolve("external_property_qoi", test_name), "combine", None)
+        if combine is None:
+            continue
+        groups: dict[tuple, dict[str, int]] = {}
+        for name, tests in records.items():
+            for i, record in enumerate(tests.get(test_name, [])):
+                group = (record.get("source"), record.get("level_of_theory_id"))
+                groups.setdefault(group, {})[name] = i
+        for members in groups.values():
+            try:
+                combined = combine(
+                    {name: records[name][test_name][i] for name, i in members.items()},
+                    {
+                        name: _settings(cfg, by_name[name], test_name)
+                        for name in members
+                    },
+                )
+            except Exception as exc:
+                _combine_failed(test_name, exc)
+                continue
+            for name, i in members.items():
+                records[name][test_name][i] = combined[name]
+    return records
 
 
 def _is_scalar(value: Any) -> bool:
     """A finite float (ints are counts such as n_atoms, bools flags: neither
     is aggregated)."""
     return isinstance(value, float) and bool(np.isfinite(value))
+
+
+def _flatten(result: dict) -> dict:
+    """*result* with each dict value's entries as ``key[sub]`` (the keys
+    references.compare gives them)."""
+    flat: dict = {}
+    for key, value in result.items():
+        if isinstance(value, dict):
+            flat.update({f"{key}[{sub}]": v for sub, v in value.items()})
+        else:
+            flat[key] = value
+    return flat
 
 
 def _aggregate(per_model: dict, name: str, variant: str) -> dict:
@@ -428,15 +526,17 @@ def _aggregate(per_model: dict, name: str, variant: str) -> dict:
     for test_name, best_result in best_entry["tests"].items():
         if "error" in best_result:
             continue
-        for key, best_value in best_result.items():
+        for key, best_value in _flatten(best_result).items():
             if not _is_scalar(best_value):
                 continue
-            values = [
-                per_model[fit][name]["tests"].get(test_name, {}).get(key)
+            found = [
+                _flatten(per_model[fit][name]["tests"].get(test_name, {})).get(key)
                 for fit in fits
                 if name in per_model[fit]
             ]
-            values = [v for v in values if _is_scalar(v)]
+            values: list[float] = [
+                v for v in found if isinstance(v, float) and _is_scalar(v)
+            ]
             stats: dict[str, Any] = {"best": best_value, "n": len(values)}
             if len(values) >= 2:
                 stats["mean"] = float(np.mean(values))
@@ -446,11 +546,10 @@ def _aggregate(per_model: dict, name: str, variant: str) -> dict:
 
 
 def _compare_test(
-    atoms: Atoms, test_name: str, entry: dict, variants: list[str]
+    records: list[dict], test_name: str, entry: dict, variants: list[str]
 ) -> list[dict]:
     """The best model (each variant) against every comparable reference
-    record of *test_name*."""
-    records = reference_records(atoms, test_name)
+    record of *test_name* (*records*, combined where the QoI combines)."""
     compared_keys = resolve("external_property_qoi", test_name).compared_keys
     comparisons = []
     for variant in variants:
@@ -471,14 +570,33 @@ def _compare_test(
     return comparisons
 
 
-def _plot(results: dict, out_dir: Path) -> None:
-    """Plots of one model's successful tests. A failing plot is logged."""
+def _plot(
+    results: dict,
+    out_dir: Path,
+    references: dict[str, dict[str, list[dict]]],
+    *,
+    with_dispersion: bool,
+) -> None:
+    """Plots of one model's successful tests; a QoI with
+    ``plot_with_references`` gets the comparable reference records too. A
+    failing plot is logged."""
     for name, entry in results.items():
         for test_name, result in entry["tests"].items():
             if "error" in result:
                 continue
             try:
-                resolve("external_property_qoi", test_name).plot(result, out_dir)
+                qoi = resolve("external_property_qoi", test_name)
+                if getattr(qoi, "plot_with_references", False):
+                    qoi.plot(
+                        result,
+                        out_dir,
+                        references=comparable_records(
+                            references.get(name, {}).get(test_name, []),
+                            model_has_dispersion=with_dispersion,
+                        ),
+                    )
+                else:
+                    qoi.plot(result, out_dir)
             except Exception as exc:
                 logger.warning(
                     "external property validation: plot of %s on %s failed: %s",

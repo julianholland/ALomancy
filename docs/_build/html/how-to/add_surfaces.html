@@ -1,0 +1,701 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Read model predictions from the database" href="read_model_predictions.html"><link rel="prev" title="Validate external properties" href="validate_external_properties.html">
+        <link rel="prefetch" href="../_static/alomancy_logo.png" as="image">
+
+    <!-- Generated with Sphinx 9.0.4 and Furo 2025.12.19 -->
+        <title>Add surfaces to the training set - ALomancy 1.5.0.post13</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../index.html"><div class="brand">ALomancy 1.5.0.post13</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../_static/alomancy_logo.png" alt="Logo"/>
+  </div>
+  
+  
+</a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/first_run.html">Run your first active-learning loop</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/bulk_metal_cold_start.html">Train a single bulk metal from a cold start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/explore_with_ezga.html">Explore with EZGA and HiSE</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/molecules_on_surfaces.html">Explore molecules on a metal surface with EZGA</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">How-to guides</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="install.html">Install ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="set_up_an_hpc.html">Set up an HPC system</a></li>
+<li class="toctree-l1"><a class="reference internal" href="swap_modules.html">Swap any stage of the workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="start_from_existing_data.html">Start a run from existing data</a></li>
+<li class="toctree-l1"><a class="reference internal" href="monitor_and_stop_a_run.html">Monitor and stop a run</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fix_common_errors.html">Fix common start-up errors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="label_with_vasp.html">Label structures with VASP</a></li>
+<li class="toctree-l1"><a class="reference internal" href="label_with_fhi_aims.html">Label structures with FHI-aims</a></li>
+<li class="toctree-l1"><a class="reference internal" href="label_with_orca.html">Label structures with ORCA</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fine_tune_a_foundation_model.html">Fine-tune a MACE foundation model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="filter_training_data.html">Filter the training and test sets</a></li>
+<li class="toctree-l1"><a class="reference internal" href="validate_external_properties.html">Validate external properties</a></li>
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Add surfaces to the training set</a></li>
+<li class="toctree-l1"><a class="reference internal" href="read_model_predictions.html">Read model predictions from the database</a></li>
+<li class="toctree-l1"><a class="reference internal" href="curate_formation_energies.html">Curate formation energies and validate the initial MACE models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="customise_report_suggestions.html">Customise report suggestions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="write_a_workflow.html">Write a workflow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="add_an_mlip_trainer.html">Add an MLIP trainer</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../reference/configuration/index.html">Configuration reference</a><input aria-label="Toggle navigation of Configuration reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../reference/configuration/general.html">General settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/configuration/initialization.html">Initialization settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/configuration/training.html">Training settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/configuration/structure_generation.html">Structure generation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/configuration/high_accuracy_evaluation.html">High-accuracy evaluation settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/configuration/external_property_validation.html">External property validation settings</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/cli.html">Command-line reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/modules.html">Modules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/reports.html">Loop reports</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/glossary.html">Glossary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/deprecations.html">Deprecations and planned breaking changes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/changelog.html">Changelog</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../reference/api/index.html">API reference</a><input aria-label="Toggle navigation of API reference" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../reference/api/core.html">Core workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/api/mlip.html">MLIP trainers and engines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/api/structure_generation.html">Structure generation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/api/high_accuracy_evaluation.html">High-accuracy evaluation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/api/database.html">Database</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/api/configs.html">Configuration loading</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/api/remote_submission.html">Remote submission</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/api/external_property_validation.html">External property validation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/api/utils.html">Utilities</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Explanation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/how_alomancy_works.html">How ALomancy works</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/train_test_split.html">Starting data and the train/test split</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Contributing</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contribute to ALomancy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/writing_docs.html">Write documentation</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="https://github.com/julianholland/ALomancy/blob/master/docs/how-to/add_surfaces.md?plain=true" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div><div class="edit-this-page">
+  <a class="muted-link" href="https://github.com/julianholland/ALomancy/edit/master/docs/how-to/add_surfaces.md" rel="edit" title="Edit this page">
+    <svg><use href="#svg-pencil"></use></svg>
+    <span class="visually-hidden">Edit this page</span>
+  </a>
+</div><div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section id="add-surfaces-to-the-training-set">
+<h1>Add surfaces to the training set<a class="headerlink" href="#add-surfaces-to-the-training-set" title="Link to this heading">¶</a></h1>
+<p>A model trained only on bulk structures, clusters and molecules has never seen a
+surface. This page shows how to add slabs of your bulk structures to the initial
+training set, read their DFT surface energies, and check the model’s surface energies
+and Wulff shape against them. Every setting is described in
+<a class="reference internal" href="../reference/configuration/initialization.html#surface-kwargs"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">surface_kwargs</span></code></span></a>.</p>
+<section id="turn-on-surfaces">
+<h2>Turn on surfaces<a class="headerlink" href="#turn-on-surfaces" title="Link to this heading">¶</a></h2>
+<p>Surfaces are off by default. With Materials Project as the bulk source, the slabs are
+cut from the stable structures
+<a class="reference internal" href="../reference/configuration/initialization.html#mp-kwargs"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">mp_kwargs</span></code></span></a> fetches: for
+each element the one with the lowest DFT energy per atom, and every compound on the
+convex hull.</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">general</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">elements</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pt"</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">dataset_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">target_config_types</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"init_MP"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"init_amorphous"</span><span class="p p-Indicator">]</span>
+
+<span class="nt">initialization</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">surface_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</pre></div>
+</div>
+<p>Initialisation then runs in stages, each one a DFT batch that starts when the one
+before has finished:</p>
+<ol class="arabic simple">
+<li><p>The Materials Project bulks are relaxed, cell included.</p></li>
+<li><p>Slabs are cut from the relaxed bulks: every symmetrically distinct Miller index up
+to <code class="docutils literal notranslate"><span class="pre">max_miller_index</span></code> (default 1), and every termination of each. Each slab is
+at least 10 Å thick, in the smallest cell in the surface plane, with 15 Å of
+vacuum. Its central third is frozen while the outer layers relax.</p></li>
+</ol>
+<p>The slabs have the config type <code class="docutils literal notranslate"><span class="pre">init_surface</span></code>. They are periodic in the surface plane
+only, and every DFT code applies a dipole correction along the surface normal. For Pt
+at the default Miller index this gives three slabs: (111) with 6 atoms, (100) with 8
+and (110) with 12.</p>
+</section>
+<section id="cut-slabs-from-your-own-bulk-structures">
+<h2>Cut slabs from your own bulk structures<a class="headerlink" href="#cut-slabs-from-your-own-bulk-structures" title="Link to this heading">¶</a></h2>
+<p>To cut slabs from structures you bring, import them with
+<a class="reference internal" href="start_from_existing_data.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">general.start_from</span></code></span></a> under a config type of their own,
+and name it in <code class="docutils literal notranslate"><span class="pre">bulk_sources.config_types</span></code>:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">general</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">elements</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pt"</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">start_from</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">xyz</span><span class="p">:</span><span class="w"> </span><span class="s">"data/pt_bulk.xyz"</span><span class="w">           </span><span class="c1"># its structures carry config_type=my_bulk</span>
+<span class="nt">initialization</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">surface_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">bulk_sources</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">materials_project</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">      </span><span class="nt">config_types</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"my_bulk"</span><span class="p p-Indicator">]</span>
+</pre></div>
+</div>
+<p>Each of them is first relaxed again, cell included, as a copy with the config type
+<code class="docutils literal notranslate"><span class="pre">init_surface_bulk</span></code>, so the slabs fit the relaxed lattice of your DFT settings.</p>
+</section>
+<section id="make-slabs-test-targets">
+<h2>Make slabs test targets<a class="headerlink" href="#make-slabs-test-targets" title="Link to this heading">¶</a></h2>
+<p>Slabs go to the training set unless <code class="docutils literal notranslate"><span class="pre">init_surface</span></code> is in
+<a class="reference internal" href="../reference/configuration/general.html#dataset-kwargs"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">general.dataset_kwargs.target_config_types</span></code></span></a>.
+Listing it makes the slabs targets: some go to the test set, and the
+<a class="reference internal" href="../reference/configuration/initialization.html#stretch-compress-targets-kwargs"><span class="std std-ref">stretched and rattled copies</span></a>
+are made of them in a third stage.</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">general</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">elements</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pt"</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">dataset_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">target_config_types</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"init_MP"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"init_surface"</span><span class="p p-Indicator">]</span>
+<span class="nt">initialization</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">surface_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</pre></div>
+</div>
+</section>
+<section id="control-the-number-of-slabs">
+<h2>Control the number of slabs<a class="headerlink" href="#control-the-number-of-slabs" title="Link to this heading">¶</a></h2>
+<p>The number of slabs grows quickly with the Miller index and with the size of a
+compound’s cell. Pt at <code class="docutils literal notranslate"><span class="pre">max_miller_index:</span> <span class="pre">2</span></code> gives six slabs, the largest with 24 atoms, and a compound
+gives a slab for every termination of each Miller index. Slabs with more than
+<code class="docutils literal notranslate"><span class="pre">max_num_of_atoms</span></code> (default 750) atoms are left out, with a warning naming each one.
+Your evaluator’s own atom limit applies as well.</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">general</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">elements</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pt"</span><span class="p p-Indicator">]</span>
+<span class="nt">initialization</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">surface_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">max_miller_index</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">    </span><span class="nt">max_num_of_atoms</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200</span>
+</pre></div>
+</div>
+</section>
+<section id="read-the-dft-surface-energies">
+<h2>Read the DFT surface energies<a class="headerlink" href="#read-the-dft-surface-energies" title="Link to this heading">¶</a></h2>
+<p>After the last stage, <code class="docutils literal notranslate"><span class="pre">results/initialization/surface_energies.json</span></code> holds, for each
+bulk, the surface energy of every termination in J/m², the Wulff shape built from the
+lowest one of each Miller index, and the share of its area each Miller index takes.
+With <a class="reference internal" href="../reference/configuration/general.html#plots"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">general.plots</span></code></span></a> on, the Wulff
+shapes and the surface energies are drawn in <code class="docutils literal notranslate"><span class="pre">results/initialization/plots/</span></code>. The
+file is written again at each start, from the database, without new DFT.</p>
+<p>The surface energy of a slab whose composition differs from its bulk’s, such as
+Na-terminated NaCl(111), depends on the chemical potential. For a binary compound
+the file gives it as a line over the whole range, and the plot draws it against Δμ.
+For compounds of three or more elements only slabs with the bulk’s composition get a
+surface energy.</p>
+</section>
+<section id="validate-the-model-on-surface-energies">
+<h2>Validate the model on surface energies<a class="headerlink" href="#validate-the-model-on-surface-energies" title="Link to this heading">¶</a></h2>
+<p>Add <code class="docutils literal notranslate"><span class="pre">surface_energy</span></code> to the
+<a class="reference internal" href="validate_external_properties.html"><span class="std std-doc">external property validation</span></a> of the bulks, with
+<code class="docutils literal notranslate"><span class="pre">recalculate:</span> <span class="pre">true</span></code> for a DFT reference:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">general</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">external_property_validation</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">config_types</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">init_MP</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt">surface_energy</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">recalculate</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">}}]</span>
+</pre></div>
+</div>
+<p>The model cuts the same slabs from its own relaxed bulk and relaxes them. The DFT
+reference reuses the slabs surface initialisation labelled, so with the same slab
+settings it costs no new DFT. Each loop’s report shows the model’s Wulff shape next to
+the reference’s, every facet labelled with its Miller index, and compares the surface
+energies facet by facet. For a binary compound, list its elements’ bulks too
+(<code class="docutils literal notranslate"><span class="pre">init_MP</span></code> holds both), since they set its chemical potential range.</p>
+</section>
+<section id="cut-slabs-from-some-of-the-bulks-only">
+<h2>Cut slabs from some of the bulks only<a class="headerlink" href="#cut-slabs-from-some-of-the-bulks-only" title="Link to this heading">¶</a></h2>
+<p>With Materials Project as the source, every stable bulk of <code class="docutils literal notranslate"><span class="pre">general.elements</span></code> gets
+slabs. For molecules on a metal, <code class="docutils literal notranslate"><span class="pre">general.elements</span></code> holds the molecule’s elements
+too, and Materials Project has crystals of them (graphite, solid bromine, PdBr₂).
+<code class="docutils literal notranslate"><span class="pre">formulas</span></code> keeps only the bulks you name; formulas compare reduced, so <code class="docutils literal notranslate"><span class="pre">NaCl</span></code> and
+<code class="docutils literal notranslate"><span class="pre">Na4Cl4</span></code> are the same bulk.</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">general</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">elements</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pd"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"C"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"H"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"Br"</span><span class="p p-Indicator">]</span>
+<span class="nt">initialization</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">mp_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">surface_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">formulas</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pd"</span><span class="p p-Indicator">]</span>
+</pre></div>
+</div>
+</section>
+<section id="put-molecules-on-the-surfaces-with-ezga">
+<h2>Put molecules on the surfaces with EZGA<a class="headerlink" href="#put-molecules-on-the-surfaces-with-ezga" title="Link to this heading">¶</a></h2>
+<p><a class="reference internal" href="../tutorials/explore_with_ezga.html"><span class="std std-doc">EZGA</span></a> can explore molecules on the slabs: it starts
+from the <code class="docutils literal notranslate"><span class="pre">init_surface</span></code> slabs, adds, removes and moves molecules with the loop’s
+best model, and the committee sends the most uncertain structures to DFT. The
+complete config for bromobenzene on Pd is
+<code class="docutils literal notranslate"><span class="pre">examples/configs/committee_mace_ezga_surface_adsorbates.yaml</span></code>, and
+<a class="reference internal" href="../tutorials/molecules_on_surfaces.html"><span class="std std-doc">Explore molecules on a metal surface with EZGA</span></a>
+walks through it, with the reason for each setting. To see the
+structures it starts from without DFT or a model, run
+<code class="docutils literal notranslate"><span class="pre">examples/surface_adsorbates/pd_bromobenzene.py</span></code>: it cuts Pd(100), (110) and (111),
+widens them, puts one or two bromobenzenes on each, takes one off again, and makes
+Pd vacancies and an adatom in the top layer of Pd(111), then writes the structures
+and a picture of them.</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">general</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">elements</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pd"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"C"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"H"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"Br"</span><span class="p p-Indicator">]</span>
+<span class="nt">initialization</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">mp_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">surface_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">formulas</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pd"</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">molecule_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">molecules</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"smiles-c1ccc(Br)cc1"</span><span class="p p-Indicator">]</span><span class="w">   </span><span class="c1"># bromobenzene in vacuum</span>
+<span class="w">  </span><span class="nt">molecule_cluster_kwargs</span><span class="p">:</span><span class="w">               </span><span class="c1"># bromobenzene dimers and trimers</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">cluster_compositions</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">molecules</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="s">"smiles-c1ccc(Br)cc1"</span><span class="p p-Indicator">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="nt">num_of_molecules</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">        </span><span class="nt">density_range</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1.0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.5</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="nt">num_of_structures</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">molecules</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="s">"smiles-c1ccc(Br)cc1"</span><span class="p p-Indicator">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="nt">num_of_molecules</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+<span class="w">        </span><span class="nt">density_range</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">1.0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.5</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="nt">num_of_structures</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span>
+<span class="nt">structure_generation</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">generator</span><span class="p">:</span><span class="w"> </span><span class="s">"ezga"</span>
+<span class="w">  </span><span class="nt">num_of_structures_to_generate</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200</span>
+<span class="w">  </span><span class="nt">structure_selection_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">selectable_configs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"init_surface"</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">ezga_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">structure_selection_kwargs</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">num_of_seeds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+<span class="w">      </span><span class="nt">min_cell_width</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">11.0</span>
+<span class="w">    </span><span class="nt">atom_mutation_elements</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span>
+<span class="w">    </span><span class="nt">extra_mutation_funcs</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">alomancy.structure_generation.ezga.generate_structures.mutation_add_adsorbate</span>
+<span class="w">        </span><span class="nt">molecule</span><span class="p">:</span><span class="w"> </span><span class="s">"smiles-c1ccc(Br)cc1"</span>
+<span class="w">        </span><span class="nt">orientation</span><span class="p">:</span><span class="w"> </span><span class="s">"flat"</span>
+<span class="w">        </span><span class="nt">surface_elements</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pd"</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="nt">max_molecules</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove_molecule</span>
+<span class="w">        </span><span class="nt">molecule</span><span class="p">:</span><span class="w"> </span><span class="s">"smiles-c1ccc(Br)cc1"</span>
+<span class="w">        </span><span class="nt">fragments</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>Molecules among themselves.</strong> <code class="docutils literal notranslate"><span class="pre">molecule_cluster_kwargs</span></code> adds clusters of two and
+three bromobenzenes in vacuum to the initial training set, so the model sees how
+the molecules interact with each other, not only with the surface. Each cluster
+sits in a cube about 20 Å across (24 or 36 atoms); like the lone molecule, it runs
+at the Gamma point only.</p></li>
+<li><p><strong>The seeds are the slabs.</strong> <code class="docutils literal notranslate"><span class="pre">selectable_configs:</span> <span class="pre">[&quot;init_surface&quot;]</span></code> lets only the
+slabs seed EZGA, plus the structures earlier loops picked, which by then carry
+molecules.</p></li>
+<li><p><strong>Widen the seeds.</strong> The slabs are in their smallest cells, about 3 Å across,
+too small for a molecule. <code class="docutils literal notranslate"><span class="pre">min_cell_width</span></code> repeats each seed in the surface plane
+until it is at least that wide: 11 Å makes Pd(111) 5×5 (150 atoms).</p></li>
+<li><p><strong>Add whole molecules.</strong> <code class="docutils literal notranslate"><span class="pre">mutation_add_adsorbate</span></code> puts one molecule at a random
+point of the surface, every atom at least <code class="docutils literal notranslate"><span class="pre">height</span></code> (default 2 Å) above the
+surface atoms beneath it. <code class="docutils literal notranslate"><span class="pre">orientation:</span> <span class="pre">&quot;flat&quot;</span></code> lays a planar molecule
+parallel to the surface; the default, <code class="docutils literal notranslate"><span class="pre">&quot;random&quot;</span></code>, turns it any way.
+<code class="docutils literal notranslate"><span class="pre">surface_elements:</span> <span class="pre">[&quot;Pd&quot;]</span></code> keeps every molecule on the Pd surface, never on top of
+another molecule. If the vacuum above the molecules would drop below
+<code class="docutils literal notranslate"><span class="pre">min_vacuum</span></code> (default 10 Å), the cell is made taller.</p></li>
+<li><p><strong>At most two molecules.</strong> <code class="docutils literal notranslate"><span class="pre">max_molecules:</span> <span class="pre">2</span></code> stops the add once a structure holds
+two bromobenzenes. It counts copies by composition (6 C, 5 H and 1 Br each), so a
+molecule that has come apart still counts. The molecule’s elements must therefore
+appear nowhere else in the structure. For an adatom, or a molecule that shares
+elements with the surface, bound the size with <code class="docutils literal notranslate"><span class="pre">max_atoms</span></code> instead.</p></li>
+<li><p><strong>Remove whole molecules.</strong> <code class="docutils literal notranslate"><span class="pre">bounded_mutation_remove_molecule</span></code> takes one off
+again. It finds molecules as connected groups of the molecule’s elements, so it
+still finds them after relaxation. A molecule that dissociated is no longer one
+group: with a MACE-MP relaxation of two bromobenzenes on Pd(111), one C–Br bond
+broke (2.0 → 3.5 Å). <code class="docutils literal notranslate"><span class="pre">fragments:</span> <span class="pre">true</span></code> lets it remove such pieces (the C6H5 or the
+Br) as well as whole molecules.</p></li>
+<li><p><strong>Single atoms stay put.</strong> <code class="docutils literal notranslate"><span class="pre">atom_mutation_elements:</span> <span class="pre">[]</span></code> turns off the default
+single-atom add, remove and swap mutations, which would take C, H and Br atoms out
+of the molecules. The rattle and strain mutations still apply to every atom.</p></li>
+</ul>
+<p>EZGA’s candidates keep their seed’s settings: periodic in the surface plane only,
+and the dipole correction on, which a molecule on one side of a slab needs.</p>
+</section>
+<section id="change-the-top-layer-of-the-slab-not-its-centre">
+<h2>Change the top layer of the slab, not its centre<a class="headerlink" href="#change-the-top-layer-of-the-slab-not-its-centre" title="Link to this heading">¶</a></h2>
+<p>The surface itself can change too: Pd adatoms, and vacancies in the top layer.
+EZGA constraints choose which atoms a mutation may touch.
+<code class="docutils literal notranslate"><span class="pre">alomancy.structure_generation.ezga.constraints.slab_layers</span></code> selects a region of the
+slab by height: <code class="docutils literal notranslate"><span class="pre">top</span></code> (the top <code class="docutils literal notranslate"><span class="pre">n</span></code> layers, default 1, and any adatoms above them),
+<code class="docutils literal notranslate"><span class="pre">bottom</span></code>, <code class="docutils literal notranslate"><span class="pre">outer</span></code> (both) or <code class="docutils literal notranslate"><span class="pre">centre</span></code> (the rest). It counts only the slab’s
+<code class="docutils literal notranslate"><span class="pre">elements</span></code> and only layers at least half full, so a molecule or an adatom on top
+never becomes “the top layer”. <code class="docutils literal notranslate"><span class="pre">invert:</span> <span class="pre">true</span></code> selects every other atom instead.</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">general</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">elements</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pd"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"C"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"H"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"Br"</span><span class="p p-Indicator">]</span>
+<span class="nt">structure_generation</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">generator</span><span class="p">:</span><span class="w"> </span><span class="s">"ezga"</span>
+<span class="w">  </span><span class="nt">num_of_structures_to_generate</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200</span>
+<span class="w">  </span><span class="nt">structure_selection_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">selectable_configs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"init_surface"</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">ezga_kwargs</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">structure_selection_kwargs</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">min_cell_width</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">11.0</span>
+<span class="w">    </span><span class="nt">atom_mutation_elements</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span>
+<span class="w">    </span><span class="nt">atom_mutation_constraints</span><span class="p">:</span><span class="w">          </span><span class="c1"># the default rattle: all but the centre</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">alomancy.structure_generation.ezga.constraints.slab_layers</span>
+<span class="w">        </span><span class="nt">region</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">centre</span>
+<span class="w">        </span><span class="nt">elements</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pd"</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="nt">invert</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">simulator</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">calculator</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">constraints</span><span class="p">:</span><span class="w">                    </span><span class="c1"># the model relaxation freezes the centre</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">alomancy.structure_generation.ezga.constraints.slab_layers</span>
+<span class="w">            </span><span class="nt">region</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">centre</span>
+<span class="w">            </span><span class="nt">elements</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pd"</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">extra_mutation_funcs</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">alomancy.structure_generation.ezga.generate_structures.mutation_add_adsorbate</span>
+<span class="w">        </span><span class="nt">molecule</span><span class="p">:</span><span class="w"> </span><span class="s">"Pd"</span><span class="w">                  </span><span class="c1"># an element symbol: one adatom</span>
+<span class="w">        </span><span class="nt">surface_elements</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pd"</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">alomancy.structure_generation.ezga.generate_structures.bounded_mutation_remove</span>
+<span class="w">        </span><span class="nt">species</span><span class="p">:</span><span class="w"> </span><span class="s">"Pd"</span>
+<span class="w">        </span><span class="nt">constraints</span><span class="p">:</span><span class="w">                    </span><span class="c1"># a vacancy in the top layer only</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">alomancy.structure_generation.ezga.constraints.slab_layers</span>
+<span class="w">            </span><span class="nt">region</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">top</span>
+<span class="w">            </span><span class="nt">elements</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"Pd"</span><span class="p p-Indicator">]</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>Adatoms.</strong> <code class="docutils literal notranslate"><span class="pre">mutation_add_adsorbate</span></code> with an element symbol adds a single atom,
+2 Å above the top layer. With <code class="docutils literal notranslate"><span class="pre">surface_elements</span></code> it goes on the top full layer,
+never on another adatom or a molecule.</p></li>
+<li><p><strong>Vacancies.</strong> <code class="docutils literal notranslate"><span class="pre">bounded_mutation_remove</span></code> with the <code class="docutils literal notranslate"><span class="pre">top</span></code> constraint removes only
+atoms of the top layer (or adatoms). Once more than half of the top layer is gone,
+the layer below counts as the top one, so <code class="docutils literal notranslate"><span class="pre">min_atoms</span></code> is worth setting for long
+searches.</p></li>
+<li><p><strong>The centre stays as it is.</strong> <code class="docutils literal notranslate"><span class="pre">atom_mutation_constraints</span></code> puts its constraints on
+the default rattle (and on the default single-atom add, remove and swap, when
+<code class="docutils literal notranslate"><span class="pre">atom_mutation_elements</span></code> names elements). With <code class="docutils literal notranslate"><span class="pre">region:</span> <span class="pre">centre,</span> <span class="pre">invert:</span> <span class="pre">true</span></code>
+the rattle moves the molecules and the outer layers, never the centre.
+<code class="docutils literal notranslate"><span class="pre">simulator.calculator.constraints</span></code> freezes the centre while the model relaxes
+each structure. The default 2 % cell strain still deforms the whole slab, centre
+included; write <code class="docutils literal notranslate"><span class="pre">mutation_funcs</span></code> in full to leave it out.</p></li>
+<li><p><strong>Molecules can be limited the same way.</strong> <code class="docutils literal notranslate"><span class="pre">bounded_mutation_remove_molecule</span></code>
+and <code class="docutils literal notranslate"><span class="pre">bounded_mutation_add</span></code> take <code class="docutils literal notranslate"><span class="pre">constraints</span></code> too. A molecule is removed only if
+every one of its atoms passes them.</p></li>
+</ul>
+<p>The slab’s frozen centre isn’t kept in the database, so when DFT relaxes a
+candidate every atom moves.</p>
+</section>
+<section id="check-the-dipole-correction-on-your-cluster">
+<h2>Check the dipole correction on your cluster<a class="headerlink" href="#check-the-dipole-correction-on-your-cluster" title="Link to this heading">¶</a></h2>
+<p>The dipole correction is set per code: VASP <code class="docutils literal notranslate"><span class="pre">LDIPOL</span></code> with <code class="docutils literal notranslate"><span class="pre">IDIPOL</span> <span class="pre">=</span> <span class="pre">3</span></code>, QE <code class="docutils literal notranslate"><span class="pre">tefield</span></code>
+and <code class="docutils literal notranslate"><span class="pre">dipfield</span></code> along z, FHI-aims <code class="docutils literal notranslate"><span class="pre">use_dipole_correction</span></code>. Before a production run,
+label one small slab with your code and check its output for the correction. With
+FHI-aims, check that your version accepts the keyword as ALomancy writes it.</p>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="read_model_predictions.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">Read model predictions from the database</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="validate_external_properties.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Validate external properties</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2025-2026, Julian Holland
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Add surfaces to the training set</a><ul>
+<li><a class="reference internal" href="#turn-on-surfaces">Turn on surfaces</a></li>
+<li><a class="reference internal" href="#cut-slabs-from-your-own-bulk-structures">Cut slabs from your own bulk structures</a></li>
+<li><a class="reference internal" href="#make-slabs-test-targets">Make slabs test targets</a></li>
+<li><a class="reference internal" href="#control-the-number-of-slabs">Control the number of slabs</a></li>
+<li><a class="reference internal" href="#read-the-dft-surface-energies">Read the DFT surface energies</a></li>
+<li><a class="reference internal" href="#validate-the-model-on-surface-energies">Validate the model on surface energies</a></li>
+<li><a class="reference internal" href="#cut-slabs-from-some-of-the-bulks-only">Cut slabs from some of the bulks only</a></li>
+<li><a class="reference internal" href="#put-molecules-on-the-surfaces-with-ezga">Put molecules on the surfaces with EZGA</a></li>
+<li><a class="reference internal" href="#change-the-top-layer-of-the-slab-not-its-centre">Change the top layer of the slab, not its centre</a></li>
+<li><a class="reference internal" href="#check-the-dipole-correction-on-your-cluster">Check the dipole correction on your cluster</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../_static/documentation_options.js?v=8eb7e310"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=fd10adb8"></script>
+    </body>
+</html>

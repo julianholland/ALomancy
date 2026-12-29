@@ -168,3 +168,27 @@ def test_frames_from_another_level_of_theory_are_left_out(db):
 def test_no_parents_no_query(db):
     assert stretch_frames_by_parent(db, [], level_id="x") == {}
     assert STRETCH_CONFIG_TYPE == "init_stretch_compress"
+
+
+@pytest.mark.unit
+def test_surface_slabs_link_to_their_bulk_at_the_same_level(db):
+    from alomancy.external_property_validation.existing_data import (
+        surface_slabs_by_parent,
+    )
+    from alomancy.initialize.surfaces import SURFACE_KWARGS_DEFAULTS, build_slabs
+
+    pd, cu = _parent(), _parent("Cu", 3.61)
+    _add(db, _label([pd, cu]))
+    slabs = build_slabs(pd, SURFACE_KWARGS_DEFAULTS)
+    other = build_slabs(cu, SURFACE_KWARGS_DEFAULTS)[:1]
+    _add(db, _label(slabs) + _label(other, level=_OTHER))
+    found = surface_slabs_by_parent(db, _parents(db), level_id=_LEVEL.identity_id())
+    (pd_id,) = [
+        int(p.info["global_db_id"])
+        for p in _parents(db)
+        if p.get_chemical_formula() == "Pd"
+    ]
+    assert list(found) == [pd_id]
+    assert sorted(s.info["slab_key"] for s in found[pd_id]) == sorted(
+        s.info["slab_key"] for s in slabs
+    )

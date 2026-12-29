@@ -1,5 +1,6 @@
 """Tests for alomancy.initialize.mp_interface."""
 
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -45,7 +46,7 @@ class TestRetrieveMpMaterialDocs:
             retrieve_mp_material_docs(["H"], 0.1, 20)
 
         _, kwargs = mock_mpr.materials.summary.search.call_args
-        assert kwargs["fields"] == ["material_id", "structure"]
+        assert kwargs["fields"] == ["material_id", "structure", "energy_above_hull"]
 
     @pytest.mark.unit
     def test_queries_all_element_permutations(self, monkeypatch):
@@ -108,6 +109,22 @@ class TestDocsToAtoms:
         mock_get_atoms.assert_called_once_with(mock_structure, msonable=False)
         assert result == [mock_atoms]
 
+    @pytest.mark.unit
+    def test_records_material_id_and_energy_above_hull(self):
+        """Surface initialisation picks its bulk structures by the energy
+        above hull."""
+        from pymatgen.core import Lattice, Structure
+
+        from alomancy.initialize.mp_interface import docs_to_atoms
+
+        structure = Structure(Lattice.cubic(3.92), ["Pt"], [[0, 0, 0]])
+        doc = SimpleNamespace(
+            structure=structure, material_id="mp-126", energy_above_hull=0.0
+        )
+        (atoms,) = docs_to_atoms([doc])
+        assert atoms.info["mp_id"] == "mp-126"
+        assert atoms.info["mp_energy_above_hull"] == 0.0
+
 
 @pytest.mark.unit
 class TestAtomsListFromMp:
@@ -134,6 +151,8 @@ class TestAtomsListFromMp:
 
         assert result[0].info["config_type"] == "init_MP"
         assert result[0].info["needs_relaxation"] is True
+        # MP's lattice is not this run's level of theory: the cell relaxes.
+        assert result[0].info["relax_cell"] is True
 
     @pytest.mark.unit
     def test_needs_relaxation_defaults_false(self, monkeypatch):
