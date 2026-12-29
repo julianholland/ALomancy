@@ -7,15 +7,13 @@ in [ROADMAP.md](ROADMAP.md); what has shipped is in [CHANGELOG.md](CHANGELOG.md)
 - **P2**: planned for the release; moves to the next one if it isn't ready.
 - **P3**: if there is time.
 
-Current release: v1.5.0. Add or update items with `/al-todo`.
-
-## 1.6 — paper runs and production reliability
-- [ ] P1 Remote external property validation (branch 106): commit, then check a real run with `running_for: every_loop`
-- [ ] P1 Multihead MACE training plot: plot the `Default` head, `pt_head` separately; check the other `*_train.txt` readers
+Current release: v1.6.0. Add or update items with `/al-todo`.
 
 ## 1.7 — plots and HPC setup for other groups
 - [ ] P1 Plotting overhaul: one dispatcher for `general.plots`, the report and `--replot`; run-level vs module plots; `plot_loop` in the base class
 - [ ] P1 `add-hpc` GPU profiles: ask the GPU vendor, install the matching torch (ROCm for AMD), run a GPU test job before saving; document ROCm installs
+- [ ] P1 Remote external property validation (shipped in 1.6): check a real run with `running_for: every_loop` goes on into DFT while the job is queued
+- [ ] P1 Multihead MACE training plot: plot the `Default` head, `pt_head` separately; check the other `*_train.txt` readers
 - [ ] P2 `add-hpc`: torch-sim and LAMMPS in the same flow, `uv pip` for venvs without pip, fold in `setup-lammps`
 - [ ] P2 LAMMPS setup gaps: probe runs the ExPyRe system's commands, CUDA-version check, `upgrade-hpc` reruns the probe and works in uv venvs, build script prints the run-time modules
 - [ ] P2 HPC/local version mismatch: warn on minor, raise on major, coded event suggesting `alomancy upgrade-hpc`

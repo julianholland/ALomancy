@@ -1,6 +1,6 @@
 # ALomancy roadmap
 
-Current release: **v1.5.0** (2026-12-14). What shipped, release by release, is in
+Current release: **v1.6.0** (2026-12-29). What shipped, release by release, is in
 [CHANGELOG.md](CHANGELOG.md); the one-line checklist is in [TODO.md](TODO.md).
 
 Order of the work: the paper runs first, then reliable production runs, then plots and
@@ -15,35 +15,6 @@ Add or update items with `/al-todo` (`.claude/skills/al-todo/SKILL.md`), which w
 entry to a fixed template: problem, objective, done when, where, constraints, decisions,
 open questions, dependencies. `/publish` removes shipped items and carries open ones
 forward at each release.
-
-## 1.6 — paper runs and production reliability
-
-Goal: the ALomancy_paper runs produce correct results and figures, and long HPC runs
-don't need babysitting.
-
-### P1
-
-- **Remote external property validation.** Implemented on branch 106, not committed yet.
-  The validation runs as a remote job on structure_generation's profile, submitted
-  when DFT starts. The loop never waits for it, and the report shows the latest
-  finished results. Still to do: a real run with `running_for: every_loop`, checking
-  the loop goes on into DFT while the job is queued.
-- **Multihead MACE training plot.** The per-epoch training plot
-  (`training_mae_al_loop_<n>.png`) is wrong for multihead MACE fits.
-  - Cause: `_parse_training_jsonl` (`analysis/mlip_plots.py`) ignores the `head` field
-    of MACE's `*_train.txt` eval records. With `multiheads_finetuning` there are two
-    records per epoch (`pt_head`, `Default`), so one line zig-zags between the heads
-    every epoch (it looks like bars). The y-limit is set by the small `pt_head`
-    values, which cuts `Default` off the top.
-  - Seen in ALomancy_paper all_c_omat loop 3 (the first OMAT-0 replay loop,
-    2026-12-16). The visible rising curve was `pt_head` drifting from the foundation
-    model (F 8 → 29 meV/Å), while `Default` fell from 284 to 163 meV/Å.
-  - Fix:
-    - plot `Default` (the trained head) as the training curve, and `pt_head` as its own
-      panel or a dashed line (its drift is worth tracking);
-    - check the other readers of `*_train.txt` for the same assumption: the best-model
-      training curve in the report, and `_parse_used_epoch`;
-    - test with a two-head `*_train.txt`.
 
 ## 1.7 — plots and HPC setup for other groups
 
@@ -78,6 +49,27 @@ without help.
   - Document ROCm installs for AMD HPCs in `docs/how-to/set_up_an_hpc.md`.
   - Workaround until then: reinstall torch in the remote venv from the ROCm index by
     hand. A working venv, `~/.venvs/acs`, has `torch 2.9.1+rocm6.4`.
+- **Remote external property validation: check a real run.** Shipped in 1.6: the
+  validation runs as a remote job on structure_generation's profile, submitted when DFT
+  starts; the loop never waits for it, and the report shows the latest finished results.
+  Still to do: a real run with `running_for: every_loop`, checking the loop goes on into
+  DFT while the job is queued. (Carried from 1.6 on 2026-12-29.)
+- **Multihead MACE training plot.** The per-epoch training plot
+  (`training_mae_al_loop_<n>.png`) is wrong for multihead MACE fits.
+  - Cause: `_parse_training_jsonl` (`analysis/mlip_plots.py`) ignores the `head` field
+    of MACE's `*_train.txt` eval records. With `multiheads_finetuning` there are two
+    records per epoch (`pt_head`, `Default`), so one line zig-zags between the heads
+    every epoch (it looks like bars). The y-limit is set by the small `pt_head`
+    values, which cuts `Default` off the top.
+  - Seen in ALomancy_paper all_c_omat loop 3 (the first OMAT-0 replay loop,
+    2026-12-16). The visible rising curve was `pt_head` drifting from the foundation
+    model (F 8 → 29 meV/Å), while `Default` fell from 284 to 163 meV/Å.
+  - Fix:
+    - plot `Default` (the trained head) as the training curve, and `pt_head` as its own
+      panel or a dashed line (its drift is worth tracking);
+    - check the other readers of `*_train.txt` for the same assumption: the best-model
+      training curve in the report, and `_parse_used_epoch`;
+    - test with a two-head `*_train.txt`.
 
 ### P2
 
