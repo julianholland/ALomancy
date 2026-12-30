@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Isolated atoms of elements without an ASE van der Waals radius got a NaN box.** `ase.data.vdw_radii` is NaN for 35 elements up to Rn (Sc–Co, Y–Rh, La–Lu, Hf–Ir), and `max(nan, 15.0)` is NaN, so the IsolatedAtom, which sets the element's reference energy, went to DFT with a NaN cell (found preparing a Rh run). The box now uses 1.5 × the covalent radius where the vdW radius is missing, the fallback the blown-up-cell filter already used (now shared as `vdw_radii_with_fallback` in `alomancy.utils.clean_structures`). Every element still gets at least the 15 Å box (15 × 16 × 17 Å with `break_symmetry`); elements with a radius get the same box as before. Isolated atoms are built on the machine running ALomancy: no remote reinstall needed.
+
+## [1.6.0] - 2026-12-29
+
 ### Added
 - **`exclude_config_types` in `general.train_filter` / `general.test_filter`.** Structures of the listed config types are always left out of that split (reason `excluded_config_type`), whatever their forces and energies. Like the other filters it only flags them, so removing a config type from the list brings it back in the next loop.
 - **Surfaces in the initial training set** (`initialization.surface_kwargs`, off by default). Slabs are cut from the run's DFT-relaxed bulk structures: from Materials Project, for each element the structure with the lowest DFT energy per atom and every compound on the hull; and/or database structures named in `bulk_sources.config_types`, each relaxed again first as `init_surface_bulk`.

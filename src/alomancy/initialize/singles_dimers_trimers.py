@@ -1,7 +1,9 @@
 import numpy as np
 from ase import Atoms
-from ase.data import atomic_numbers, covalent_radii, vdw_radii
+from ase.data import atomic_numbers, covalent_radii
 from ase.io import write
+
+from alomancy.utils.clean_structures import vdw_radii_with_fallback
 
 # Dimer and trimer separations, as multiples of the sum of the two atoms'
 # covalent radii (Pt-Pt: 1.36 to 5.44 Angstrom around the 2.3 Angstrom
@@ -39,7 +41,10 @@ def create_single_atoms_list(element: str, break_symmetry: bool = True) -> list:
     (high_accuracy_evaluation/isolated_atom.py); otherwise a cube."""
     from alomancy.high_accuracy_evaluation.isolated_atom import BREAK_SYMMETRY_KEY
 
-    edge = max(vdw_radii[atomic_numbers[element]] * 3, MIN_ISOLATED_ATOM_BOX)
+    # The fallback matters: ASE's vdW radius is NaN for many transition
+    # metals and lanthanides, and max(nan, 15.0) is nan.
+    [radius] = vdw_radii_with_fallback([atomic_numbers[element]])
+    edge = max(float(radius) * 3, MIN_ISOLATED_ATOM_BOX)
     steps = ASYMMETRIC_BOX_STEPS if break_symmetry else (0.0, 0.0, 0.0)
     atom = Atoms(element, positions=[(0, 0, 0)])
     atom.cell = [edge + step for step in steps]
