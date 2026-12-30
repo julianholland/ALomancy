@@ -1,6 +1,7 @@
 import logging
 import math
 import re
+from collections.abc import Iterable
 
 import numpy as np
 from ase import Atoms
@@ -219,16 +220,23 @@ DEFAULT_MAX_VDW_VOLUME_RATIO = 10.0
 GAS_PHASE_CONFIG_TYPES = frozenset({"IsolatedAtom", "init_dimer", "init_trimer"})
 
 
-def _vdw_volume(numbers: np.ndarray) -> float:
-    """Summed van der Waals sphere volume of atoms with these atomic
-    numbers (ase.data.vdw_radii; 1.5 x the covalent radius where ASE has no
-    vdW radius)."""
+def vdw_radii_with_fallback(numbers: Iterable[int] | np.ndarray) -> np.ndarray:
+    """Van der Waals radii (Angstrom) of atoms with these atomic numbers:
+    ase.data.vdw_radii, or 1.5 x the covalent radius where ASE has none
+    (NaN for 35 elements up to Rn, among them Sc-Co, Y-Rh, La-Lu and Hf-Ir)."""
     from ase.data import covalent_radii, vdw_radii
 
-    numbers = np.asarray(numbers, dtype=int)
+    numbers = np.atleast_1d(np.asarray(numbers, dtype=int))
     radii = np.array([vdw_radii[z] for z in numbers], dtype=float)
     missing = ~np.isfinite(radii)
     radii[missing] = 1.5 * covalent_radii[numbers[missing]]
+    return radii
+
+
+def _vdw_volume(numbers: np.ndarray) -> float:
+    """Summed van der Waals sphere volume of atoms with these atomic
+    numbers (vdw_radii_with_fallback)."""
+    radii = vdw_radii_with_fallback(numbers)
     return float(np.sum(4.0 / 3.0 * np.pi * radii**3))
 
 

@@ -1,7 +1,13 @@
 """Tests for singles_dimers_trimers initialization functions."""
 
+import numpy as np
 import pytest
-from ase.data import atomic_numbers, covalent_radii, vdw_radii
+from ase.data import atomic_numbers, chemical_symbols, covalent_radii, vdw_radii
+
+# Elements up to Rn that ASE has no van der Waals radius for (NaN).
+NO_VDW_RADIUS = [
+    chemical_symbols[z] for z in range(1, 87) if not np.isfinite(vdw_radii[z])
+]
 
 
 @pytest.mark.unit
@@ -38,6 +44,51 @@ class TestCreateSingleAtomsList:
         big = vdw_radii[atomic_numbers["Cs"]] * 3
         expected = max(big, 15.0)
         assert create_single_atoms_list("Cs")[0].cell[0][0] == pytest.approx(expected)
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("break_symmetry", [True, False])
+    @pytest.mark.parametrize("element", NO_VDW_RADIUS)
+    def test_box_is_finite_for_elements_without_a_vdw_radius(
+        self, element, break_symmetry
+    ):
+        """ASE's vdW radius is NaN for these elements, and max(nan, 15.0) is
+        nan: the isolated atom went to DFT with a NaN cell (found preparing
+        a Rh run)."""
+        from alomancy.initialize.singles_dimers_trimers import (
+            MIN_ISOLATED_ATOM_BOX,
+            create_single_atoms_list,
+        )
+
+        lengths = create_single_atoms_list(element, break_symmetry)[0].cell.lengths()
+        assert np.all(np.isfinite(lengths))
+        assert np.all(lengths >= MIN_ISOLATED_ATOM_BOX)
+
+    @pytest.mark.unit
+    def test_the_missing_radii_cover_the_elements_seen_failing(self):
+        """The parametrised list above is not empty by accident."""
+        assert {"Rh", "Fe", "W", "Ir", "La"} <= set(NO_VDW_RADIUS)
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("element", ["C", "O"])
+    def test_elements_with_a_vdw_radius_keep_their_box(self, element):
+        """The fallback changes nothing where ASE has a radius."""
+        from alomancy.initialize.singles_dimers_trimers import create_single_atoms_list
+
+        broken = create_single_atoms_list(element, break_symmetry=True)[0]
+        cube = create_single_atoms_list(element, break_symmetry=False)[0]
+        assert broken.cell.lengths() == pytest.approx([15.0, 16.0, 17.0])
+        assert cube.cell.lengths() == pytest.approx([15.0, 15.0, 15.0])
+
+    @pytest.mark.unit
+    def test_vdw_radii_with_fallback(self):
+        """ASE's radius where it has one, 1.5 x the covalent radius where
+        it is NaN."""
+        from alomancy.utils.clean_structures import vdw_radii_with_fallback
+
+        c, rh = atomic_numbers["C"], atomic_numbers["Rh"]
+        radii = vdw_radii_with_fallback([c, rh])
+        assert radii[0] == pytest.approx(vdw_radii[c])
+        assert radii[1] == pytest.approx(1.5 * covalent_radii[rh])
 
     @pytest.mark.unit
     def test_needs_relaxation_false(self):
